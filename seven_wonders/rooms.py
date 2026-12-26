@@ -282,6 +282,13 @@ def membership(room, user):
     )
 
 
+def last_played(code, room):
+    """When the last game ended, or the last change of a room that still goes on. A new name also saves finished rooms."""
+    if room["phase"] in ("finished", "closed") and room.get("results"):
+        return room["results"][-1]["ended"]
+    return (DATA / f"{code}.json").stat().st_mtime
+
+
 def summarize(room, code, user):
     players = room["players"]
     seat = membership(room, user)
@@ -319,7 +326,7 @@ def summarize(room, code, user):
             finished=len(room.get("results", [])),
             closed=room.get("closed"),
             # To five minutes, so that the page is not drawn again after every move.
-            active=int((DATA / f"{code}.json").stat().st_mtime // 300 * 300),
+            active=int(last_played(code, room) // 300 * 300),
         ) if seat is not None or user["admin"] else {}),
         turn=seat is not None and seat in room.get("turn_of", ()),
     )

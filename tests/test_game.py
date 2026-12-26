@@ -1127,6 +1127,12 @@ class FamilyRoom(unittest.TestCase):
         self.assertIn("rooms", self.send("profile", host, name="Someone else", avatar=1))
         report = self.send("report", host, round=1)["report"]
         self.assertEqual(report["players"][0]["name"], "Someone else")
+        path = rooms.DATA / f"{self.code}.json"
+        room = json.loads(path.read_text())
+        room.update(phase="finished", round=1)
+        room["results"][-1]["ended"] = 3000
+        path.write_text(json.dumps(room))
+        self.assertEqual(rooms.last_played(self.code, room), 3000)  # not when the new name was saved
         self.assertTrue(report["ratings"][0])  # also under the new name
 
     def test_change_password(self):

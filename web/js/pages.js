@@ -61,8 +61,8 @@ function signUp(register = false) {
   };
 }
 function records() {
-  const mine = hub.rooms.filter((r) => r.mine && r.status !== "closed");
-  const closed = hub.rooms.filter((r) => r.mine && r.status === "closed"); // admins only
+  const unfinished = hub.rooms.filter((r) => r.mine && r.status === "closed" && !r.finished); // admins only
+  const mine = hub.rooms.filter((r) => r.mine && !unfinished.includes(r));
   const others = hub.rooms.filter((r) => !r.mine && ["finished", "closed"].includes(r.status)); // admins only
   const networks = page === "ranks" && ranking === "networks";
   const people = page === "ranks" && ranking === "players";
@@ -103,7 +103,7 @@ function records() {
     "<h3>Your games</h3>" +
     (map(games.slice(0, 10), gamesOfRoom) || '<div class="empty">No games yet.</div>') +
     folded("Older games", games.slice(10), gamesOfRoom) +
-    folded("Closed rooms", closed) +
+    folded("Unfinished games", unfinished) +
     folded("Rooms of other players", others) +
     folded("Deleted rooms", hub.deleted || []);
   loadLately();
@@ -126,19 +126,19 @@ function byRoom(mine) {
     if (!rooms.has(g.code)) rooms.set(g.code, { games: [], last: g.ended });
     rooms.get(g.code).games.push(g);
   }
-  const on = ({ room }) => !!room && room.status !== "finished";
+  const on = ({ room }) => !!room && !["finished", "closed"].includes(room.status);
   return [...rooms.values()].sort((a, b) => on(b) - on(a) || b.last - a.last);
 }
-// A room that was closed has only its games left.
+// A room that was closed has only its games left. An admin can still reopen or delete it.
 function gamesOfRoom({ room, games }) {
   games.sort((a, b) => b.round - a.round);
   const list = (some) => `<ol class="room-games">${map(some, gameRow)}</ol>`;
   const inside = games.length
     ? `<div class="played">${list(games.slice(0, 3))}${games.length > 3 ? `<details data-fold="${games[0].code}"><summary>Earlier games · ${games.length - 3}</summary>${list(games.slice(3))}</details>` : ""}</div>`
     : "";
-  if (room) return roomRow(room, inside);
+  if (room && (room.status !== "closed" || !games.length)) return roomRow(room, inside);
   const [g] = games;
-  return `<div class="roomline"><div><h3>${esc(g.title)} ${kindBadge(g)}</h3>Closed room · ${g.code}</div>${inside}</div>`;
+  return `<div class="roomline"><div><h3>${esc(g.title)} ${kindBadge(g)}</h3>Closed room · ${g.code}</div>${room ? `<span class="room-actions">${roomMore(room)}</span>` : ""}${inside}</div>`;
 }
 // A finished game: everyone's place and points, and what it did to your rating.
 function gameRow(r) {

@@ -692,7 +692,7 @@ document.addEventListener("click", async (e) => {
     case "closeRoom": {
       const r = hub.rooms.find((r) => r.code === arg);
       return modal(
-        `<h2>${r.status === "playing" ? "End this game" : "Close " + esc(r.title)}?</h2><p>${r.status === "playing" ? "This game is in progress. It ends without a result" : "Everyone in it goes back to the lobby"}. You can reopen the room later in My games, under Closed rooms.</p><div class="actions">${btn("Cancel", "closePanel")}${btn(r.status === "playing" ? "End game" : "Close room", "closeNow:" + arg, "confirm-delete")}</div>`,
+        `<h2>${r.status === "playing" ? "End this game" : "Close " + esc(r.title)}?</h2><p>${r.status === "playing" ? "This game is in progress. It ends without a result" : "Everyone in it goes back to the lobby"}. You can reopen the room later in My games.</p><div class="actions">${btn("Cancel", "closePanel")}${btn(r.status === "playing" ? "End game" : "Close room", "closeNow:" + arg, "confirm-delete")}</div>`,
       );
     }
     case "closeNow":

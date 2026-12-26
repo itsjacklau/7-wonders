@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.56.0",
+    date: "2026-12-26T16:33:23-05:00",
+    title: "Every finished game in one place",
+    notes: [
+      "A closed room appears once in My games, with its finished games. Before, admins saw it a second time under Closed rooms, without them.",
+      "Games that were stopped before the end are under Unfinished games, with a button to reopen them.",
+      "My games shows when a game really ended, with the latest first. A new name or picture no longer changes that.",
+    ],
+  },
+  {
     version: "1.55.0",
     date: "2026-12-26T16:02:46-05:00",
     title: "Fixes after a review of the last updates",

@@ -101,6 +101,7 @@ function roomState(r) {
   return `Waiting to start · ${r.count} of ${r.capacity} seats taken`;
 }
 const kindBadge = (r) => (r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked));
+const roomMore = (r) => (r?.manage ? `<button type="button" class="room-more" data-cmd="roomMenu:${r.code}" aria-label="More for ${esc(r.title)}" title="${r.status === "closed" ? "Reopen or delete" : "End or delete"} this room">⋯</button>` : "");
 // ``games`` is the list of its finished games, in My games.
 function roomRow(r, games = "") {
   const trashed = r.deleted_at != null;
@@ -115,12 +116,14 @@ function roomRow(r, games = "") {
       : r.status === "playing"
         ? "Watch"
         : tabs[r.status];
-  const open = closed || (r.status === "finished" && !r.mine)
+  const open = closed
+    ? r.manage?.reopen ? btn("Reopen", "reopenRoom:" + r.code) : ""
+    : (r.status === "finished" && !r.mine)
     ? ""
     : btn(label, "open:" + r.code, r.status === "finished" || (r.status === "playing" && !r.mine) ? "" : "primary", !r.mine && r.status === "full");
   const actions = trashed
     ? btn("Restore", "restoreRoom:" + r.code, "admin-only")
-    : open + (r.manage ? `<button type="button" class="room-more" data-cmd="roomMenu:${r.code}" aria-label="More for ${esc(r.title)}" title="${closed ? "Reopen or delete" : "End or delete"} this room">⋯</button>` : "");
+    : open + roomMore(r);
   const rules = [modes[r.mode], r.pace === "off" ? "" : paces[r.pace], r.teams && "Teams", r.variants?.length && ruleNames(r.variants), ...(r.expansions.length > 1 ? r.expansions.filter((x) => x !== "base").map((x) => expand[x]) : ["Base game"])].filter(Boolean).join(" · ");
   const known = r.people && !trashed;
   return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)} ${kindBadge(r)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${known ? roomPeople(r) : esc(r.host)} · ${r.code}
@@ -134,7 +137,7 @@ function roomMenu(code) {
   const over = ["finished", "closed"].includes(r.status), games = r.manage.results;
   const choice = (cmd, title, text) => `<button type="button" class="wide admin-only" data-cmd="${cmd}:${code}"><b>${title}</b><span>${text}</span></button>`;
   modal(`<div class="room-menu"><h2>${esc(r.title)}</h2><p>${r.people ? roomPeople(r) : esc(r.host)} · ${code}</p>
- ${over ? "" : choice("closeRoom", r.status === "playing" ? "End this game" : "Close this room", `${r.status === "playing" ? "It ends without a result. " : ""}You can reopen it later under Closed rooms.${games ? ` Its ${count(games, "finished game")} ${games === 1 ? "stays" : "stay"} and still count${games === 1 ? "s" : ""}.` : ""}`)}
+ ${over ? "" : choice("closeRoom", r.status === "playing" ? "End this game" : "Close this room", `${r.status === "playing" ? "It ends without a result. " : ""}You can reopen it later in My games.${games ? ` Its ${count(games, "finished game")} ${games === 1 ? "stays" : "stay"} and still count${games === 1 ? "s" : ""}.` : ""}`)}
  ${r.manage.reopen ? choice("reopenRoom", "Reopen this room", "It goes on where it stopped.") : ""}
  ${choice("deleteRoom", "Delete this room", `${games ? `Its ${count(games, "finished game")} no longer count${games === 1 ? "s" : ""} for the ratings. ` : ""}You can restore it for 30 days.`)}
  ${btn("Cancel", "closePanel", "wide")}</div>`);
