@@ -79,6 +79,7 @@ const {
     read("web/js/log.js"),
     read("web/js/table.js"),
     read("web/js/review.js"),
+    read("web/js/modes.js"),
     "({card,stats,stageSymbols,prints,cityView,choicesFor,standings,scienceLine,scienceSteps,priceTag,hintText,cardActions,stageRewards,cityScores,savedScores,lossChoice,paintedScenes,cardLines,plain,details,boardNotes,stageForms,projectFacts,projectArt,navalNow,conflictWith,gameNumbers,othersAround,tradeBoard,habitsOf,howYouPlay,inShort,resultLine,scoreRows,gainRow,gainBadge,gapBoard})",
   ].join("\n"),
   {

@@ -2,6 +2,19 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.49.0",
+    date: "2026-12-26T13:14:48-05:00",
+    title: "A shorter game report, and clearer screens on every size",
+    notes: [
+      "The review after a game has four tabs: Overview, Turns, Compare and Everyone. The turning point and the best move stand right below the scores.",
+      "On a computer, a card, what it does and what you can do with it stand side by side, so there is less to scroll.",
+      "On a phone, the scores of six or seven players fit on the screen with their full names.",
+      "On a tablet, the last turn of a full table is no longer cut off.",
+      "The tables of the strongest Wonders and of the colors line up without extra borders, and links look the same everywhere under the pointer.",
+      "Credits links to the open source code.",
+    ],
+  },
+  {
     version: "1.48.0",
     date: "2026-12-26T12:48:20-05:00",
     title: "Learn the game step by step, and a rating that finds your level sooner",

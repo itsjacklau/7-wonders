@@ -259,7 +259,7 @@ function scoreTable(rows, keys) {
   }
   const place = rowPlaces(rows),
     teams = rows[0].team == null ? "" : `<tr class="team-total"><th scope="row">Team</th>${map(teamsIn(rows), (pair) => `<td colspan="${pair.length}">${sideTotal(rows, pair[0]).points}<small>${count(sideTotal(rows, pair[0]).coins, "coin")}</small></td>`)}</tr>`;
-  return `<div class="scroll"><table class="score-sheet" style="--players:${rows.length}"><thead><tr><th>Category</th>${map(rows, (c, i) => `<th class="${myColumn(c)}">${place[i]}. ${esc(c.name)}<small>${c.wonder ? `<span>${esc(cityName(c.wonder))} · </span>` : ""}${count(c.coins, "coin")}</small></th>`)}</tr></thead><tbody>${map(
+  return `<div class="scroll"><table class="score-sheet${rows.length > 5 ? " many" : ""}" style="--players:${rows.length}"><thead><tr><th>Category</th>${map(rows, (c, i) => `<th class="${myColumn(c)}"><span>${place[i]}. ${esc(c.name)}</span><small>${c.wonder ? `<span>${esc(cityName(c.wonder))} · </span>` : ""}${count(c.coins, "coin")}</small></th>`)}</tr></thead><tbody>${map(
     keys,
     (k) => {
       const best = Math.max(...rows.map((c) => c.breakdown[k]));
@@ -365,7 +365,7 @@ function ratingBoard(s, rows) {
 function standings(s) {
   const [rows, keys] = scoreRows(s);
   const [head, note] = resultText(s, rows);
-  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
+  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${ratingBoard(s, rows)}${gameStory(s)}${reviewBoard(s) || tradeBoard(s, rows)}</section>`;
 }
 // The points of a finished game, by category.
 function savedScores(r) {

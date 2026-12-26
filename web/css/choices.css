@@ -1357,3 +1357,7 @@ button.ping:hover:not(:disabled) {
 .wonder-pool button:is(:hover, :focus-visible) {
   box-shadow: 0 0 0 2px var(--accent);
 }
+/* The Random tile has no sides to compare, so its picture fills the tile. */
+.wonder-tile:not(:has(.tool-btn)) .choice {
+  height: 100%;
+}

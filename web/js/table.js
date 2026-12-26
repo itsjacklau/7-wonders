@@ -642,7 +642,7 @@ function game(s, previous) {
   // Around the table: the players across from you on top, your neighbors at the sides, your city below.
   return `<h1 class="sr">${esc(s.title)}</h1>${done ? "" : others}<div class="bar top">${turnHead(s)}${tableControls(s)}</div>
  ${tipFor(s)}
- ${done ? standings(s) + gameStory(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
+ ${done ? standings(s) : `<div class="rivals">${neighborPanel(s, "left")}${neighborPanel(s, "right")}</div>`}
  ${done ? projectRow(s) + others : expansionRow(s)}
  ${lastTurn(s)}
  ${myBar(s, me)}

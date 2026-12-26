@@ -302,7 +302,7 @@
 }
 .choices-board > ol {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(18.5rem, 100%), 1fr));
   gap: 0.75rem;
   margin: 0;
   padding: 0;
@@ -382,4 +382,28 @@
 .habits.everyone .row-best {
   color: var(--good);
   font-weight: var(--strong);
+}
+/* In the review the coins are one of its parts, without a box of their own. */
+.review-board > .trade-board {
+  margin: 0;
+  padding: 1.25rem 0 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+@media (max-width: 660px) {
+  .review-board .switch {
+    gap: 0;
+  }
+  .review-board .switch span {
+    display: none;
+  }
+  /* The players stay in one line, which scrolls sideways. */
+  .review-board .seat-picker {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .review-board .seat-picker button {
+    flex: none;
+  }
 }

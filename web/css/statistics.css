@@ -137,8 +137,16 @@
 .wonder-tables {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 0 2rem;
+  gap: 1rem 2.5rem;
   align-items: start;
+}
+/* Two tables beside each other have the same columns. */
+.wonder-tables table {
+  table-layout: fixed;
+  width: calc(100% + 0.5rem);
+}
+.wonder-tables th:first-child {
+  width: 40%;
 }
 .heat tbody th .swatch,
 .heat tbody th > i {
@@ -242,9 +250,26 @@
   padding-left: 0;
   text-align: left;
 }
-.heat .scroll,
-.wonder-tables table {
+/* The panel around it is the only box, and the space between the cells does not count at its edges. */
+.heat table {
+  margin: -0.25rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.heat .scroll {
+  margin: -0.25rem;
+}
+.heat .scroll table {
   margin: 0;
+}
+.heat td {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.head-to-head table {
+  padding: 0.5rem 0.75rem;
 }
 @media (max-width: 600px) {
   .first-picks {

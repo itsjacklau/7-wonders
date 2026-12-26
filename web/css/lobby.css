@@ -189,7 +189,14 @@ button.link {
 button.link {
   font: inherit;
   text-decoration: underline;
+  text-underline-offset: 3px;
   padding: 0;
+}
+/* A link in the text is not a box: it takes the accent color under the pointer. */
+button.link:hover:not(:disabled) {
+  background: none;
+  color: var(--accent);
+  text-decoration-thickness: 2px;
 }
 button.subtle {
   margin-top: 0.625rem;
@@ -711,7 +718,8 @@ body.auth {
   font-size: var(--text-md);
 }
 .setting > div:first-child .link {
-  margin-left: 0.5rem;
+  display: block;
+  margin-top: 0.25rem;
 }
 .setting input:not([type="checkbox"], [type="radio"]) {
   margin: 0;

@@ -1,5 +1,9 @@
 // The review of a finished game: what decided it, when, what each player did well, and your own turns worth another look.
-const study = { seat: null, rival: null, choices: null, hints: null, asked: "", of: "", timer: 0 };
+const study = { seat: null, rival: null, view: "", choices: null, hints: null, asked: "", of: "", timer: 0 };
+// Another game starts with a clean review.
+function studyGame(s) {
+  if (study.of !== gameOf(s)) Object.assign(study, { seat: null, rival: null, view: "", choices: null, hints: null, of: gameOf(s) });
+}
 const average = (list) => list.reduce((sum, n) => sum + n, 0) / (list.length || 1);
 const minus = (n) => String(n).replace("-", "−");
 const oneDecimal = (n) => minus(Math.round(n * 10) / 10);
@@ -172,13 +176,18 @@ function reviewBoard(s) {
   const seat = here && study.seat != null ? study.seat : me >= 0 ? me : rows[0].seat;
   const found = habitsOf((h) => h.value(s.habits[seat]), reviewKind(s));
   if (study.asked !== gameOf(s)) askForReview(s);
-  return `<section class="review-board"><div class="bar"><h3>Review of this game</h3>${seatPicker(s, rows.map((r) => r.seat), "reviewSeat", seat)}</div>
- ${inShort(s, rows, seat, found)}
- ${racePoints(s, seat)}
- ${habitsBoard(s, seat, found)}
- ${seat === me ? choicesBoard(s) : ""}
- ${gapBoard(s, rows, seat, here ? study.rival : null)}
- ${numbersTable(s, rows, numbers)}</section>`;
+  const youFirst = (a, b) => (b.seat === me) - (a.seat === me);
+  const turns = here ? study.hints?.turns.length : 0;
+  const views = { short: "Overview", ...(s.reviewable && { turns: `Turns${turns ? `<span> · ${turns}</span>` : ""}` }), gap: "Compare", all: "Everyone" };
+  const view = here && views[study.view] ? study.view : "short";
+  const picker = ["short", "gap"].includes(view) ? seatPicker(s, rows.toSorted(youFirst).map((r) => r.seat), "reviewSeat", seat) : "";
+  const page = {
+    short: () => inShort(s, rows, seat, found) + racePoints(s, seat) + habitsBoard(s, seat, found),
+    turns: () => choicesBoard(s),
+    gap: () => gapBoard(s, rows, seat, here ? study.rival : null),
+    all: () => numbersTable(s, rows.toSorted(youFirst), numbers) + tradeBoard(s, rows),
+  }[view];
+  return `<section class="review-board"><div class="bar"><h3>Review of this game</h3>${choices("reviewView", views, view, "Part of the review")}${picker}</div>${page()}</section>`;
 }
 // What the review needs besides the result: what bots reach, and your turns to look at again.
 async function askForReview(s) {
@@ -189,7 +198,7 @@ async function askForReview(s) {
   try {
     const { hints } = await post({ op: "hints", code: s.code, round: s.round });
     if (!hints || !state || gameOf(state) !== gameOf(s)) return;
-    if (study.of !== gameOf(s)) Object.assign(study, { seat: null, rival: null, choices: null, of: gameOf(s) });
+    studyGame(s);
     study.hints = hints;
     drawReview();
   } catch {} // The rest of the review does not need it.
@@ -202,18 +211,20 @@ function drawReview() {
   const now = $(".review-board").querySelectorAll("details");
   if (now.length === open.length) now.forEach((d, i) => (d.open = open[i]));
 }
-// Choose whose review it is (seat), or who that player is compared with (rival).
-function chooseReview(cmd, seat) {
-  if (study.of !== gameOf(state)) Object.assign(study, { seat: null, rival: null, choices: null, hints: null, of: gameOf(state) });
-  study[cmd === "reviewSeat" ? "seat" : "rival"] = seat;
+// Choose a tab (view), whose review it is (seat), or who that player is compared with (rival).
+function chooseReview(cmd, value) {
+  studyGame(state);
+  study[{ reviewView: "view", reviewSeat: "seat", reviewRival: "rival" }[cmd]] = value;
   drawReview();
-  $(`.seat-picker [data-cmd="${cmd}:${seat}"]`)?.focus({ preventScroll: true });
+  const chosen = $(`.review-board [data-cmd="${cmd}:${value}"]`);
+  chosen?.focus({ preventScroll: true });
+  chosen?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 // Ask again until everything is checked, for as long as this result is on the screen.
 async function checkChoices() {
   const s = state, game = gameOf(s);
   clearTimeout(study.timer);
-  if (study.of !== game) study.seat = null;
+  studyGame(s);
   let answer;
   try {
     answer = await post({ op: "costly", code: s.code, round: s.round });
@@ -223,7 +234,7 @@ async function checkChoices() {
   if (!state || gameOf(state) !== game || !$(".review-board")) return;
   if (answer?.error) return notify(answer.error);
   if (answer) {
-    Object.assign(study, { of: game, choices: answer.costly });
+    study.choices = answer.costly;
     drawReview();
   }
   if (!answer?.costly.done) study.timer = setTimeout(checkChoices, 3000);

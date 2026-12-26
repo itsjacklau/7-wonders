@@ -740,6 +740,8 @@ document.addEventListener("click", async (e) => {
       return restartTips();
     case "morePages":
       return morePages();
+    case "reviewView":
+      return chooseReview(cmd, arg);
     case "reviewSeat":
     case "reviewRival":
       return chooseReview(cmd, +arg);

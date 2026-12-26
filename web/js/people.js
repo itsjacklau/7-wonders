@@ -38,6 +38,7 @@ async function creditsPictures() {
 function creditsPage() {
   const initials = (name) => name.split(" ").map((word) => word[0]).join("");
   return `<section class="credits"><ul>${map(makers, (m) => `<li><i aria-hidden="true">${initials(m.name)}</i><h2>${m.name}</h2>${socialLinks(m.links, m.name, true)}</li>`)}</ul>
+ <div class="open-source">${icon("github")}<div><h2>Open source</h2><p>The code is public. Run your own copy, train a bot, or help improve the game.</p></div><a class="button" href="${kitAddress}" target="_blank" rel="noopener noreferrer">View on GitHub</a></div>
  <p class="credits-note">7 Wonders was designed by Antoine Bauza and is published by Repos Production. This is a fan project, and they have no part in it.</p></section>`;
 }
 const ordinal = (n) =>
