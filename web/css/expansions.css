@@ -797,7 +797,7 @@ button.expansion-main:focus-visible {
     column-gap: 0.625rem;
   }
   /* The whole bar opens your points. */
-  .playing .my-city > .more {
+  .playing .my-city .more {
     display: none;
   }
 }

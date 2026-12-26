@@ -28,6 +28,8 @@ const tips = {
   turn: (s) =>
     s.age === 1 && s.turn === 1 &&
     "<b>How a turn works.</b> Everyone picks one card at the same time, then passes the rest on. The label under a card shows its price, or in red what you still need. Select a card to see what it does.",
+  second: (s) => s.turn === 2 && firstPick(s),
+  third: (s) => s.turn === 3 && firstPick(s),
   ambition: (s) => s.ambition && `<b>You have a secret ambition.</b> ${esc(s.ambition.text)} by the end for ${s.ambition.points} points. Nobody else sees it.`,
   siege: (s) =>
     s.siege && "<b>You win or lose together.</b> At the end of each Age every city needs enough shields. Half of each neighbor’s shields help you too. A city that falls costs the table a wall.",
@@ -63,6 +65,15 @@ const tips = {
     s.age === 3 && s.hand.some((n) => s.cards[n].color === "purple") &&
     "<b>Purple cards are guilds.</b> They score for what you and your neighbors built. Select one to see what it is worth now.",
 };
+// The first three turns of someone's first game each suggest a card. The game is remembered, so a refresh keeps them.
+function firstPick(s) {
+  if (!s.solo || s.age !== 1 || s.turn > 3 || s.suggestion == null) return "";
+  const game = `${s.code}.${s.round}`;
+  if (newHere() && s.turn === 1) remember.set("first-game", game);
+  if (remember.get("first-game") !== game) return "";
+  const move = s.actions[s.suggestion];
+  return `<b>A good card now: ${esc(move.name)}.</b> ${[practiceHint(s, move), ...coachReasons(s, move).slice(0, 1)].join(" ")}`;
+}
 let shownTip = null;
 // The keys of the tips you have seen, or null when they are off.
 function seenTips() {
@@ -84,7 +95,8 @@ function tipFor(s) {
   const text = key && tips[key](s);
   if (!text) return "";
   shownTip = { key, here };
-  return `<div class="tip"><span>${text}</span><span class="tip-buttons">${btn("No more tips", "tipsOff", "link")}${btn("Got it", "tip")}</span></div>`;
+  const pick = firstPick(s);
+  return `<div class="tip"><span>${text}${pick && key === "turn" ? `<br>${pick}` : ""}</span><span class="tip-buttons">${pick ? btn("Show card", "hint") : btn("No more tips", "tipsOff", "link")}${btn("Got it", "tip")}</span></div>`;
 }
 function dismissTip(all) {
   if (all) {

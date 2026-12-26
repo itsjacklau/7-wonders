@@ -451,6 +451,9 @@ button.my-city:hover:not(:disabled) {
 .my-city .stats {
   margin: 0;
 }
+.my-city .bar-end {
+  display: contents;
+}
 .my-city .stage-count {
   color: var(--text-2);
 }
@@ -487,7 +490,10 @@ button.my-city:hover:not(:disabled) {
     gap: 0.25rem 0.625rem;
     font-size: var(--text-sm);
   }
-  .my-city :is(.stage-count, .more) {
+  .my-city .bar-end {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
     margin-left: auto;
   }
 }

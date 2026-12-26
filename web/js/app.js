@@ -724,7 +724,7 @@ document.addEventListener("click", async (e) => {
     case "quiz":
       return quiz(arg);
     case "tryGame":
-      return api("practice", { capacity: 3, strategy: "greedy", variants: [], expansions: arg ? [arg] : [] });
+      return api("practice", { capacity: 3, strategy: firstLevel(), variants: [], expansions: arg ? [arg] : [] });
     case "chapter":
       visit(pagePaths.rules + "/" + arg, "replace");
       return $("#rules-" + arg).scrollIntoView({ behavior: "smooth" });

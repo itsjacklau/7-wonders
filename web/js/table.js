@@ -567,7 +567,7 @@ function expansionRow(s) {
 }
 // Your own numbers belong to your city, not to the row of opponents.
 function myBar(s, c) {
-  return `<button type="button" class="my-city mine" data-cmd="city:${s.me}" title="${isYou(s, s.me) ? "Your city" : esc(c.name)}">${reaction(s, s.me)}${avatar(s.players[s.me].avatar ?? s.me)}<span><small>${isYou(s, s.me) ? "Your city" : esc(c.name)}</small><strong>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</strong></span>${stats(c, s.phase !== "finished")}${resources(c)}<span class="stage-count">▰ ${c.stages_built}/${c.board.stages.length} stages</span><span class="more">Points ›</span></button>`;
+  return `<button type="button" class="my-city mine" data-cmd="city:${s.me}" title="${isYou(s, s.me) ? "Your city" : esc(c.name)}">${reaction(s, s.me)}${avatar(s.players[s.me].avatar ?? s.me)}<span><small>${isYou(s, s.me) ? "Your city" : esc(c.name)}</small><strong>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</strong></span>${stats(c, s.phase !== "finished")}${resources(c)}<span class="bar-end"><span class="stage-count">▰ ${c.stages_built}/${c.board.stages.length} stages</span><span class="more">Points ›</span></span></button>`;
 }
 // Where the game stands: the Age, the turn, and who gets your cards next.
 function turnHead(s) {

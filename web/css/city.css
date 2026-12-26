@@ -522,7 +522,8 @@ body.playing main {
     flex-wrap: nowrap;
     overflow: hidden;
   }
-  .playing .my-city > :is(.stats, .stage-count, span:not(.production)) {
+  .playing .my-city :is(.stage-count, .more),
+  .playing .my-city > :is(.stats, span:not(.production)) {
     flex: none;
     flex-wrap: nowrap;
   }

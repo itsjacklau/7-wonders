@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.58.0",
+    date: "2026-12-26T17:49:18-05:00",
+    title: "An easier first game",
+    notes: [
+      "A first game against bots starts with Easy bots. You can still choose another level.",
+      "In the first three turns of that game, a tip suggests a good card and says why.",
+      "On a phone, your stages and the link to your points always stay together on the right.",
+    ],
+  },
+  {
     version: "1.57.0",
     date: "2026-12-26T17:39:32-05:00",
     title: "Clearer buttons and names",
