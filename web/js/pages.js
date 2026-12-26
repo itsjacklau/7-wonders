@@ -118,7 +118,8 @@ function recordRow(r) {
     : `<div class="record-rating"><small>${r.solo ? "No rating for practice" : hub.ranks_since >= r.ended ? "From before the reset" : "No rating"}</small></div>`;
   const places = placesOf(r.scores);
   const id = r.code + "," + r.round;
-  const actions = (r.scores.every((p) => p.breakdown) ? btn("Scores", "savedScores:" + id) : "") + (r.review ? btn("Watch replay", "replay:" + id) + btn("Game log", "review:" + id) : "");
+  const siege = r.variants?.includes("siege");
+  const actions = (r.review && !siege ? pageLink("report", "Open report", 'class="button"', "report:" + id, roomPath(r.code, r.round)) : r.scores.every((p) => p.breakdown) ? btn("Scores", "savedScores:" + id) : "") + (r.review ? btn("Watch replay", "replay:" + id) + btn("Game log", "review:" + id) : "");
   return `<div class="record"><header><div><b>${esc(r.title)} · Game ${r.round}</b> ${r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked)}<small>${new Date(r.ended * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small></div>${rating}</header>
  <div class="record-foot">${r.scores[0].team == null ? `<ol class="record-scores">${map(r.scores, (p, i) => `<li class="${p.name === hub.name ? "me" : ""}"><small>${ordinal(places[i])}</small> ${esc(p.name)} <b>${p.vp}</b></li>`)}</ol>` : teamLine(r.scores)}${actions ? `<div class="actions">${actions}</div>` : ""}</div></div>`;
 }

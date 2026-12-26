@@ -362,10 +362,28 @@ function ratingBoard(s, rows) {
     return `<li>${avatar(p.avatar ?? c.seat)}<span><b>${esc(p.name)}</b><small>${p.bot ? `${levels[p.strategy || "adaptive"]}, fixed` : `Before ${before}`}</small></span><strong>${after}</strong>${p.bot ? "" : `<em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`}</li>`;
   })}</ul><p>You gain when you do better than your rating predicts against this table. Losing to an Expert bot costs little, and beating one earns a lot.</p></section>`;
 }
+// The report of an earlier game in a room. The replay rebuilds the cities, and the server adds what a replay leaves out.
+function pastGame(r) {
+  const cities = replayFrames(r).at(-1).cities.map((c, i) => ({ ...r.cities[i], ...c, coins: r.cities[i].coins, debt: r.cities[i].debt }));
+  return { ...r, past: true, cards: { ...catalogData.cards, ...catalogData.islands }, actions: [], hand: [], cities };
+}
+function showReport(r) {
+  state = pastGame(r);
+  code = r.code;
+  screen("finished");
+  visit(address());
+  document.title = `Game ${r.round} · ${r.title} · 7 Wonders`;
+  main.innerHTML = `<div class="topline"><div><h1>${esc(r.title)} · Game ${r.round}</h1><div>${new Date(r.ended * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</div></div>${pageLink("history", "My games", 'class="button"')}</div>${standings(state)}`;
+}
+// The games of one room, to go from one report to the next. The newest ten: My games lists them all.
+const gameLinks = (code, rounds, now) =>
+  rounds.length > 1 || (rounds.length && !now)
+    ? `<nav class="game-links" aria-label="Games in this room">${map(rounds.slice(-10), (n) => pageLink(n, `Game ${n}`, n === now ? 'aria-current="page"' : "", `report:${code},${n}`, roomPath(code, n)))}</nav>`
+    : "";
 function standings(s) {
   const [rows, keys] = scoreRows(s);
   const [head, note] = resultText(s, rows);
-  return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${ratingBoard(s, rows)}${gameStory(s)}${reviewBoard(s) || tradeBoard(s, rows)}</section>`;
+  return `${gameLinks(s.code, s.reports || [], s.round)}<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching || s.past ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${ratingBoard(s, rows)}${gameStory(s)}${reviewBoard(s) || tradeBoard(s, rows)}</section>`;
 }
 // The points of a finished game, by category.
 function savedScores(r) {

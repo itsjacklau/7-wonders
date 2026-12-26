@@ -219,6 +219,35 @@ class Rooms(unittest.TestCase):
         seats = json.loads((rooms.DATA / f"{again}.json").read_text())["players"]
         self.assertEqual([p.get("network") for p in seats], [None, 7, None])
 
+    def test_every_game_of_a_room_keeps_its_report(self):
+        view = self.finish(self.send("practice", capacity=3))
+        code = view["code"]
+        hints = self.send("hints", code=code, round=1)["hints"]
+        self.assertEqual(self.send("report", code=code, round=1)["room"]["code"], code)  # still on the table
+        second = self.finish(self.send("rematch", code=code))
+        self.assertEqual(second["reports"], [1, 2])
+        report = self.send("report", code=code, round=1)["report"]
+        for key in ("journal", "habits", "me", "round", "expansions", "ratings"):
+            self.assertEqual(report[key], json.loads(json.dumps(view[key])))
+        self.assertEqual([c["score_breakdown"] for c in report["cities"]], [c["score_breakdown"] for c in view["cities"]])
+        self.assertTrue(report["kept"] and report["reviewable"])
+        self.assertNotIn("seed", report)
+        self.assertEqual(self.send("hints", code=code, round=1)["hints"], hints)
+        self.assertEqual(self.send("branch", code=code, round=1, step=7)["step"], 7)
+        for op in ("report", "hints", "costly", "branch"):
+            self.assertIn("error", self.send(op, "Ben", code=code, round=1, step=7))
+            self.assertIn("error", self.send(op, code=code, round=3, step=7))
+        # Rematches before version 1.51 kept only the replay, and the hints if someone had seen them.
+        rooms.game_file(code, 1).unlink()
+        report = self.send("report", code=code, round=1)["report"]
+        self.assertEqual((report["kept"], report["reviewable"]), (False, True))
+        self.assertEqual(self.send("hints", code=code, round=1)["hints"], hints)
+        for op in ("costly", "branch"):
+            self.assertIn("error", self.send(op, code=code, round=1, step=7))
+        rooms.hints_file(code, 1, 0).unlink()
+        self.assertFalse(self.send("report", code=code, round=1)["report"]["reviewable"])
+        self.assertIn("error", self.send("hints", code=code, round=1))
+
     def test_the_review_runs_beside_the_server_and_keeps_its_result(self):
         view = self.finish(self.send("practice", capacity=3, variants=["ambitions"]))
         code = view["code"]

@@ -597,14 +597,19 @@ def may_check_choices(room, user):
 checking = {}  # the one review that is being worked out: its file and its process
 
 
-def choices_file(code, room, seat):
-    return DATA / "reviews" / f"{code}-{room['round']}-choices-{seat}.json"
+def choices_file(code, number, seat):
+    return DATA / "reviews" / f"{code}-{number}-choices-{seat}.json"
 
 
-def quick_look(code, room, seat):
+def hints_file(code, number, seat):
+    return DATA / "reviews" / f"{code}-{number}-hints-{seat}.json"
+
+
+def quick_look(code, room, number, seat):
     """The turns of a seat that are worth another look. Worked out once, in well under a second."""
-    path = DATA / "reviews" / f"{code}-{room['round']}-hints-{seat}.json"
+    path = hints_file(code, number, seat)
     if not path.is_file():
+        check(room, GAME_NOT_KEPT)
         path.parent.mkdir(exist_ok=True)
         path.write_text(json.dumps(hints(room, seat), separators=(",", ":")))
     return json.loads(path.read_text())
@@ -635,9 +640,9 @@ def played_lately(user):
     return found
 
 
-def choices_checked(code, room, seat):
+def choices_checked(code, room, number, seat):
     """What is known so far about a seat's choices. The first call starts the work, which goes on in its own process."""
-    path = choices_file(code, room, seat)
+    path = choices_file(code, number, seat)
     with LOCK:
         for other, process in list(checking.items()):
             if process.poll() is not None:
@@ -645,6 +650,7 @@ def choices_checked(code, room, seat):
         known = json.loads(path.read_text()) if path.is_file() else None
         if (known and known["done"]) or path in checking:
             return known or dict(done=False)
+        check(room, GAME_NOT_KEPT)
         if checking:
             return dict(done=False, waiting=True)
         path.parent.mkdir(exist_ok=True)
@@ -1098,16 +1104,17 @@ def play_from(q, user):
     """A practice game that starts at one of your own choices in a finished game. Bots take the other seats."""
     source, step = room_code(q), q.get("step")
     with only_table(source):
-        _, old = saved_room(source)
-    seat = membership(old, user)
-    check("deleted_at" not in old and old["phase"] == "finished" and seat is not None, "You can only replay your own finished games.")
+        _, room = saved_room(source)
+    old = finished_game(source, room, q.get("round", room["round"]))
+    seat = old and membership(old, user)
+    check("deleted_at" not in room and seat is not None, "You can only replay your own finished games.")
     check(type(step) is int and 0 <= step < len(old["log"]) and str(seat) in old["log"][step]["moves"], "You had nothing to choose at that moment.")
     kept = ("capacity", "mode", "sides", "expert", "bonus", "expansions", "seating", "teams", "variants", "purse", "rules_revision", "seed", "password")
     players = []
     for i, p in enumerate(old["players"]):
         seated = {k: p[k] for k in ("name", "avatar", "wonder", "side")} | dict(ready=True, bot=i != seat)
         if i == seat:
-            seated["uid"] = user["id"]
+            seated.update(uid=user["id"], name=user["name"], avatar=user["avatar"])
         else:
             seated["strategy"] = p.get("strategy", "adaptive") if p["bot"] else "adaptive"
             if p.get("network"):
@@ -1305,20 +1312,92 @@ def choose_side(t):
     carry_on(t.code, t.room)
 
 
-def check_review(t):
-    check(t.room["phase"] == "finished", "The review opens when the game is over.")
-    check(named_in(COACH, t.user), "The review uses the Expert bot, which is not open to everyone on this server.")
-    check(may_check_choices(t.room, t.user), "A siege is played together, so there is no rival to compare your choices with.")
+GAME_NOT_KEPT = "Only the replay of this game was kept, so its turns cannot be played again."
 
 
-def costly(t):
-    check_review(t)
-    return dict(costly=choices_checked(t.code, t.room, t.seat), code=t.code)
+def game_file(code, number):
+    return DATA / "reviews" / f"{code}-{number}-game.json"
 
 
-def turns_to_see_again(t):
-    check_review(t)
-    return dict(hints=quick_look(t.code, t.room, t.seat), code=t.code)
+def finished_game(code, room, number):
+    """The room as it was when that game ended. None if it had a rematch before version 1.51, which kept only the replay."""
+    if room["phase"] == "finished" and room["round"] == number:
+        return room
+    path = game_file(code, number)
+    return json.loads(path.read_text()) if path.is_file() else None
+
+
+def reports(room, user):
+    """The games of this room whose report this person can open. A siege has no rival to compare with."""
+    return [
+        result["round"] for result in room.get("results", [])
+        if result.get("review") and "siege" not in result.get("variants", []) and any(p.get("uid") == user["id"] for p in result["scores"])
+    ]
+
+
+def game_report(code, room, user, number):
+    """A finished game with what its report needs beside the replay. The game that is still on the table opens there."""
+    if room["phase"] == "finished" and room["round"] == number and membership(room, user) is not None:
+        return dict(room=summarize(room, code, user))
+    check(number in reports(room, user), "No report is available for you.")
+    saved = saved_replay(code, room, user, number)["review"]
+    result = next(r for r in room["results"] if r["round"] == number)
+    scores = {p["name"]: p for p in result["scores"]}
+    people = [scores[p["name"]] for p in saved["players"]]
+    seat = next(i for i, p in enumerate(people) if p.get("uid") == user["id"])
+    game = finished_game(code, room, number)
+    with accounts.database(DATA) as db:
+        since = accounts.get(db, "ranks_since", 0)
+    changes = rating_changes(code, result["ended"], since) or {}
+    try:
+        counted_habits = habits(saved)
+    except LookupError:
+        counted_habits = None  # a log from an older version can lack something
+    known = choices_file(code, number, seat)
+    return dict(
+        report=dict(
+            saved,
+            code=code,
+            round=number,
+            title=room["title"],
+            me=seat,
+            solo=room.get("solo", False),
+            expansions=["base", *result.get("expansions", [])],
+            variants=result.get("variants", []),
+            ranked=mode_of(room, result),
+            ended=result["ended"],
+            players=[dict(p, bot="strategy" in s, strategy=s.get("strategy")) for p, s in zip(saved["players"], people)],
+            cities=[dict(c, science_detail=s.get("science")) for c, s in zip(saved["cities"], people)],
+            habits=counted_habits,
+            ratings=[changes.get(p["name"]) for p in people],
+            reports=reports(room, user),
+            kept=game is not None,
+            reviewable=may_check_choices(result, user) and (game is not None or hints_file(code, number, seat).is_file()),
+            choices_started=known.is_file() and (game is not None or json.loads(known.read_text())["done"]),
+        )
+    )
+
+
+def look_again(op, code, room, user, number):
+    """A player's own choices in a finished game: the turns the network doubts at once, or what they cost once that is worked out."""
+    check(named_in(COACH, user), "The review uses the Expert bot, which is not open to everyone on this server.")
+    game = finished_game(code, room, number)
+    if game:
+        seat = membership(game, user)
+        check(seat is not None, "You did not play this game.")
+        check(may_check_choices(game, user), "A siege is played together, so there is no rival to compare your choices with.")
+    else:
+        check(number in reports(room, user), "The review opens when the game is over.")
+        seat = game_report(code, room, user, number)["report"]["me"]
+    work = quick_look if op == "hints" else choices_checked
+    return {op: work(code, game, number, seat), "code": code}
+
+
+def keep_game(code, room):
+    """The next game replaces this one in the room. Its report still needs it, to play a turn again."""
+    path = game_file(code, room["round"])
+    path.parent.mkdir(exist_ok=True, mode=0o700)
+    write_save(path, {k: v for k, v in room.items() if k != "results"})
 
 
 def rematch(t):
@@ -1326,6 +1405,7 @@ def rematch(t):
     check(room["phase"] == "finished")
     keep_rules(room)
     room.setdefault("ranked", False)  # an older room can have any rules
+    keep_game(t.code, room)
     room.pop("purse", None)  # coins from a campaign, which the game had for a while
     room.update(phase="lobby", reactions=[], log=[], pending={}, round=room["round"] + 1)
     t.people[:] = [p for p in t.people if p.get("away") != "left"]
@@ -1366,7 +1446,7 @@ def nothing_more(t):
 ACTIONS = dict(
     bot=lambda t: add_bot(t.room), shuffle=shuffle, up=move_up, settings=change_settings, strategy=change_bot, remove=remove,
     seat=take_wonder, ready=ready, start=start, side=choose_side, pick=pick, undo=undo, rematch=rematch,
-    react=react, ping=ping, leave=leave, costly=costly, hints=turns_to_see_again,
+    react=react, ping=ping, leave=leave,
     create=nothing_more, join=nothing_more, sync=nothing_more, portrait=nothing_more, back=nothing_more,
 )
 HOST_ONLY = {"bot", "remove", "shuffle", "up", "strategy", "settings", "start", "rematch"}
@@ -1526,6 +1606,10 @@ def room_action(q, user):
         room.update(created=path.stat().st_mtime, capacity=7, mode="pick", sides="free", pace="off", deadline=None)
     if op == "review":
         return saved_replay(code, room, user, q.get("round"))
+    if op == "report":
+        return game_report(code, room, user, q.get("round"))
+    if op in ("hints", "costly"):
+        return look_again(op, code, room, user, q.get("round", room["round"]))
     check(
         room["phase"] != "closed",
         {
@@ -1650,7 +1734,8 @@ def room_view(code, room, i, user, op):
         variants=room.get("variants", []),
         ranked=ranked_mode(room),
         reviewable=room["phase"] == "finished" and op != "watch" and may_check_choices(room, user),
-        choices_started=room["phase"] == "finished" and op != "watch" and choices_file(code, room, i).is_file(),
+        choices_started=room["phase"] == "finished" and op != "watch" and choices_file(code, room["round"], i).is_file(),
+        reports=reports(room, user) if room["phase"] == "finished" and op != "watch" else [],
         agents_only=bool(room.get("agents_only")),
         now=time.time(),
         reactions=[r for r in room.get("reactions", []) if r["time"] > time.time() - 4],

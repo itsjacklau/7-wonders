@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.51.0",
+    date: "2026-12-26T14:07:43-05:00",
+    title: "The full report of every game",
+    notes: [
+      "Every finished game keeps its report, also after a rematch. Select a game on its room under My games, or Open report under Finished games.",
+      "A report has its own address, and links to the other games of the same room.",
+      "From this version on, a rematch also keeps the earlier game, so you can still try its turns again.",
+    ],
+  },
+  {
     version: "1.50.0",
     date: "2026-12-26T13:41:30-05:00",
     title: "Clearer turns to look at again, and a faster Expert",

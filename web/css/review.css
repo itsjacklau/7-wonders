@@ -417,3 +417,38 @@
     flex: none;
   }
 }
+
+/* The games of one room, on its card and above a report. */
+.game-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.finished .game-links {
+  margin: 0 0 1rem;
+}
+.game-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.game-links a:hover {
+  background: var(--surface-3);
+}
+.game-links a[aria-current] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (pointer: coarse) {
+  .game-links a {
+    min-height: 2.75rem;
+  }
+}

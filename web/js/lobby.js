@@ -100,6 +100,8 @@ function roomState(r) {
   if (r.status === "playing") return `Game ${r.round} · ${recent ? "Playing now" : `Paused, last move ${when}`}`;
   return `Waiting to start · ${r.count} of ${r.capacity} seats taken`;
 }
+// Your finished games in a room, oldest first.
+const reportsOf = (code) => hub.records.filter((g) => g.code === code && g.review && !g.variants?.includes("siege")).map((g) => g.round).sort((a, b) => a - b);
 function roomRow(r) {
   const trashed = r.deleted_at != null;
   const closed = r.status === "closed";
@@ -122,7 +124,7 @@ function roomRow(r) {
   const rules = [modes[r.mode], r.pace === "off" ? "" : paces[r.pace], r.teams && "Teams", r.variants?.length && ruleNames(r.variants), ...(r.expansions.length > 1 ? r.expansions.filter((x) => x !== "base").map((x) => expand[x]) : ["Base game"])].filter(Boolean).join(" · ");
   const known = r.people && !trashed;
   return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)} ${r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${known ? roomPeople(r) : esc(r.host)} · ${r.code}
- ${known ? `<div class="room-state ${r.status}">${roomState(r)}</div>` : ""}<div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : rules}</div></div>
+ ${known ? `<div class="room-state ${r.status}">${roomState(r)}</div>` : ""}<div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : rules}</div>${page === "history" && r.mine && !trashed ? gameLinks(r.code, reportsOf(r.code)) : ""}</div>
  ${known ? "" : `<b>${r.count} / ${r.capacity}</b>`}<span class="room-actions">${actions}</span></div>`;
 }
 // Both of these end something for everyone, so they are not next to Resume, and each says what it does.

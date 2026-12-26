@@ -27,18 +27,19 @@ const panelError = (message) => {
 // Every page has its own address, so it can be opened, shared and reached with Back. The server knows them too: PAGES in server.py.
 const pagePaths = { lobby: "/", create: "/create", ranks: "/leaderboard", history: "/games", library: "/rulebooks", rules: "/how-to-play", train: "/train-an-ai", credits: "/credits", profile: "/profile" };
 const boardPaths = { players: "", networks: "/agents", scores: "/scores" }, countingPaths = { every: "", base: "/ranked-base", all: "/ranked-all" };
-const roomPath = (code) => "/room/" + code;
-const address = () => (state ? roomPath(state.code) : (pagePaths[page] || "/") + (page === "ranks" ? boardPaths[ranking] + (ranking === "scores" ? "" : countingPaths[counting]) : ""));
+const roomPath = (code, round) => "/room/" + code + (round ? "/" + round : "");
+const address = () => (state ? roomPath(state.code, state.past && state.round) : (pagePaths[page] || "/") + (page === "ranks" ? boardPaths[ranking] + (ranking === "scores" ? "" : countingPaths[counting]) : ""));
 function visit(path, how = "push") {
   if (path !== location.pathname + location.hash) history[how + "State"](null, "", path);
 }
 // Show the page of an address. Links from before version 1.41 were /#CODE and /#rules-edifice.
 function openAddress(path) {
-  const [, first, second] = path.replace("/#rules-", "/how-to-play/").replace("/#", "/room/").split("/");
+  const [, first, second, third] = path.replace("/#rules-", "/how-to-play/").replace("/#", "/room/").split("/");
   if (first === "room" && second) {
     const room = second.toUpperCase();
-    if (state?.code === room) return;
+    if (state?.code === room && (state.past ? state.round : 0) === (+third || 0)) return;
     go("lobby", null);
+    if (+third) return () => api("report", { code: room, round: +third });
     return () => api("inspect", { code: room });
   }
   const key = Object.keys(pagePaths).find((k) => pagePaths[k] === "/" + first) || "lobby";
@@ -200,7 +201,7 @@ async function api(op, props = {}, background = false) {
       if (op === "sync" || (op === "watch" && state)) {
         go("lobby", "replace");
         after = refresh;
-      } else if (op === "inspect") visit(address(), "replace");
+      } else if (["inspect", "report"].includes(op) && !state) visit(address(), "replace");
       panelError(s.error);
       return;
     }
@@ -272,6 +273,7 @@ async function api(op, props = {}, background = false) {
       renderLog(archivedLog, "all");
       return;
     }
+    if (s.report) return showReport(s.report);
     if (s.room) {
       after = () => invitation(s.room);
       return;
@@ -634,6 +636,10 @@ document.addEventListener("click", async (e) => {
       return $("#talk").click();
     case "catalog":
       return openGuide();
+    case "report": {
+      const [code, round] = arg.split(",");
+      return api("report", { code, round: +round });
+    }
     case "savedScores":
     case "review":
     case "replay": {
@@ -772,6 +778,7 @@ document.addEventListener("click", async (e) => {
 // Ask for the next change at the table. The answer comes as soon as there is one.
 function watch() {
   // After a lost connection, an answer without a wait shows right away that it is back.
+  if (state?.past) return; // nothing changes in it anymore
   const wait = fail ? 0 : holdFor;
   if (state?.watching) api("watch", { wait, seat: state.me, password: watchPassword }, true);
   else if (state) api("sync", { wait }, true);
@@ -806,7 +813,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 pollTimer = setTimeout(poll, 1500);
-setInterval(() => state && !state.solo && !document.hidden && chat.hidden && checkUnread(), 5000);
+setInterval(() => state && !state.solo && !state.past && !document.hidden && chat.hidden && checkUnread(), 5000);
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("dialog").open) $("#game-log").hidden = true;

@@ -55,7 +55,7 @@ def asset(name):
 
 
 # Every page of the site has its own address. The page itself reads which one to show, see pagePaths in web/js/app.js.
-PAGES = re.compile(r"/(?:index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|credits|profile|room/[A-Za-z2-9]{5})?/?")
+PAGES = re.compile(r"/(?:index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|credits|profile|room/[A-Za-z2-9]{5}(?:/\d{1,4})?)?/?")
 
 
 def page(site=""):

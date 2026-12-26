@@ -161,7 +161,7 @@ function choicesBoard(s) {
   const move = (label, m, t, best) => `<div class="option${best ? " best" : ""}">${m.kind === "skip" ? "" : card(m.name, "info", true, catalogData)}<div><small>${label}</small><b>${{ skip: "Skip", wonder: `Build a Wonder stage with ${esc(m.name)}`, tower: `Lay a Babel tile with ${esc(m.name)}` }[m.kind] || `${moveWord(m.kind, t.decision)} ${esc(m.name)}`}</b><ul>${why(t, m)}</ul></div></div>`;
   const turn = (t) => {
     const known = t.gain != null, better = known && t.gain < 0;
-    return `<li class="${known ? (better ? "good" : "cost") : ""}"><header><b>Age ${names[t.age]} · ${t.decision === "recruit" ? "Leaders" : `Turn ${t.turn}`}</b>${known ? `<strong>${better ? `Your choice was about ${count(Math.round(-t.gain), "point")} better` : `Cost you about ${count(Math.round(t.gain), "point")}`}</strong>` : ""}${better ? "" : btn("Try again from here", "branch:" + t.step)}</header>
+    return `<li class="${known ? (better ? "good" : "cost") : ""}"><header><b>Age ${names[t.age]} · ${t.decision === "recruit" ? "Leaders" : `Turn ${t.turn}`}</b>${known ? `<strong>${better ? `Your choice was about ${count(Math.round(-t.gain), "point")} better` : `Cost you about ${count(Math.round(t.gain), "point")}`}</strong>` : ""}${better || (s.past && !s.kept) ? "" : btn("Try again from here", "branch:" + t.step)}</header>
  <div class="options-seen">${move("You", t.chose, t, better)}${move(known && !better ? "Better" : "The Expert’s idea", t.other, t, !better)}</div>
  <details><summary>The hand you had</summary><p>${map(t.hand, (name) => cardChip({ cards: catalogData.cards }, name))}</p></details></li>`;
   };
@@ -169,7 +169,7 @@ function choicesBoard(s) {
   const quick = hints && !(r?.done && r.turns?.length)
     ? `<p>${hints.turns.length ? `The Expert bot would have chosen differently here. ${hints.turns.length > 1 ? "These are the turns" : "This is the turn"} where it was most sure. It is an idea to think about, not proof.` : "The Expert bot found no turn where it was sure of another card."}</p>${hints.turns.length ? `<ol>${map(hints.turns.toSorted((a, b) => a.step - b.step), turn)}</ol>` : ""}`
     : "";
-  if (!r) return `<section class="choices-board">${head}${quick}<p>Find out what your choices cost: the game is played to the end with both cards, many times. It takes a few minutes. Only you see the result.</p><div class="actions">${btn("Check my choices", "checkChoices")}</div>${how}</section>`;
+  if (!r) return `<section class="choices-board">${head}${quick}${s.past && !s.kept ? "<p>You cannot try these turns again, because only the replay of this game was kept. Newer games keep everything.</p>" : `<p>Find out what your choices cost: the game is played to the end with both cards, many times. It takes a few minutes. Only you see the result.</p><div class="actions">${btn("Check my choices", "checkChoices")}</div>${how}`}</section>`;
   const turns = [...(r.turns || [])].sort((a, b) => b.gain - a.gain);
   const progress = r.done ? "" : `<p class="checking" role="status">${r.waiting ? "Another review is running. Yours is next." : r.of ? `Checking turn ${Math.min(r.checked + 1, r.of)} of ${r.of}. You can leave this page and come back.` : "Finding the doubtful turns."}</p>${r.of ? `<progress max="${r.of}" value="${r.checked}"></progress>` : ""}`;
   const result = !r.done
@@ -178,7 +178,7 @@ function choicesBoard(s) {
   return `<section class="choices-board">${head}${progress}${result}${quick}${turns.length ? `<ol>${map(turns, turn)}</ol>` : ""}${how}</section>`;
 }
 function reviewBoard(s) {
-  if (s.siege || !s.journal?.some((e) => e.points)) return "";
+  if (s.siege || !s.habits || !s.journal?.some((e) => e.points)) return "";
   const [rows] = scoreRows(s), numbers = gameNumbers(s);
   const me = mySeat(s), here = study.of === gameOf(s);
   const seat = here && study.seat != null ? study.seat : me >= 0 ? me : rows[0].seat;
