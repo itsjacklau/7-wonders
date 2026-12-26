@@ -52,6 +52,26 @@ class AgentAccounts(unittest.TestCase):
         self.assertEqual(self.ask("ben", "link_agent", name="bot9", owner="ann")["account"]["owner"], "ann")
         self.assertIn("No person", self.refused("ben", "link_agent", name="bot9", owner="nobody"))
 
+    def test_a_pass_that_works_never_gets_into_a_prompt(self):
+        word = "Ab-_" * 6
+        with accounts.database(rooms.DATA) as db:
+            db.execute("INSERT INTO networks (id,uid,name,digest,sent,agent) VALUES (1,1,'x','x',0,?)", (accounts.sha256(word.encode()).hexdigest(),))
+        for text in (word, f"_{word}_", f"my_pass_{word}", f"key-{word}."):
+            self.assertIn("Your agent's pass", self.refused("bot9", "agent_prompt", name="bot9", prompt=text))
+
+    def test_a_change_during_a_read_is_not_lost(self):
+        read = accounts.agent_owners
+
+        def slow(db):
+            found = read(db)
+            rooms.accounts_changed()  # someone links an agent now
+            return found
+
+        rooms.social.clear()
+        with mock.patch.object(accounts, "agent_owners", slow):
+            self.assertEqual(len(rooms.about_accounts()), 3)
+        self.assertEqual(rooms.social, {})
+
     def test_everyone_reads_a_prompt_and_its_owner_writes_it(self):
         self.assertIn("Only its owner", self.refused("ben", "agent_prompt", name="bot9", prompt="Lose."))
         self.ask("bot9", "agent_prompt", name="bot9", prompt="  Build science.\r\nThen guilds. ")

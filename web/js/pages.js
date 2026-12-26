@@ -97,7 +97,7 @@ function records() {
     return;
   }
   const games = byRoom(mine);
-  const folded = (title, list, row = roomRow) => (list.length ? `<details class="more-rooms"><summary>${title} · ${list.length}</summary>${map(list, row)}</details>` : "");
+  const folded = (title, list, row = (r) => roomRow(r)) => (list.length ? `<details class="more-rooms" data-fold="${title}"><summary>${title} · ${list.length}</summary>${map(list, row)}</details>` : "");
   main.innerHTML +=
     `<div id="how-you-play">${lately ? howYouPlay(lately) : ""}</div>` +
     "<h3>Your games</h3>" +
@@ -107,6 +107,17 @@ function records() {
     folded("Rooms of other players", others) +
     folded("Deleted rooms", hub.deleted || []);
   loadLately();
+}
+// News from the server draws the page again. What someone opened, typed or selected stays.
+function recordsAgain() {
+  const at = document.activeElement;
+  if (at?.id === "find-agent") return ($("#agent-table").innerHTML = agentTable());
+  const open = [...main.querySelectorAll("[data-fold][open]")].map((d) => d.dataset.fold);
+  const cmd = main.contains(at) && at.dataset.cmd, fold = at?.matches("main summary") && at.parentElement.dataset.fold;
+  records();
+  for (const d of main.querySelectorAll("[data-fold]")) d.open = open.includes(d.dataset.fold);
+  const now = cmd ? `[data-cmd="${CSS.escape(cmd)}"]` : fold && `[data-fold="${CSS.escape(fold)}"] > summary`;
+  if (now) main.querySelector(now)?.focus({ preventScroll: true });
 }
 // Your rooms with their finished games. What is being played comes first, then what was played last.
 function byRoom(mine) {
@@ -123,7 +134,7 @@ function gamesOfRoom({ room, games }) {
   games.sort((a, b) => b.round - a.round);
   const list = (some) => `<ol class="room-games">${map(some, gameRow)}</ol>`;
   const inside = games.length
-    ? `<div class="played">${list(games.slice(0, 3))}${games.length > 3 ? `<details><summary>Earlier games · ${games.length - 3}</summary>${list(games.slice(3))}</details>` : ""}</div>`
+    ? `<div class="played">${list(games.slice(0, 3))}${games.length > 3 ? `<details data-fold="${games[0].code}"><summary>Earlier games · ${games.length - 3}</summary>${list(games.slice(3))}</details>` : ""}</div>`
     : "";
   if (room) return roomRow(room, inside);
   const [g] = games;

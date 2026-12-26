@@ -605,7 +605,7 @@ class FamilyRoom(unittest.TestCase):
         room = self.send("directory", admin)["rooms"][0]
         self.assertEqual((room["mine"], room["manage"]["results"]), (False, 1))
         consent = dict(created=room["created"], version=room["manage"]["version"])
-        for op in ("delete", "restore", "purge"):
+        for op in ("delete", "restore"):
             self.assertIn("Only an admin", self.send(op, host, confirm="DELETE", **consent)["error"])
         self.assertEqual(self.send("delete", admin, confirm="DELETE", **consent)["leaders"], [])
         after = self.send("directory", host)
@@ -625,7 +625,6 @@ class FamilyRoom(unittest.TestCase):
         self.send("chat", host, message="Room only")
         consent["version"] = start["version"]
         self.assertIn("error", self.send("delete", guest, **consent))
-        self.assertIn("error", self.send("purge", host, confirm="DELETE", **consent))
         self.assertIn("Type DELETE", self.send("delete", host, **consent)["error"])
         result = self.send("delete", host, confirm="DELETE", **consent)
         self.assertFalse(result["rooms"])
@@ -633,7 +632,7 @@ class FamilyRoom(unittest.TestCase):
         self.assertEqual(result["deleted"][0]["code"], self.code)
         consent["version"] = result["deleted"][0]["manage"]["version"]
         self.assertFalse(self.send("directory", guest)["deleted"])
-        for op in ["restore", "purge", "sync", "inspect", "chat", "join", "pick"]:
+        for op in ["restore", "sync", "inspect", "chat", "join", "pick"]:
             self.assertIn("error", self.send(op, guest, confirm=self.code, **consent))
         self.assertIn("error", self.send("sync", host))
         back = self.send("restore", host, **consent)
@@ -675,11 +674,17 @@ class FamilyRoom(unittest.TestCase):
         consent["version"] = self.send("sync", host)["version"]
         trash = self.send("delete", host, confirm="DELETE", **consent)
         consent["version"] = trash["deleted"][0]["manage"]["version"]
-        self.assertIn("error", self.send("purge", host, confirm="BAD", **consent))
-        erased = self.send("purge", host, confirm="DELETE", **consent)
+        path = rooms.DATA / (self.code + ".json")
+        now = time.time()
+        with mock.patch.object(rooms.time, "time", return_value=now + 29 * 86400):
+            rooms.erase_old_rooms()
+        self.assertTrue(path.exists())
+        with mock.patch.object(rooms.time, "time", return_value=now + 31 * 86400):
+            rooms.erase_old_rooms()
+        erased = self.send("directory", host)
         self.assertEqual([r["code"] for r in erased["rooms"]], [keep])
         self.assertFalse(erased["deleted"])
-        self.assertFalse((rooms.DATA / (self.code + ".json")).exists())
+        self.assertFalse(path.exists())
         self.assertFalse(list((rooms.DATA / "reviews").glob(self.code + "-*.json")))
         with rooms.accounts.database(rooms.DATA) as db:
             messages = db.execute("SELECT channel, body FROM messages").fetchall()
@@ -1077,6 +1082,52 @@ class FamilyRoom(unittest.TestCase):
         with mock.patch.object(rooms.time, "time", return_value=an_hour_later):
             rooms.reopen_room(dict(code=self.code), admin)
         self.assertAlmostEqual(json.loads(path.read_text())["deadline"] - an_hour_later, left, delta=1)
+
+    def test_a_game_that_was_closed_and_deleted_keeps_its_time(self):
+        self.table_of_three(sides="A", pace="normal")
+        path = rooms.DATA / f"{self.code}.json"
+        read = lambda: json.loads(path.read_text())
+        now, admin = rooms.time.time(), dict(admin=True)
+        left = read()["deadline"] - now
+        steps = [rooms.close_room, "delete", "restore", rooms.reopen_room]
+        for day, step in enumerate(steps):
+            with mock.patch.object(rooms.time, "time", return_value=now + day * 86400):
+                if isinstance(step, str):
+                    room = read()
+                    rooms.manage_room(dict(op=step, code=self.code, created=room["created"], version=room["version"], confirm="DELETE"), admin)
+                else:
+                    step(dict(code=self.code), admin)
+        self.assertAlmostEqual(read()["deadline"] - now - 3 * 86400, left, delta=1)
+
+    def test_a_restored_waiting_room_stays_open(self):
+        boss = self.register("Boss", admin=True)
+        self.code = self.send("create", boss)["code"]
+        for op, kept in (("delete", "deleted"), ("restore", "rooms")):
+            row = self.send("directory", boss)["rooms" if op == "delete" else "deleted"][0]
+            with mock.patch.object(rooms, "STARTED", 0):
+                self.visited_long_ago()
+                hub = self.send(op, boss, confirm="DELETE", created=row["created"], version=row["manage"]["version"])
+                rooms.close_empty_rooms()
+            self.assertEqual([r["code"] for r in hub[kept]], [self.code])
+        self.assertEqual(self.send("directory", boss)["rooms"][0]["status"], "open")
+
+    def test_nobody_takes_a_name_from_a_finished_game(self):
+        host = self.register("Host")
+        self.code = self.send("create", host, sides="A")["code"]
+        self.send("bot", host)
+        self.send("bot", host)
+        view = self.send("start", host)
+        bot = view["players"][1]["name"]
+        while view["phase"] == "playing":
+            view = self.send("pick", host, step=view["step"], round=1, index=0)
+        self.send("rematch", host)
+        self.assertTrue(self.send("report", host, round=1)["report"]["ratings"][0])
+        self.send("remove", host, seat=1, name=bot)
+        self.assertIn("already uses that name", self.send("profile", host, name=bot, avatar=1)["error"])
+        self.assertIn("rooms", self.send("profile", host, name="Someone else", avatar=1))
+        report = self.send("report", host, round=1)["report"]
+        self.assertEqual(report["players"][0]["name"], "Someone else")
+        self.assertTrue(report["ratings"][0])  # also under the new name
 
     def test_change_password(self):
         here = self.register("Tester")

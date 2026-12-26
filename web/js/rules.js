@@ -289,7 +289,7 @@ const chapterGroups = {
 function rulesPage() {
   const start = btn("Play a practice game", "tryGame:", "primary");
   return `${videoFolder ? `<div class="bar"><h2>Learn the base game</h2>${start}</div>
- <p class="lead">Five short videos, eight minutes in all. Each one ends with two quick questions.</p>${lessons(baseVideos)}
+ <p class="lead">Five short videos, eight minutes in all. Each one ends with a short quiz.</p>${lessons(baseVideos)}
  <h2>Then add one expansion at a time</h2>${lessons(expansionVideos)}` : ""}<div class="bar"><h2>All the rules</h2>${btn("Show the tips again", "tipsOn")}</div>
  <nav class="contents" aria-label="Rules">${map(Object.entries(chapterGroups), ([name, fits]) => `<div><h3>${name}</h3><ul>${map(Object.entries(chapters).filter(([k]) => fits(k)), ([k, [title]]) => `<li>${btn(title, "chapter:" + k, "link")}</li>`)}</ul></div>`)}</nav>
  ${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;

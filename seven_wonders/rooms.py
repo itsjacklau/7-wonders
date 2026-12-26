@@ -99,6 +99,8 @@ EMPTY = 600
 AGENT_TABLES = 40
 AGENT_TABLES_IDLE = 3600
 AGENT_TABLES_KEPT = 86400
+# How many seconds an admin can restore a deleted room before it is erased.
+DELETED_KEPT = 30 * 86400
 STARTED = time.time()
 # Bump with web/js/app.js when the browser protocol changes.
 CLIENT_PROTOCOL = 2
@@ -363,6 +365,7 @@ def erase_room(path, db, *, listed=True):
     path.unlink()
     path.with_suffix(".tmp").unlink(missing_ok=True)
     games.pop(path.stem, None)
+    rating_changes.cache_clear()
     room_changed(path.stem, None, listed=listed)
 
 
@@ -374,11 +377,15 @@ def agent_tables(*, ranked):
     return sum(bool(room.get("agents_only")) and bool(room.get("entry")) == ranked and in_use(code, room) for code, room in every_room())
 
 
-def erase_old_agent_tables():
-    """Agents can open any number of tables over time, and nobody comes back to an old one."""
+def erase_old_rooms():
+    """Erase deleted rooms after 30 days, and tables of agents a day after their last move."""
+    def past(code, room):
+        if "deleted_at" in room:
+            return time.time() - room["deleted_at"] > DELETED_KEPT
+        return bool(room.get("agents_only")) and time.time() - (DATA / f"{code}.json").stat().st_mtime > AGENT_TABLES_KEPT
+
     def old():
-        paths = [DATA / f"{code}.json" for code, room in every_room() if room.get("agents_only")]
-        return [p for p in paths if time.time() - p.stat().st_mtime > AGENT_TABLES_KEPT]
+        return [DATA / f"{code}.json" for code, room in every_room() if past(code, room)]
 
     with ROOMS.shared():
         found = old()
@@ -388,7 +395,7 @@ def erase_old_agent_tables():
                 room = json.loads(path.read_text())
                 if room.get("entry") and room["phase"] != "finished":
                     arena.count_abandoned(db, room)
-                erase_room(path, db, listed=False)
+                erase_room(path, db, listed=not room.get("agents_only"))
 
 
 def close_room(q, user):
@@ -402,6 +409,12 @@ def close_room(q, user):
         store_room(path, room)
 
 
+def give_time_to_return(code, room):
+    """Count everyone as just seen, or the room closes as empty right away."""
+    for p in room["players"]:
+        seen[code, p.get("uid")] = time.time()
+
+
 def reopen_room(q, user):
     """Undo close_room. The game goes on where it stopped, with the time that was left."""
     check(user["admin"], "Only an admin can reopen a room.")
@@ -413,8 +426,7 @@ def reopen_room(q, user):
         del room["closed"]
         if room.get("deadline") is not None:
             room["deadline"] = time.time() + max(0, room["deadline"] - stopped)
-        for p in room["players"]:
-            seen[code, p.get("uid")] = time.time()  # time to come back before an empty room closes
+        give_time_to_return(code, room)
         games.pop(code, None)
         store_room(path, room)
 
@@ -424,7 +436,7 @@ def keep_closing_empty_rooms():
         time.sleep(30)
         try:
             close_empty_rooms()
-            erase_old_agent_tables()
+            erase_old_rooms()
         except Exception:
             traceback.print_exc()
 
@@ -490,7 +502,7 @@ def directory(user, stats, since=0):
         elif info["mine"] or user["admin"] or (room["phase"] != "finished" and not empty(code, room)):
             rooms.append(info)
         for result in room.get("results", []):
-            if result["ended"] >= champions[-1]["since"] and not result.get("variants") and any(map(is_the_expert, result["scores"])):
+            if result["ended"] >= champions[-1]["since"] and room["title"] != ANOTHER_TRY and not result.get("variants") and any(map(is_the_expert, result["scores"])):
                 people = [p for p in result["scores"] if p.get("uid") is not None and p["uid"] not in agent_accounts()]
                 met["played"] += len(people)
                 met["won"] += sum(bool(p.get("won")) for p in people)
@@ -708,7 +720,7 @@ def about_agent(q, user, db):
         accounts.unlink_agent(db, user, q.get("name", ""))
     if op != "agent_account":
         db.commit()
-        social.pop(DATA, None)
+        accounts_changed()
     found = accounts.agent_account(db, user, q.get("name", ""))
     del found["uid"]
     return dict(account=found)
@@ -925,7 +937,7 @@ def carry_on(code, room):
         think_soon(code, room)
 
 
-def manage_room(q, user, db):
+def manage_room(q, user):
     """Only an admin can remove a room. Reject confirmations from stale tabs."""
     check(user["admin"], "Only an admin can delete or restore games.")
     code = str(q.get("code", ""))
@@ -942,25 +954,37 @@ def manage_room(q, user, db):
             room["deleted_at"] = time.time()
             store_room(path, room)
         else:
-            check("deleted_at" in room, "Only deleted games can be restored or erased.")
-            if op == "restore":
-                removed = room.pop("deleted_at")
-                if room.get("deadline") is not None:
-                    room["deadline"] = time.time() + max(0, room["deadline"] - removed)
-                store_room(path, room)
-            else:
-                erase_room(path, db)
+            check("deleted_at" in room, "Only deleted games can be restored.")
+            removed = room.pop("deleted_at")
+            if room.get("deadline") is not None and "before" not in room:  # the clock of a closed game stopped before
+                room["deadline"] = time.time() + max(0, room["deadline"] - removed)
+            give_time_to_return(code, room)
+            store_room(path, room)
+        rating_changes.cache_clear()
         games.pop(code, None)
 
 
 social = {}  # everyone's profile links and which accounts are agents, by data folder. Read once and again after a change
+social_edits = 0
+
+
+def accounts_changed():
+    global social_edits
+    with LOCK:
+        social_edits += 1
+        social.pop(DATA, None)
 
 
 def about_accounts():
-    if DATA not in social:
+    known = social.get(DATA)
+    if known is None:
+        edits = social_edits
         with accounts.database(DATA) as db:
-            social[DATA] = accounts.all_links(db), accounts.agents(db), accounts.agent_owners(db)
-    return social[DATA]
+            known = accounts.all_links(db), accounts.agents(db), accounts.agent_owners(db)
+        with LOCK:
+            if edits == social_edits:  # or this is older than the change
+                social[DATA] = known
+    return known
 
 
 def social_links():
@@ -995,11 +1019,12 @@ def save_profile(q, user, db):
             for p in result["scores"]
             if p.get("uid") == user["id"]
         ]
-        taken = [p["name"].casefold() for p in room["players"] if p not in seats]
-        check(
-            not seats or room["phase"] == "closed" or name.casefold() not in taken,
-            f"Someone in room {path.stem} already uses that name.",
-        )
+        # A finished game knows its players by name, so two of them can never have the same one.
+        rivals = [p for result in room.get("results", []) if any(p.get("uid") == user["id"] for p in result["scores"]) for p in result["scores"]]
+        if seats and room["phase"] != "closed":
+            rivals += room["players"]
+        taken = [p["name"].casefold() for p in rivals if p.get("uid") != user["id"]]
+        check(name == user["name"] or name.casefold() not in taken, f"Someone in room {path.stem} already uses that name.")
         if seats or scores:
             mine.append((path, room, seats, scores))
     accounts.rename(db, user, name)
@@ -1010,6 +1035,7 @@ def save_profile(q, user, db):
         accounts.set_agent(db, user, q["agent"])
     if (name, avatar) == (user["name"], user["avatar"]):
         return
+    rating_changes.cache_clear()
     for path, room, seats, scores in mine:
         for number, score in scores:
             review = DATA / "reviews" / f"{path.stem}-{number}.json"
@@ -1041,12 +1067,12 @@ def api(q, token=""):
             db.execute(
                 "DELETE FROM sessions WHERE hash=?", (accounts.session_id(token),)
             )
-        social.pop(DATA, None)  # a new account can be an agent
+        accounts_changed()  # a new account can be an agent
         if op == "logout":
             return {"signedOut": True, "_cookie": ""}
         token = fresh
     # The first changes a name at every table and the second removes files that others read.
-    with ROOMS.alone() if op in ("profile", "purge") else ROOMS.shared():
+    with ROOMS.alone() if op == "profile" else ROOMS.shared():
         return signed_in(q, token)
 
 
@@ -1060,7 +1086,7 @@ def signed_in(q, token):
         # Pages from an older version also reload, so screens match the rules.
         if q.get("as") and (q["as"] != user["name"] or q.get("build") != BUILD):
             return {"accountChanged": True}
-        listing = op in ("directory", "login", "register", "profile", "password", "close", "reopen", "ranks", "delete", "restore", "purge")
+        listing = op in ("directory", "login", "register", "profile", "password", "close", "reopen", "ranks", "delete", "restore")
         stats = accounts.presence(
             db, token, op in ("sync", "pick", "undo", "chat") and q.get("playing") is True,
             counts=listing,
@@ -1071,7 +1097,7 @@ def signed_in(q, token):
         if op == "profile":
             save_profile(q, user, db)
             db.commit()
-            social.pop(DATA, None)
+            accounts_changed()
             user = accounts.with_portrait(db, accounts.identify(db, token))
         if op == "password":
             accounts.change_password(db, user, token, q)
@@ -1082,8 +1108,8 @@ def signed_in(q, token):
         if op == "ranks":
             check(user["admin"], "Only an admin can reset the leaderboard.")
             accounts.put(db, "ranks_since", 0 if q.get("undo") is True else int(time.time()))
-        if op in ("delete", "restore", "purge"):
-            manage_room(q, user, db)
+        if op in ("delete", "restore"):
+            manage_room(q, user)
         if listing:
             db.commit()
             since = accounts.get(db, "ranks_since", 0)
@@ -1132,6 +1158,9 @@ def signed_in(q, token):
         return room_action(dict(q, code=code), user)
 
 
+ANOTHER_TRY = "Another try"
+
+
 def play_from(q, user):
     """A practice game that starts at one of your own choices in a finished game. Bots take the other seats."""
     source, step = room_code(q), q.get("step")
@@ -1153,7 +1182,7 @@ def play_from(q, user):
                 seated["network"] = p["network"]
         players.append(seated)
     room = {k: old[k] for k in kept if k in old} | dict(
-        title="Another try", created=time.time(), deadline=None, phase="playing", players=players, version=0, round=1, pace="off", solo=True,
+        title=ANOTHER_TRY, created=time.time(), deadline=None, phase="playing", players=players, version=0, round=1, pace="off", solo=True,
         deal=None, hands=None, pings={}, reactions=[], timeouts={}, covered={}, log=old["log"][:step], pending={},
     )
     code = new_code()

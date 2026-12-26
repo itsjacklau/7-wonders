@@ -78,6 +78,6 @@ How the rooms, the table and the scores work. For the rules of the game itself, 
 
 - Admins see **Close** beside every unfinished room in the lobby. It ends a running game without a result. Whoever runs the server can [make someone an admin](hosting.md#look-after-the-accounts).
 - Open **Lobby** or **My games** and choose the red **Delete** beside a room. Only admins see red buttons, and only admins can delete or restore games. Check the name and code, then type DELETE to confirm. This applies to the whole room, including rematches. Players lose access while the room is deleted and its results no longer count in the leaderboard.
-- **My games → Deleted rooms → Restore** brings the room back with the same code, turn, scores, chat and logs. Turn timers pause during deletion. Deleted rooms stay on disk until you remove them permanently.
-- **Delete forever** asks for DELETE again. It erases the room save, its review files and room chat on this server. Separate backups are unaffected.
+- **My games → Deleted rooms → Restore** brings the room back with the same code, turn, scores, chat and logs. Turn timers pause during deletion.
+- After 30 days the server erases a deleted room with its reviews and chat. Separate backups are unaffected.
 - Choose **Version history** in the lobby for the running client version, release dates in your time zone and a summary of changes. Dates refer to the release, independent of when you installed it.

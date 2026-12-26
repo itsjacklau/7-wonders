@@ -144,6 +144,11 @@ class Arena(unittest.TestCase):
             db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES,))
         self.assertFalse(arena.waiting(rooms.DATA))
         self.assertEqual(arena.play_batch(rooms.DATA), 0)
+        # They meet a new Expert without a new network to wake them, and play everything again.
+        with mock.patch.object(arena.neural, "digest", return_value="new"):
+            self.assertTrue(arena.waiting(rooms.DATA))
+            self.assertEqual(arena.play_batch(rooms.DATA, 1, seed=5), 1)
+        self.assertLessEqual(self.row(ann, "Chance")["games"], 1)
 
     def enter(self, token, name="Astra", **data):
         return self.ask("agent", token, **(data or dict(name=name)))
@@ -188,7 +193,7 @@ class Arena(unittest.TestCase):
         game = self.ranked(self.enter(ann)["pass"], moves=3)
         path = rooms.DATA / f"{game['room']}.json"
         with mock.patch.object(rooms, "AGENT_TABLES_KEPT", -1):
-            rooms.erase_old_agent_tables()
+            rooms.erase_old_rooms()
         self.assertFalse(path.exists())
         row = self.row(ann, "Astra")
         self.assertEqual((row["games"], row["ahead"]), (1, 0))
@@ -260,6 +265,7 @@ class Arena(unittest.TestCase):
         self.submit(self.register("Ann"), "Chance", network(1))
         with accounts.database(rooms.DATA) as db:
             db.execute("UPDATE networks SET games=? WHERE id>0", (arena.GAMES - 1,))
+            accounts.put(db, "expert", arena.neural.digest())
         done = subprocess.run([sys.executable, "-S", "-m", "seven_wonders.arena", str(rooms.DATA)], cwd=rooms.ROOT, capture_output=True, text=True, timeout=120)
         self.assertEqual((done.returncode, json.loads(done.stdout)), (0, dict(played=1)), done.stderr)
         self.assertFalse(arena.waiting(rooms.DATA))

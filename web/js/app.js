@@ -60,13 +60,14 @@ addEventListener("popstate", () => {
   held?.abort();
   busy = polling = false;
   delete root.dataset.busy;
+  if (replay) closeReplay();
   const then = openAddress(location.pathname + location.hash);
   (then || refresh)();
 });
 // The game you are in or left open. The menu offers it instead of a new one.
 let lastGame = "";
 function unfinishedGame() {
-  if (state && !state.watching) return state.phase === "finished" ? "" : state.code;
+  if (state && !state.watching && !state.past) return state.phase === "finished" ? "" : state.code;
   const open = hub.rooms?.find((r) => r.mine && !["finished", "closed"].includes(r.status) && r.deleted_at == null);
   return lastGame || open?.code || "";
 }
@@ -220,14 +221,13 @@ async function api(op, props = {}, background = false) {
       return;
     }
     if (s.rooms) {
-      if (["delete", "restore", "purge"].includes(op)) {
+      if (["delete", "restore"].includes(op)) {
         dialog.close();
         $("#game-log").hidden = true;
         notify(
           {
             delete: "Room moved to Deleted rooms",
             restore: "Room restored",
-            purge: "Room deleted forever",
           }[op],
         );
       }
@@ -260,7 +260,7 @@ async function api(op, props = {}, background = false) {
         if (unfinishedGame() !== before) navigation();
         if (page === "lobby") roomList();
         else if (changed && ["history", "profile", "ranks"].includes(page))
-          records();
+          recordsAgain();
       }
       return;
     }
@@ -298,7 +298,8 @@ async function api(op, props = {}, background = false) {
       screen(["lobby", "setup"].includes(s.phase) ? "table" : s.phase);
     else if (op === "pick" && previous.step !== s.step) window.scrollTo(0, 0);
     code = s.code;
-    visit(roomPath(code));
+    // A link to the game that is still on the table leads to the room, and Back must not lead to that link again.
+    visit(roomPath(code), location.pathname === roomPath(code, s.round) ? "replace" : "push");
     if (s.phase === "lobby" && previous?.drafting != null && s.drafting == null)
       notify("Someone left, so the draft will start over.");
     if (atTable() && previous?.code === s.code && previous.round === s.round)
@@ -451,8 +452,6 @@ document.addEventListener("click", async (e) => {
       return manageGame("delete", arg);
     case "restoreRoom":
       return manageGame("restore", arg);
-    case "purgeRoom":
-      return manageGame("purge", arg);
     case "cancelManage":
       return dialog.close();
     case "open":
@@ -537,10 +536,10 @@ document.addEventListener("click", async (e) => {
       return promptForm({ name: arg }, dialog.dataset.prompt, () => agentAccount(arg));
     case "moreAgents":
       found.more = true;
-      return records();
+      return redraw(el, records);
     case "agentKind":
       found.kind = arg;
-      return records();
+      return redraw(el, records);
     case "renewAgent":
       return agentPass({ id: +arg });
     case "network":

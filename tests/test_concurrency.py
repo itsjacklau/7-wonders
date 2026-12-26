@@ -265,17 +265,20 @@ class Crowd(unittest.TestCase):
 
         def deletions():
             for code in gone:
-                for op in ("delete", "restore", "delete", "purge"):
+                for op in ("delete", "restore", "delete"):
                     while True:
                         room = self.saved(code)
                         q = dict(created=room["created"], version=room["version"], confirm="DELETE")
                         if "error" not in self.ask(op, admin, code, **q):
                             break
+            with mock.patch.object(rooms, "DELETED_KEPT", 0):  # their 30 days are over
+                while any((rooms.DATA / f"{code}.json").exists() for code in gone):
+                    time.sleep(0.01)
 
         def housekeeping():
             while not stop.is_set():
                 rooms.close_empty_rooms()
-                rooms.erase_old_agent_tables()
+                rooms.erase_old_rooms()
                 self.assertIn("rooms", self.ask("directory", admin))
 
         def changes():

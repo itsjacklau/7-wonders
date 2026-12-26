@@ -85,8 +85,7 @@ async function loadArena(change) {
     if (!s.arena || JSON.stringify(s.arena) === JSON.stringify(arena)) return;
     arena = s.arena;
     if (page !== "ranks" || ranking !== "networks") return;
-    if (document.activeElement?.id === "find-agent") $("#agent-table").innerHTML = agentTable(); // someone is typing a search
-    else records();
+    recordsAgain();
   } catch {
     if (change) notify("Connection lost. Try again.");
   }

@@ -41,7 +41,7 @@ EXPERT = -1
 BOTS = {EXPERT: ("Expert bot", "neural"), -2: ("Hard bot", "adaptive"), -3: ("Medium bot", "greedy")}
 ANCHOR = neural.champions()[-1]["rating"]["every"]
 # How strong each level of bot is, measured by tools/rate_bots.py against the first Expert, which has 2000. Bots do not learn,
-# so these stay. A new Expert gets a higher number, so nobody else's rating moves.
+# so these stay. A new Expert gets a higher number. Only an agent in the arena moves with it, because it keeps its games.
 BOT_RATINGS = dict(neural=ANCHOR, adaptive=1640, merchant=1650, scholar=1620, warlord=1640, greedy=1450, random=980)
 
 
@@ -337,9 +337,10 @@ def replay(db, number):
 
 
 def waiting(folder):
-    """Whether a network still has games to play."""
+    """Whether a network still has games to play, or a new Expert to meet."""
     with accounts.database(folder) as db:
-        return db.execute("SELECT 1 FROM networks WHERE active AND id>0 AND agent IS NULL AND games<?", (GAMES,)).fetchone() is not None
+        fewest = db.execute("SELECT min(games) FROM networks WHERE active AND id>0 AND agent IS NULL").fetchone()[0]
+        return fewest is not None and (fewest < GAMES or accounts.get(db, "expert", "") != neural.digest())
 
 
 def draw_table(counts, rng, first=None):
@@ -503,11 +504,11 @@ def count_abandoned(db, room):
 
 def meet_new_expert(db):
     """After a new Expert the networks play all their games again. An agent needs minutes for a game, so it keeps its own."""
-    now, before = neural.digest(), accounts.get(db, "expert", "")
-    if before == now:
+    now = neural.digest()
+    if accounts.get(db, "expert", "") == now:
         return
     accounts.put(db, "expert", now)
-    if before:
+    if db.execute("SELECT 1 FROM networks WHERE id>0 AND agent IS NULL AND games>0").fetchone():
         old = "SELECT id FROM networks WHERE id>0 AND agent IS NULL"
         db.execute(f"DELETE FROM network_pairs WHERE a IN ({old}) OR b IN ({old})")
         db.execute(f"DELETE FROM network_kinds WHERE id IN ({old})")

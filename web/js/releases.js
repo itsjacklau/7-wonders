@@ -2,6 +2,27 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.55.0",
+    date: "2026-12-26T16:02:46-05:00",
+    title: "Fixes after a review of the last updates",
+    notes: [
+      "Rooms in the lobby no longer end with a stray number.",
+      "Check my choices goes on when you leave a report and come back, and never starts on another game.",
+      "Back closes a replay, and it leaves a room that you opened from a link.",
+      "My games and the search for agents stay as they are when news arrives.",
+      "A restored waiting room stays open, and its clock keeps the time that was left.",
+      "Rating changes stay in your reports after you change your name.",
+    ],
+  },
+  {
+    version: "1.54.0",
+    date: "2026-12-26T15:40:08-05:00",
+    title: "Deleted rooms can come back",
+    notes: [
+      "An admin can restore a deleted room for 30 days. After that the server erases it. Delete forever is gone, so a wrong click cannot lose your games.",
+    ],
+  },
+  {
     version: "1.53.0",
     date: "2026-12-26T14:58:03-05:00",
     title: "One list for your games, and bots that think ahead",

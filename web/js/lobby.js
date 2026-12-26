@@ -79,9 +79,9 @@ function roomList() {
   );
   const listing =
     (rooms.length
-      ? map(rooms, roomRow)
+      ? map(rooms, (r) => roomRow(r))
       : `<div class="empty">${filter === "open" ? "No open games. Create a game to invite friends." : "No " + tabs[filter].toLowerCase() + " games."}</div>`) +
-    (mine.length ? `<h3>Your other games</h3>${mine.some((r) => r.pace === "days") ? notifyButton() : ""}` + map(mine, roomRow) : "");
+    (mine.length ? `<h3>Your other games</h3>${mine.some((r) => r.pace === "days") ? notifyButton() : ""}` + map(mine, (r) => roomRow(r)) : "");
   if ($("#rooms").lastListing !== listing) {
     $("#rooms").innerHTML = listing;
     $("#rooms").lastListing = listing;
@@ -104,6 +104,7 @@ const kindBadge = (r) => (r.solo ? '<span class="kind-badge">Practice</span>' : 
 // ``games`` is the list of its finished games, in My games.
 function roomRow(r, games = "") {
   const trashed = r.deleted_at != null;
+  const date = (seconds) => new Date(seconds * 1000).toLocaleDateString();
   const closed = r.status === "closed";
   const label = r.mine
     ? r.status === "finished"
@@ -118,13 +119,12 @@ function roomRow(r, games = "") {
     ? ""
     : btn(label, "open:" + r.code, r.status === "finished" || (r.status === "playing" && !r.mine) ? "" : "primary", !r.mine && r.status === "full");
   const actions = trashed
-    ? btn("Restore", "restoreRoom:" + r.code, "admin-only") +
-      btn("Delete forever", "purgeRoom:" + r.code, "admin-only")
+    ? btn("Restore", "restoreRoom:" + r.code, "admin-only")
     : open + (r.manage ? `<button type="button" class="room-more" data-cmd="roomMenu:${r.code}" aria-label="More for ${esc(r.title)}" title="${closed ? "Reopen or delete" : "End or delete"} this room">⋯</button>` : "");
   const rules = [modes[r.mode], r.pace === "off" ? "" : paces[r.pace], r.teams && "Teams", r.variants?.length && ruleNames(r.variants), ...(r.expansions.length > 1 ? r.expansions.filter((x) => x !== "base").map((x) => expand[x]) : ["Base game"])].filter(Boolean).join(" · ");
   const known = r.people && !trashed;
   return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)} ${kindBadge(r)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${known ? roomPeople(r) : esc(r.host)} · ${r.code}
- ${known ? `<div class="room-state ${r.status}">${roomState(r)}</div>` : ""}<div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : rules}</div></div>
+ ${known ? `<div class="room-state ${r.status}">${roomState(r)}</div>` : ""}<div>${trashed ? `Deleted ${date(r.deleted_at)}. You can restore it until ${date(r.deleted_at + 30 * 86400)}.` : rules}</div></div>
  ${known ? "" : `<b>${r.count} / ${r.capacity}</b>`}<span class="room-actions">${actions}</span>${games}</div>`;
 }
 // Both of these end something for everyone, so they are not next to Resume, and each says what it does.
@@ -136,7 +136,7 @@ function roomMenu(code) {
   modal(`<div class="room-menu"><h2>${esc(r.title)}</h2><p>${r.people ? roomPeople(r) : esc(r.host)} · ${code}</p>
  ${over ? "" : choice("closeRoom", r.status === "playing" ? "End this game" : "Close this room", `${r.status === "playing" ? "It ends without a result. " : ""}You can reopen it later under Closed rooms.${games ? ` Its ${count(games, "finished game")} ${games === 1 ? "stays" : "stay"} and still count${games === 1 ? "s" : ""}.` : ""}`)}
  ${r.manage.reopen ? choice("reopenRoom", "Reopen this room", "It goes on where it stopped.") : ""}
- ${choice("deleteRoom", "Delete this room", `${games ? `Its ${count(games, "finished game")} no longer count${games === 1 ? "s" : ""} for the ratings. ` : ""}You can restore it later under Deleted rooms.`)}
+ ${choice("deleteRoom", "Delete this room", `${games ? `Its ${count(games, "finished game")} no longer count${games === 1 ? "s" : ""} for the ratings. ` : ""}You can restore it for 30 days.`)}
  ${btn("Cancel", "closePanel", "wide")}</div>`);
 }
 function manageGame(op, roomCode) {
@@ -149,23 +149,19 @@ function manageGame(op, roomCode) {
     version: room.manage.version,
   };
   if (op === "restore") return api(op, request);
-  const permanent = op === "purge";
   const results = room.manage.results;
-  const effect = permanent
-    ? "The saved game, room chat, scores and game logs of every game in this room will be erased from this server. This cannot be undone."
-    : "This removes the room for everyone, including all its games and leaderboard results. You can restore it from My games → Deleted rooms.";
   const warning =
-    !permanent && room.status === "playing"
+    room.status === "playing"
       ? "<p><b>This game is in progress. It will end for everyone.</b></p>"
       : "";
-  modal(`<h2>${permanent ? "Delete forever?" : "Delete game?"}</h2>
+  modal(`<h2>Delete this room?</h2>
     <p><b>${esc(room.title)}</b> · ${room.code} · ${room.count} ${room.count === 1 ? "player" : "players"}</p>
-    ${warning}<p>${effect}</p>
+    ${warning}<p>This removes the room for everyone, with all its games and their results on the leaderboard. You can restore it for 30 days in My games → Deleted rooms.</p>
     ${results ? `<p>${results} completed ${results === 1 ? "game" : "games"} in this room.</p>` : ""}
     <form id="manage-game">
       <label>Type DELETE to confirm<input name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="6"></label>
       <div class="error" role="alert"></div>
-      <div class="actions">${btn("Cancel", "cancelManage")}<button class="confirm-delete">${permanent ? "Delete forever" : "Delete game"}</button></div>
+      <div class="actions">${btn("Cancel", "cancelManage")}<button class="confirm-delete">Delete room</button></div>
     </form>`);
   $("#manage-game").onsubmit = (event) => {
     event.preventDefault();

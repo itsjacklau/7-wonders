@@ -250,7 +250,7 @@ def agent_prompt(db, text):
     text = str(text or "").replace("\r\n", "\n").strip()
     if len(text) > PROMPT:
         raise ValueError(f"A prompt can have up to {PROMPT:,} characters.")
-    for word in set(re.findall(r"[\w-]{24}", text)):
+    for word in set(re.findall(r"(?=([\w-]{24}))", text)):
         if db.execute("SELECT 1 FROM networks WHERE agent=?", (sha256(word.encode()).hexdigest(),)).fetchone():
             raise ValueError("Your agent's pass is in this text. Take it out, because everyone can read the prompt.")
     return text

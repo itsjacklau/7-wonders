@@ -2,7 +2,9 @@
 const study = { seat: null, rival: null, view: "", choices: null, hints: null, asked: "", of: "", timer: 0 };
 // Another game starts with a clean review.
 function studyGame(s) {
-  if (study.of !== gameOf(s)) Object.assign(study, { seat: null, rival: null, view: "", choices: null, hints: null, of: gameOf(s) });
+  if (study.of === gameOf(s)) return;
+  clearTimeout(study.timer);
+  Object.assign(study, { seat: null, rival: null, view: "", choices: null, hints: null, of: gameOf(s), timer: 0 });
 }
 const average = (list) => list.reduce((sum, n) => sum + n, 0) / (list.length || 1);
 const minus = (n) => String(n).replace("-", "−");
@@ -139,8 +141,8 @@ const gameOf = (s) => `${s.code}-${s.round}`;
 function choicesBoard(s) {
   if (!s.reviewable) return "";
   const r = study.of === gameOf(s) ? study.choices : null;
-  // Started before, on another visit or another device.
-  if (!r && s.choices_started && !study.timer) study.timer = setTimeout(checkChoices);
+  // Started before, on another visit or another device, or not done when you left this page.
+  if ((r ? !r.done : s.choices_started) && !study.timer) study.timer = setTimeout(checkChoices);
   const how = `<details class="how"><summary>How this is measured</summary><p>The Expert bot points at the turns where it would have done something else, at most eight. The game is then played to the end from each of them with both cards: 24 times by bots with different tastes and 12 times by the Expert. A turn is listed only when both groups find the same card at least 2 points better, compared with your best rival. The hands of that Age are the real ones. Later Ages are dealt anew each time, so luck in the cards that came later does not count. It is a strong hint, not proof.</p></details>`;
   const hints = study.of === gameOf(s) ? study.hints : null;
   const head = `<h4>Your turns to look at again</h4>`;
@@ -229,23 +231,27 @@ function chooseReview(cmd, value) {
   chosen?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 // Ask again until everything is checked, for as long as this result is on the screen.
+let checks = 0;
 async function checkChoices() {
-  const s = state, game = gameOf(s);
   clearTimeout(study.timer);
+  study.timer = 0;
+  if (!state) return;
+  const s = state, game = gameOf(s);
   studyGame(s);
+  const mine = (study.timer = -++checks); // nothing else asks while this waits for its answer
   let answer;
   try {
     answer = await post({ op: "costly", code: s.code, round: s.round });
   } catch {
     answer = null; // The connection was lost for a moment.
   }
+  if (study.timer !== mine) return;
+  study.timer = 0;
   if (!state || gameOf(state) !== game || !$(".review-board")) return;
   if (answer?.error) return notify(answer.error);
-  if (answer) {
-    study.choices = answer.costly;
-    drawReview();
-  }
+  if (answer) study.choices = answer.costly;
   if (!answer?.costly.done) study.timer = setTimeout(checkChoices, 3000);
+  if (answer) drawReview();
 }
 
 // -- Over several games ----------------------------------------------------------------------------

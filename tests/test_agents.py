@@ -171,10 +171,10 @@ class Agents(Room):
         self.assertEqual((lobby["rooms"], lobby["leaders"]), ([], []))
         self.assertIn("error", self.send("join", person))
         path = rooms.DATA / f"{self.code}.json"
-        rooms.erase_old_agent_tables()
+        rooms.erase_old_rooms()
         self.assertTrue(path.exists())
         os.utime(path, (0, 0))
-        rooms.erase_old_agent_tables()
+        rooms.erase_old_rooms()
         self.assertFalse(path.exists())
         self.assertEqual(list((rooms.DATA / "reviews").iterdir()), [])
 
@@ -197,7 +197,7 @@ class Agents(Room):
             self.assertNotIn(code, rooms.waiters)
             self.assertTrue(self.send("directory", person, directoryVersion=version).get("unchanged"))
             os.utime(rooms.DATA / f"{code}.json", (0, 0))
-            rooms.erase_old_agent_tables()
+            rooms.erase_old_rooms()
             self.assertTrue(self.send("directory", person, directoryVersion=version).get("unchanged"))
 
     def test_a_declined_build_is_told(self):
