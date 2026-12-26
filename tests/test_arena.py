@@ -57,7 +57,7 @@ class Arena(unittest.TestCase):
         self.assertTrue(self.submit("cookie=wrong", "Mine", good)["signedOut"])
         self.assertFalse((rooms.DATA / "networks").exists())
         self.assertEqual(expert.Network().first_bias, arena.load(expert.WEIGHTS).first_bias)
-        self.assertEqual(arena.inspect(expert.WEIGHTS.read_bytes()), 256)
+        self.assertEqual(arena.inspect(expert.WEIGHTS.read_bytes()), 512)
 
     def test_a_network_that_started_from_the_expert(self):
         ann, data = self.register("Ann"), expert.WEIGHTS.read_bytes()

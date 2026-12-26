@@ -104,7 +104,7 @@ There, open **Train an AI**, choose the file and give it a name. It appears unde
 
 ### Become the Expert
 
-The Expert bot is always the strongest network so far. It is three files, and each one plays the games in which it is the strongest: `expert-base.bin` the base game, `expert-all.bin` five or more expansions with Armada, and `expert.bin` all others and teams. A network that learned one kind of game is weak in the others. The one for all expansions finishes ahead of `expert.bin` in 59% of those games, and in only 31% of base games.
+The Expert bot is always the strongest network so far. It is three files, and each one plays the games in which it is the strongest: `expert-base.bin` the base game, `expert-all.bin` five or more expansions with Armada, and `expert.bin` all others and teams. A network that learned one kind of game is weak in the others. The one for all expansions finishes ahead of `expert.bin` in 54% of those games, and in only 21% of base games.
 
 ```sh
 python3 tools/crown.py my.net base       # or all, or some
@@ -172,27 +172,35 @@ From Python, `Tables.search(network, table, seat)` gives its move. The site does
 
 ## How strong is it?
 
-The network that is online now won, as one player against Hard bots at tables of 3 to 7, where an equal player would win 22%:
+The Expert that is online now won, as one player against Hard bots at tables of 3 to 7, where an equal player would win 22%:
 
 | Games | Won |
 | --- | --- |
-| Every expansion | 93% of 400 |
-| A random mix of expansions | 82% of 400 |
-| Base game only | 67% of 400 |
+| Every expansion | 99% of 400 |
+| A random mix of expansions | 90% of 400 |
+| Base game only | 74% of 400 |
 
-It beats Easy and Medium bots in 97% and 98% of 200 games with every expansion. It chooses a move in about 3 milliseconds in plain Python.
+It won all of 200 games with every expansion against Medium bots, and all of 200 against Easy bots. It chooses a move in about 2 milliseconds in plain Python.
 
-The network has two hidden layers of 256 and learned from 2.97 million games against itself, with 421 million decisions, in 40 minutes on an Apple M5.
+The first Expert had two hidden layers of 256 and learned from 2.97 million games against itself in 40 minutes on an Apple M5. The three networks of today have two layers of 512 and learned much longer, mostly on rented NVIDIA RTX PRO 6000 and L4 GPUs:
+
+| Network | Started from | Games against itself | Time |
+| --- | --- | --- | --- |
+| `expert-base.bin` | Nothing | 128 million | 5 hours |
+| `expert-all.bin` | The first Expert | 63 million | 11 hours |
+| `expert.bin` | The first Expert | 35 million | 5 hours |
+
+An early step of `expert-all.bin` also learned from 4,800 games with [searched moves](#look-ahead).
 
 ### Does it know who is winning?
 
-The network also estimates how well each seat will do. `make judge && ./judge ../seven_wonders/expert.bin` lets it play itself and compares that estimate with the result. In 1,500 games at tables of 3 to 7:
+The network also estimates how well each seat will do. `make judge && ./judge ../seven_wonders/expert.bin` lets it play itself and compares that estimate with the result. In 6,000 games with some expansions, at tables of 3 to 7:
 
 | Asked at the start of | Its favorite won | The leader on points won | A guess would win |
 | --- | --- | --- | --- |
-| Age I | 39% | 21% | 22% |
-| Age II | 49% | 29% | 22% |
-| Age III | 61% | 48% | 22% |
+| Age I | 38% | 22% | 22% |
+| Age II | 50% | 29% | 22% |
+| Age III | 62% | 46% | 22% |
 
 All seats play equally well here, so nobody could be right every time. The hidden cards still decide much.
 

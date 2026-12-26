@@ -64,13 +64,20 @@ function myStanding(rows) {
       : below ? ["Your lead", count(me.rating - below.rating, "point"), `over ${esc(below.name)}`] : ["Your lead", "–", "No one else has a rating yet"],
   ]);
 }
+// The Expert is a different network, with its own rating, in each kind of game.
+function expertRating() {
+  const { base, some, all, every } = champion().rating;
+  if (counting !== "every") return champion().rating[counting];
+  const [low, , high] = [base, some, all].sort((a, b) => a - b);
+  return low === high ? every : `${low} to ${high} (depending on the expansions)`;
+}
 const humanGuide = () => ratingGuide([
    counting !== "every"
      ? ["What counts", `Ranked games with ${rankedModes[counting].toLowerCase()}. They all have the same rules: ${rankedText}.`]
      : ["What counts", "Every normal and ranked game. Practice does not count, and neither does a siege, because everyone wins or loses together."],
    ["Up or down", "Everyone starts at 1500. Do better than your rating predicts and it goes up. Beating a stronger player earns more."],
    ["What is compared", "Who finishes ahead, by how many points, and how good your score is for someone with your rating. Each is one third. In your first 20 games the quality of your choices counts too, because a few results are mostly luck."],
-   ["Bots", `Their ratings are fixed: Expert ${champion().rating[counting]}, Hard 1640, Medium 1450 and Easy 980.`],
+   ["Bots", `Their ratings are fixed: Expert ${expertRating()}, Hard 1640, Medium 1450 and Easy 980.`],
  ]);
 // People have places here. An agent's account stays in the list to compare with, and has its place under Agents.
 function leaderboard(all) {

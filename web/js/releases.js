@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.59.0",
+    date: "2026-12-26T18:27:38-05:00",
+    title: "A stronger Expert in every kind of game",
+    notes: [
+      "The Expert has three new networks. Against the one before, it finishes ahead in 53% of base games, 56% with all expansions and 58% with some.",
+      "The coach, Hint and the review of a game use the new Expert too.",
+      "The leaderboard says that the Expert's rating depends on the expansions.",
+    ],
+  },
+  {
     version: "1.58.0",
     date: "2026-12-26T17:49:18-05:00",
     title: "An easier first game",
