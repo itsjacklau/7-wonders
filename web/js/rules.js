@@ -42,7 +42,9 @@ const videos = {
   screen: ["The game table", "Where to find everything here", "1:22"],
   leaders: ["Leaders", "Famous people with special powers", "1:46"],
   cities: ["Cities", "Black cards, debt and diplomacy", "1:54"],
+  wonderpack: ["Wonder Pack", "New Wonders with their own tricks", "1:22"],
   edifice: ["Edifice", "Projects the whole table builds", "1:22"],
+  promos: ["Promos", "Extra guilds, Leaders and Catan", "1:28"],
   babel: ["Tower of Babel", "Tiles that change the rules", "1:10"],
   armada: ["Armada", "Fleets, islands and the naval conflict", "2:39"],
 };
@@ -75,9 +77,17 @@ const quizzes = {
     ["A card takes one coin from you, and you have none. What happens?", ["You take one debt", "Nothing", "You lose a card"], "Each missing coin is one debt, and each debt costs 1 point at the end."],
     ["You have Diplomacy when the Age ends. What happens?", ["Your neighbors fight each other instead", "You win both conflicts", "Nobody fights"], "You sit out one military conflict, so the players beside you meet each other."],
   ],
+  wonderpack: [
+    ["In which order do you build the stages of the Great Wall?", ["Any order", "From left to right", "The most expensive one first"], "Only the Great Wall lets you choose. Other Wonders go from left to right."],
+    ["You have Stonehenge on its Day side. Which cards make its last stage worth more?", ["Brown cards with stone", "Blue cards", "Cards that cost stone"], "It gives 2 points for each stone on your brown cards."],
+  ],
   edifice: [
     ["The Age ends and the project still has pawns left. You have one of its pawns. What happens to you?", ["Nothing", "You pay the penalty", "You get the reward"], "A pawn protects you from the penalty. The reward comes only when the last pawn is taken."],
     ["How do you take a pawn?", ["Build a Wonder stage and pay the project’s price", "Discard a card", "Build a blue card"], "You join together with a stage of your Wonder, once in each Age."],
+  ],
+  promos: [
+    ["You have the Gamers Guild. Each of your two neighbors has 6 coins. How many points do you get?", ["4", "12", "2"], "You get 1 point for every 3 coins a neighbor has: 2 on your left and 2 on your right."],
+    ["Someone uses Esteban. What happens after this turn?", ["Everyone keeps their hand", "Everyone passes two hands", "The Age ends"], "Nobody passes. Everyone plays another card from the same hand."],
   ],
   babel: [
     ["You lay a tile. For whom does its rule count?", ["Everyone", "Only you", "Your neighbors"], "The rule counts for everyone from the next turn."],
@@ -213,7 +223,7 @@ const chapters = {
   ],
   wonderpack: [
     "Wonder Pack",
-    () => `<p>This expansion adds Wonders and changes no other rule.</p><ul><li><b>Great Wall</b> has four stages. Build them in any order.</li><li><b>Stonehenge</b> scores for the stone on your brown cards. On the Night side, the last stage also scores for the color of the card you put under it: 1 point for each card of that color your neighbors have.</li><li><b>Manneken Pis</b> starts with 4 extra coins and no resource. Its Day stages copy your neighbors: the first stage on your left, the second on your right and the last on your left, for the same cost. Its Night side has one large stage.</li></ul>`,
+    () => `${videoButton("wonderpack")}<p>This expansion adds Wonders and changes no other rule.</p><ul><li><b>Great Wall</b> has four stages. Build them in any order.</li><li><b>Stonehenge</b> scores for the stone on your brown cards. On the Night side, the last stage also scores for the color of the card you put under it: 1 point for each card of that color your neighbors have.</li><li><b>Manneken Pis</b> starts with 4 extra coins and no resource. Its Day stages copy your neighbors: the first stage on your left, the second on your right and the last on your left, for the same cost. Its Night side has one large stage.</li></ul>`,
   ],
   edifice: [
     "Edifice",
@@ -222,7 +232,7 @@ const chapters = {
   ],
   promos: [
     "Promos",
-    () => `<ul><li><b>Bonus guilds</b> join the pool of purple cards in Age III. Shadow and Forgers need Cities, Diplomats and Courtesans need Leaders and Engineers needs Edifice.</li><li><b>Courtesans Guild</b> copies a Leader that a neighbor recruited. The copy works like the original but is not a Leader in your city.</li><li><b>Louis</b> and <b>Cédrick & Thomas</b> join the Leaders. Recruit Cédrick & Thomas and you decide at the end of that Age whether there are no military conflicts or two.</li><li><b>Stevie</b> builds a Wonder stage when you recruit him. He costs 1 coin for each resource of that stage.</li><li><b>Esteban</b> can freeze passing once per game. Select <b>Freeze passing</b> before you pick your card. After that turn everyone keeps their hand and plays another card from it. Nobody can copy him.</li><li><b>Wil</b> makes each opponent give up a Leader in secret. You play one of them for free and they draw new ones.</li><li><b>Nimrod</b> needs Tower of Babel. He pays 3 coins for each tile you lay after recruiting him, and 1 point at the end for each tile you laid.</li><li><b>Catan</b> needs Leaders. It starts without a resource. Its harbor turns two equal resources from your brown or grey cards into any one resource, once per turn. The game does this for you when it makes a card cheaper.</li></ul>`,
+    () => `${videoButton("promos")}<ul><li><b>Bonus guilds</b> join the pool of purple cards in Age III. Shadow and Forgers need Cities, Diplomats and Courtesans need Leaders and Engineers needs Edifice.</li><li><b>Courtesans Guild</b> copies a Leader that a neighbor recruited. The copy works like the original but is not a Leader in your city.</li><li><b>Louis</b> and <b>Cédrick & Thomas</b> join the Leaders. Recruit Cédrick & Thomas and you decide at the end of that Age whether there are no military conflicts or two.</li><li><b>Stevie</b> builds a Wonder stage when you recruit him. He costs 1 coin for each resource of that stage.</li><li><b>Esteban</b> can freeze passing once per game. Select <b>Freeze passing</b> before you pick your card. After that turn everyone keeps their hand and plays another card from it. Nobody can copy him.</li><li><b>Wil</b> makes each opponent give up a Leader in secret. You play one of them for free and they draw new ones.</li><li><b>Nimrod</b> needs Tower of Babel. He pays 3 coins for each tile you lay after recruiting him, and 1 point at the end for each tile you laid.</li><li><b>Catan</b> needs Leaders. It starts without a resource. Its harbor turns two equal resources from your brown or grey cards into any one resource, once per turn. The game does this for you when it makes a card cheaper.</li></ul>`,
   ],
   babel: [
     "Tower of Babel",

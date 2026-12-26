@@ -280,6 +280,6 @@ function howYouPlay(games) {
   const weak = found.find((h) => h.mark === "weak");
   return `<section class="how-you-play"><h3>How you play</h3>
  ${kinds.length > 1 ? `<div class="filters">${map(kinds, (k) => `<button type="button" data-cmd="lately:${k}" aria-pressed="${k === kind}" class="${k === kind ? "selected" : ""}">${kindNames[k]} · ${of(k).length}</button>`)}</div>` : ""}
- <p>${played.length > 1 ? `Averages of your last ${played.length} games` : "Your last game"}${kinds.length > 1 ? "" : ` · ${kindNames[kind]}`}. ${few ? "One or two games are mostly luck. Play three to see what is typical for you." : weak ? `<b>Work on this next: ${weak.label.toLowerCase()}.</b> ${weak.tip}` : "No habit is far behind the bots."}</p>
+ <p>${played.length > 1 ? `Averages of your last ${played.length} games` : "Your last game"}${kinds.length > 1 ? "" : ` · ${kindNames[kind]}`}. ${few ? "One or two games are mostly luck. Play three to see what is typical for you." : weak ? `<b>Work on this next: ${weak.label[0].toLowerCase() + weak.label.slice(1)}.</b> ${weak.tip}` : "No habit is far behind the bots."}</p>
  ${habitRows(few ? found.map((h) => ({ ...h, mark: "" })) : found, cells)}</section>`;
 }

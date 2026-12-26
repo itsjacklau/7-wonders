@@ -193,6 +193,10 @@
 .how-you-play :is(h3, p, .filters) {
   margin: 0;
 }
+.how-you-play .filters {
+  padding: 0;
+  justify-content: flex-start;
+}
 .how-you-play p {
   max-width: 48rem;
 }
@@ -418,14 +422,11 @@
   }
 }
 
-/* The games of one room, on its card and above a report. */
+/* The games of one room, above a report. */
 .game-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-.finished .game-links {
   margin: 0 0 1rem;
 }
 .game-links a {

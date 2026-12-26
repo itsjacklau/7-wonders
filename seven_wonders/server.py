@@ -450,6 +450,7 @@ def main():
         webbrowser.open(f"http://{address}:{args.port}/")
     threading.Thread(target=rooms.keep_closing_empty_rooms, daemon=True).start()
     threading.Thread(target=rooms.keep_playing_networks, daemon=True).start()
+    threading.Thread(target=rooms.keep_thinking_ahead, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

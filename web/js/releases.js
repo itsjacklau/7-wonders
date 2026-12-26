@@ -2,6 +2,15 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.53.0",
+    date: "2026-12-26T14:58:03-05:00",
+    title: "One list for your games, and bots that think ahead",
+    notes: [
+      "My games is one list: every room with the games you finished in it. Report opens a game, with its replay and log.",
+      "Bots choose their card while you still think, so the next turn starts sooner. They play the same as before.",
+    ],
+  },
+  {
     version: "1.52.0",
     date: "2026-12-26T14:36:11-05:00",
     title: "Clearer words and a quieter design",

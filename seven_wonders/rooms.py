@@ -6,6 +6,7 @@
 import hashlib
 import json
 import os
+import queue
 import re
 import secrets
 import subprocess
@@ -747,6 +748,35 @@ def keep_playing_networks():
         referee_bell.wait()
 
 
+thoughts = queue.SimpleQueue()  # tables with a new turn: when to start, the room and whether its choices are judged
+THINK_AFTER = 0.5  # seconds. First everyone gets the new table
+
+
+def think_soon(code, room):
+    if room["phase"] == "playing":
+        thoughts.put((time.monotonic() + THINK_AFTER, code, "judged" in room))
+
+
+def keep_thinking_ahead():
+    """Let the bots choose while people still think, so that nobody waits for them."""
+    while True:
+        due, code, judged = thoughts.get()
+        time.sleep(max(0, due - time.monotonic()))
+        try:
+            while think(code, judged):
+                time.sleep(0.001)  # requests come first
+        except Exception:
+            traceback.print_exc()  # the turn then works it out by itself
+
+
+def think(code, judged):
+    """One choice at one table. The room is free again after each."""
+    with ROOMS.shared(), only_table(code):
+        with LOCK:
+            table = games.get(code)
+        return table is not None and table.think_ahead(judged)
+
+
 def assign_wonders(code, room):
     """Deal the Wonders nobody picked, then let players choose sides if they may."""
     people = room["players"]
@@ -812,6 +842,7 @@ def start_play(code, room):
     else:
         room.pop("judged", None)
     clock_start(room, live_table(code, room))
+    think_soon(code, room)
 
 
 def live_table(code, room):
@@ -891,6 +922,7 @@ def carry_on(code, room):
     room["pings"] = {}
     if len(t.log) != steps:
         clock_start(room, t)
+        think_soon(code, room)
 
 
 def manage_room(q, user, db):

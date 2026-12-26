@@ -96,32 +96,53 @@ function records() {
     main.innerHTML += profileCard();
     return;
   }
+  const games = byRoom(mine);
   const folded = (title, list, row = roomRow) => (list.length ? `<details class="more-rooms"><summary>${title} · ${list.length}</summary>${map(list, row)}</details>` : "");
   main.innerHTML +=
     `<div id="how-you-play">${lately ? howYouPlay(lately) : ""}</div>` +
-    "<h3>Your rooms</h3>" +
-    (map(mine, roomRow) || '<div class="empty">No rooms yet.</div>') +
-    "<h3>Finished games</h3>" +
-    (map(hub.records.slice(0, 10), recordRow) || '<div class="empty">No finished games yet.</div>') +
-    folded("Older games", hub.records.slice(10), recordRow) +
+    "<h3>Your games</h3>" +
+    (map(games.slice(0, 10), gamesOfRoom) || '<div class="empty">No games yet.</div>') +
+    folded("Older games", games.slice(10), gamesOfRoom) +
     folded("Closed rooms", closed) +
     folded("Rooms of other players", others) +
     folded("Deleted rooms", hub.deleted || []);
   loadLately();
 }
+// Your rooms with their finished games. What is being played comes first, then what was played last.
+function byRoom(mine) {
+  const rooms = new Map(mine.map((room) => [room.code, { room, games: [], last: room.active }]));
+  for (const g of hub.records) {
+    if (!rooms.has(g.code)) rooms.set(g.code, { games: [], last: g.ended });
+    rooms.get(g.code).games.push(g);
+  }
+  const on = ({ room }) => !!room && room.status !== "finished";
+  return [...rooms.values()].sort((a, b) => on(b) - on(a) || b.last - a.last);
+}
+// A room that was closed has only its games left.
+function gamesOfRoom({ room, games }) {
+  games.sort((a, b) => b.round - a.round);
+  const list = (some) => `<ol class="room-games">${map(some, gameRow)}</ol>`;
+  const inside = games.length
+    ? `<div class="played">${list(games.slice(0, 3))}${games.length > 3 ? `<details><summary>Earlier games · ${games.length - 3}</summary>${list(games.slice(3))}</details>` : ""}</div>`
+    : "";
+  if (room) return roomRow(room, inside);
+  const [g] = games;
+  return `<div class="roomline"><div><h3>${esc(g.title)} ${kindBadge(g)}</h3>Closed room · ${g.code}</div>${inside}</div>`;
+}
 // A finished game: everyone's place and points, and what it did to your rating.
-function recordRow(r) {
+function gameRow(r) {
   const [before, after] = r.rating || [];
   const change = after - before;
   const rating = r.rating
-    ? `<div class="record-rating"><small>Your rating</small><b>${after}</b> <em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em></div>`
-    : `<div class="record-rating"><small>${r.solo ? "No rating for practice" : hub.ranks_since >= r.ended ? "From before the reset" : "No rating"}</small></div>`;
+    ? `Rating ${after} <em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`
+    : r.solo ? "" : hub.ranks_since >= r.ended ? "From before the reset" : "No rating";
   const places = placesOf(r.scores);
   const id = r.code + "," + r.round;
-  const siege = r.variants?.includes("siege");
-  const actions = (r.review && !siege ? pageLink("report", "Open report", 'class="button"', "report:" + id, roomPath(r.code, r.round)) : r.scores.every((p) => p.breakdown) ? btn("Scores", "savedScores:" + id) : "") + (r.review ? btn("Watch replay", "replay:" + id) + btn("Game log", "review:" + id) : "");
-  return `<div class="record"><header><div><b>${esc(r.title)} · Game ${r.round}</b> ${r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked)}<small>${new Date(r.ended * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${gameId(r)}</small></div>${rating}</header>
- <div class="record-foot">${r.scores[0].team == null ? `<ol class="record-scores">${map(r.scores, (p, i) => `<li class="${p.name === hub.name ? "me" : ""}"><small>${ordinal(places[i])}</small> ${esc(p.name)} <b>${p.vp}</b></li>`)}</ol>` : teamLine(r.scores)}${actions ? `<div class="actions">${actions}</div>` : ""}</div></div>`;
+  const actions = r.review && !r.variants?.includes("siege")
+    ? pageLink("report", "Report", 'class="button"', "report:" + id, roomPath(r.code, r.round))
+    : r.review ? btn("Replay", "replay:" + id) : r.scores.every((p) => p.breakdown) ? btn("Scores", "savedScores:" + id) : "";
+  return `<li><div><b>Game ${r.round}</b><small>${new Date(r.ended * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small></div>
+ ${r.scores[0].team == null ? `<ol class="record-scores">${map(r.scores, (p, i) => `<li class="${p.name === hub.name ? "me" : ""}"><small>${ordinal(places[i])}</small> ${esc(p.name)} <b>${p.vp}</b></li>`)}</ol>` : `<div>${teamLine(r.scores)}</div>`}<span class="record-rating">${rating}</span>${actions}</li>`;
 }
 // Places by points, then coins. Equal players share one.
 const placesOf = (scores) => scores.map((p) => 1 + scores.filter((q) => q.vp > p.vp || (q.vp === p.vp && (q.coins || 0) > (p.coins || 0))).length);

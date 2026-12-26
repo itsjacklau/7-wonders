@@ -100,14 +100,14 @@ function roomState(r) {
   if (r.status === "playing") return `Game ${r.round} · ${recent ? "Playing now" : `Paused, last move ${when}`}`;
   return `Waiting to start · ${r.count} of ${r.capacity} seats taken`;
 }
-// Your finished games in a room, oldest first.
-const reportsOf = (code) => hub.records.filter((g) => g.code === code && g.review && !g.variants?.includes("siege")).map((g) => g.round).sort((a, b) => a - b);
-function roomRow(r) {
+const kindBadge = (r) => (r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked));
+// ``games`` is the list of its finished games, in My games.
+function roomRow(r, games = "") {
   const trashed = r.deleted_at != null;
   const closed = r.status === "closed";
   const label = r.mine
     ? r.status === "finished"
-      ? "Results"
+      ? "Open room"
       : "Resume"
     : r.status === "open"
       ? "Join"
@@ -116,16 +116,16 @@ function roomRow(r) {
         : tabs[r.status];
   const open = closed || (r.status === "finished" && !r.mine)
     ? ""
-    : btn(label, "open:" + r.code, r.status === "playing" && !r.mine ? "" : "primary", !r.mine && r.status === "full");
+    : btn(label, "open:" + r.code, r.status === "finished" || (r.status === "playing" && !r.mine) ? "" : "primary", !r.mine && r.status === "full");
   const actions = trashed
     ? btn("Restore", "restoreRoom:" + r.code, "admin-only") +
       btn("Delete forever", "purgeRoom:" + r.code, "admin-only")
     : open + (r.manage ? `<button type="button" class="room-more" data-cmd="roomMenu:${r.code}" aria-label="More for ${esc(r.title)}" title="${closed ? "Reopen or delete" : "End or delete"} this room">⋯</button>` : "");
   const rules = [modes[r.mode], r.pace === "off" ? "" : paces[r.pace], r.teams && "Teams", r.variants?.length && ruleNames(r.variants), ...(r.expansions.length > 1 ? r.expansions.filter((x) => x !== "base").map((x) => expand[x]) : ["Base game"])].filter(Boolean).join(" · ");
   const known = r.people && !trashed;
-  return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)} ${r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${known ? roomPeople(r) : esc(r.host)} · ${r.code}
- ${known ? `<div class="room-state ${r.status}">${roomState(r)}</div>` : ""}<div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : rules}</div>${page === "history" && r.mine && !trashed ? gameLinks(r.code, reportsOf(r.code)) : ""}</div>
- ${known ? "" : `<b>${r.count} / ${r.capacity}</b>`}<span class="room-actions">${actions}</span></div>`;
+  return `<div class="roomline"><div><h3>${r.locked ? icon("lock") : ""}${esc(r.title)} ${kindBadge(r)}${r.turn ? ' <span class="your-turn">Your turn</span>' : ""}</h3>${known ? roomPeople(r) : esc(r.host)} · ${r.code}
+ ${known ? `<div class="room-state ${r.status}">${roomState(r)}</div>` : ""}<div>${trashed ? "Deleted " + new Date(r.deleted_at * 1000).toLocaleDateString() : rules}</div></div>
+ ${known ? "" : `<b>${r.count} / ${r.capacity}</b>`}<span class="room-actions">${actions}</span>${games}</div>`;
 }
 // Both of these end something for everyone, so they are not next to Resume, and each says what it does.
 function roomMenu(code) {

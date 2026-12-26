@@ -169,6 +169,7 @@ class Table(Session):
         self.opening = [p.coins for p in self.env.game.players]
         self.cards |= {c.name: c for c in self.content.islands}
         self._views = {}
+        self.ahead = {}  # what think_ahead found for this turn: a bot's move, or the network's advice on a person's choice
         for step in room["log"]:
             self._replay(step)
         self.choices = {}
@@ -650,6 +651,7 @@ class Table(Session):
 
     def _step(self, actions):
         self._views.clear()
+        self.ahead.clear()
         g = self.env.game
         age, turn = g.age, g.turn + 1
         t, c, e = len(g.transfers), len(g.conflicts), len(g.edifice_events)
@@ -879,6 +881,20 @@ class Table(Session):
                 )
         return dict(reason="unavailable")
 
+    def think_ahead(self, judged):
+        """Work out one thing that the end of this turn needs, while people still choose. False when nothing is left.
+
+        Nobody's choice depends on what others choose in the same turn, so it is the same now as later."""
+        if self.done:
+            return False
+        judged = judged and self.env.decision.value in neural.JUDGED_DECISIONS
+        for i in self.env.acting:
+            if i in self.ahead or not (self.seats[i]["bot"] or judged):
+                continue
+            self.ahead[i] = self._choose(i) if self.seats[i]["bot"] else neural.advice(self.env.game, i, self.env.options(i))
+            return True
+        return False
+
     def resolve(self, room):
         people = room["players"]
         pending = room["pending"]
@@ -892,7 +908,7 @@ class Table(Session):
             if covered:
                 self.covered[str(len(self.log))] = covered
             moves = {
-                i: self._choose(i)
+                i: (people[i]["bot"] and self.ahead.get(i)) or self._choose(i)
                 if i in free
                 else self.options(i)[pending[str(i)]][0]
                 for i in seats
@@ -901,7 +917,7 @@ class Table(Session):
                 late = self.timeouts.get(str(len(self.log)), [])
                 for i in seats:
                     if i not in free and i not in late:
-                        gap = neural.gap(self.env.game, i, self.env.options(i), moves[i])
+                        gap = neural.gap(self.env.game, i, self.env.options(i), moves[i], self.ahead.get(i))
                         if gap is not None:
                             room["judged"].setdefault(str(i), []).append(round(gap, 3))
             self._step(moves)

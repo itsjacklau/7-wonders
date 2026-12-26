@@ -219,6 +219,44 @@ class Rooms(unittest.TestCase):
         seats = json.loads((rooms.DATA / f"{again}.json").read_text())["players"]
         self.assertEqual([p.get("network") for p in seats], [None, 7, None])
 
+    def test_bots_that_think_ahead_choose_the_same(self):
+        everything = ("base", *EXPANSIONS)
+        for strategy, expansions in (("neural", ("base",)), ("neural", everything), ("adaptive", everything)):
+            ends = []
+            for ahead in (False, True):
+                room, play = table(expansions=expansions, judged={})
+                for i, p in enumerate(room["players"]):
+                    p.update(bot=i > 0, strategy=strategy if i else "adaptive")
+                room["phase"], play = "playing", Table(room)
+                play.resolve(room)
+                while room["phase"] == "playing":
+                    while ahead and play.think_ahead(True):
+                        pass
+                    if ahead:
+                        self.assertLessEqual({i for i in play.env.acting if i}, set(play.ahead))
+                    room["pending"]["0"] = 0
+                    play.resolve(room)
+                ends.append((json.dumps(room["log"]), room["judged"]))
+                self.assertFalse(play.think_ahead(True))
+            self.assertEqual(*ends)
+            self.assertTrue(ends[0][1]["0"])
+
+    def test_the_server_thinks_ahead_at_a_table_that_waits(self):
+        view = self.send("practice", capacity=3)
+        code = view["code"]
+        while view["phase"] == "setup":
+            view = self.send("side", code=code, round=1, wonder=view["players"][0]["wonder"], side="A")
+        asked = set()
+        while not rooms.thoughts.empty():
+            asked.add(rooms.thoughts.get()[1:])  # other tests left theirs
+        self.assertIn((code, False), asked)
+        self.assertTrue(rooms.think(code, False) and rooms.think(code, False))
+        self.assertFalse(rooms.think(code, False))
+        self.assertEqual(set(rooms.games[code].ahead), {1, 2})
+        self.assertEqual(self.send("pick", code=code, step=view["step"], round=1, index=0)["step"], view["step"] + 1)
+        self.assertFalse(rooms.games[code].ahead)
+        self.assertFalse(rooms.think("NOONE", True))
+
     def test_every_game_of_a_room_keeps_its_report(self):
         view = self.finish(self.send("practice", capacity=3))
         code = view["code"]

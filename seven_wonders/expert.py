@@ -353,12 +353,12 @@ def same_move(kind, name):
     return ("build" if kind == "free" else kind), name
 
 
-def gap(game, seat, cards, action):
+def gap(game, seat, cards, action, known=None):
     """How far a choice is from the Expert's, from 0 for the same one to 1 for one it would never make. None without a choice.
 
-    It is how much more often the network would play its own favorite."""
+    It is how much more often the network would play its own favorite. ``known`` is its advice, if that was worked out before."""
     shares = {}
-    for share, move in advice(game, seat, cards)[0]:
+    for share, move in (known or advice(game, seat, cards))[0]:
         key = same_move(move.kind.value, move.card.name)
         shares[key] = shares.get(key, 0) + share
     if len(shares) > 1:
