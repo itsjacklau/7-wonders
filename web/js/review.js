@@ -144,22 +144,30 @@ function choicesBoard(s) {
   const how = `<details class="how"><summary>How this is measured</summary><p>The Expert bot points at the turns where it would have done something else, at most eight. The game is then played to the end from each of them with both cards: 24 times by bots with different tastes and 12 times by the Expert. A turn is listed only when both groups find the same card at least 2 points better, compared with your best rival. The hands of that Age are the real ones. Later Ages are dealt anew each time, so luck in the cards that came later does not count. It is a strong hint, not proof.</p></details>`;
   const hints = study.of === gameOf(s) ? study.hints : null;
   const head = `<h4>Your turns to look at again</h4>`;
+  // What speaks for a move. Without a reason from the table, the card says what it does.
   const why = (t, m) => {
-    if (!t.seen || m.kind === "skip") return "";
-    const then = { ...s, ...t.seen, cards: catalogData.cards };
-    const stage = then.cities[s.me].board.stages.findIndex((st) => !st.built) + 1;
-    const reasons = coachReasons(then, { ...m, stage });
-    return reasons.length ? `<ul>${map(reasons, (reason) => `<li>${reason}</li>`)}</ul>` : "";
+    if (m.kind === "skip") return "";
+    if (m.kind === "discard") return "<li>Gives you 3 coins.</li>";
+    let reasons = [];
+    if (t.seen) {
+      const then = { ...s, ...t.seen, cards: catalogData.cards };
+      reasons = coachReasons(then, { ...m, stage: then.cities[s.me].board.stages.findIndex((st) => !st.built) + 1 });
+      const [now, instead] = [t.chose, t.other].map((o) => (o.kind === "build" ? t.seen.outlook?.[o.name]?.points || 0 : 0));
+      if (m === t.other && m.kind === "build" && now > instead) reasons.push("Fewer points now, but the Expert likes it more for the rest of the game.");
+    }
+    if (!reasons.length && m.kind === "build") reasons = cardLines(m.name, catalogData).slice(1).filter((line) => !line.startsWith("Cost")).slice(0, 2).map((line) => esc(line) + ".");
+    return map(reasons, (reason) => `<li>${reason}</li>`);
   };
-  const move = (label, m, t) => `<div><small>${label}</small>${m.kind === "skip" ? "<b>Skip</b>" : `${card(m.name, "info", true, catalogData)}<b>${moveWord(m.kind, t.decision)} ${esc(m.name)}</b>${why(t, m)}`}</div>`;
+  const move = (label, m, t, best) => `<div class="option${best ? " best" : ""}">${m.kind === "skip" ? "" : card(m.name, "info", true, catalogData)}<div><small>${label}</small><b>${{ skip: "Skip", wonder: `Build a Wonder stage with ${esc(m.name)}`, tower: `Lay a Babel tile with ${esc(m.name)}` }[m.kind] || `${moveWord(m.kind, t.decision)} ${esc(m.name)}`}</b><ul>${why(t, m)}</ul></div></div>`;
   const turn = (t) => {
     const known = t.gain != null, better = known && t.gain < 0;
-    return `<li class="${known ? (better ? "good" : "cost") : ""}"><header><b>Age ${names[t.age]} · ${t.decision === "recruit" ? "Leaders" : `Turn ${t.turn}`}</b>${known ? `<strong>${better ? `Your choice was about ${count(Math.round(-t.gain), "point")} better` : `Cost you about ${count(Math.round(t.gain), "point")}`}</strong>` : ""}</header>
- <div class="versus-cards">${move("You", t.chose, t)}${move(known && !better ? "Better" : "The Expert’s idea", t.other, t)}</div><details><summary>The hand you had</summary><p>${t.hand.map(esc).join(", ")}</p></details>${better ? "" : btn("Try again from here", "branch:" + t.step)}</li>`;
+    return `<li class="${known ? (better ? "good" : "cost") : ""}"><header><b>Age ${names[t.age]} · ${t.decision === "recruit" ? "Leaders" : `Turn ${t.turn}`}</b>${known ? `<strong>${better ? `Your choice was about ${count(Math.round(-t.gain), "point")} better` : `Cost you about ${count(Math.round(t.gain), "point")}`}</strong>` : ""}${better ? "" : btn("Try again from here", "branch:" + t.step)}</header>
+ <div class="options-seen">${move("You", t.chose, t, better)}${move(known && !better ? "Better" : "The Expert’s idea", t.other, t, !better)}</div>
+ <details><summary>The hand you had</summary><p>${map(t.hand, (name) => cardChip({ cards: catalogData.cards }, name))}</p></details></li>`;
   };
   // The turns that were played out say more than the hints, so they replace them.
   const quick = hints && !(r?.done && r.turns?.length)
-    ? `<p>${hints.turns.length ? `The Expert bot would have chosen differently here. ${hints.turns.length > 1 ? "These are the turns" : "This is the turn"} where it was most sure. It is an idea to think about, not proof.` : "The Expert bot found no turn where it was sure of another card."}</p>${hints.turns.length ? `<ol>${map(hints.turns, turn)}</ol>` : ""}`
+    ? `<p>${hints.turns.length ? `The Expert bot would have chosen differently here. ${hints.turns.length > 1 ? "These are the turns" : "This is the turn"} where it was most sure. It is an idea to think about, not proof.` : "The Expert bot found no turn where it was sure of another card."}</p>${hints.turns.length ? `<ol>${map(hints.turns.toSorted((a, b) => a.step - b.step), turn)}</ol>` : ""}`
     : "";
   if (!r) return `<section class="choices-board">${head}${quick}<p>Find out what your choices cost: the game is played to the end with both cards, many times. It takes a few minutes. Only you see the result.</p><div class="actions">${btn("Check my choices", "checkChoices")}</div>${how}</section>`;
   const turns = [...(r.turns || [])].sort((a, b) => b.gain - a.gain);
@@ -167,7 +175,7 @@ function choicesBoard(s) {
   const result = !r.done
     ? ""
     : `<p>You and the Expert chose the same in <b>${r.agreed} of ${r.total}</b> turns. ${r.checked ? `${count(r.checked, "other turn")} ${r.checked === 1 ? "was" : "were"} played out. ` : ""}${turns.length ? "These made a clear difference." : "None of your choices made a clear difference for the worse."}</p>`;
-  return `<section class="choices-board">${head}${quick}${progress}${result}${turns.length ? `<ol>${map(turns, turn)}</ol>` : ""}${how}</section>`;
+  return `<section class="choices-board">${head}${progress}${result}${quick}${turns.length ? `<ol>${map(turns, turn)}</ol>` : ""}${how}</section>`;
 }
 function reviewBoard(s) {
   if (s.siege || !s.journal?.some((e) => e.points)) return "";

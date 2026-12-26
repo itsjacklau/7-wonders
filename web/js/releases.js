@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.50.0",
+    date: "2026-12-26T13:41:30-05:00",
+    title: "Clearer turns to look at again, and a faster Expert",
+    notes: [
+      "Turns in the game report are in the order you played them. Each card has its reasons beside it, and the better one is green.",
+      "It says so when the Expert picks a card with fewer points now, and the hand you had shows the colors of its cards.",
+      "The Expert bot takes about a third less time to choose, and plays exactly the same.",
+    ],
+  },
+  {
     version: "1.49.0",
     date: "2026-12-26T13:14:48-05:00",
     title: "A shorter game report, and clearer screens on every size",

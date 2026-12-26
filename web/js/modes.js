@@ -119,7 +119,7 @@ function coachReasons(s, move) {
       const stage = me.board.stages.find((st) => !st.built);
       const makes = card.text.join(" ").toLowerCase();
       const needed = stage && ["wood", "stone", "clay", "ore", "glass", "loom", "papyrus"].filter((r) => stageCost(stage).toLowerCase().includes(r) && makes.includes(r));
-      out.push(needed?.length ? `Makes ${needed.join(" and ")}, which your next Wonder stage needs.` : "You can use its resources every turn from now on.");
+      out.push(needed?.length ? `Makes ${needed.join(" and ")}, which your next Wonder stage needs.` : `${cardLines(move.name, s).find((l) => l.endsWith("each turn"))}.`);
     }
     const free = card.text.find((l) => l.startsWith("Unlocks "));
     if (free && s.age < s.last_age) out.push(`Makes ${esc(free.slice(8))} free later.`);
