@@ -88,12 +88,15 @@ HOLD = 20
 # Seconds before the same player can be pinged again.
 PING_PAUSE = 10
 EXPERT_BOT = os.environ.get("EXPERT_BOT", "everyone")
+# The same for the coach and the review of your choices, which show what the Expert would do.
+COACH = os.environ.get("COACH", "") or EXPERT_BOT
 # The account number of whoever runs this server. Without it every admin counts as the owner.
 OWNER = os.environ.get("OWNER", "").strip()
 # A waiting room closes after this many seconds with nobody in it.
 EMPTY = 600
-# Tables opened by AI agents: how many can exist, and the idle seconds before one is erased.
+# Tables opened by AI agents: how many can be in use, the idle seconds before one no longer counts, and before it is erased.
 AGENT_TABLES = 40
+AGENT_TABLES_IDLE = 3600
 AGENT_TABLES_KEPT = 86400
 STARTED = time.time()
 # Bump with web/js/app.js when the browser protocol changes.
@@ -119,15 +122,17 @@ def build_id():
 BUILD = build_id()
 
 
-def throttle(client):
-    """Limit sign-ins per address, since each one runs scrypt and they take turns."""
+def throttle(who, most=20, message="Too many sign-in attempts. Try again in ten minutes.", *, count=True):
+    """Limit how often ``who`` can do something in ten minutes. By default these are sign-ins from one
+    address, since each one runs scrypt and they take turns. Without ``count`` this one is only checked."""
     now = time.time()
     with LOCK:
         for key in [k for k, times in attempts.items() if times[-1] < now - 600]:
             del attempts[key]
-        recent = [t for t in attempts.get(client, []) if t > now - 600]
-        check(len(recent) < 20, "Too many sign-in attempts. Try again in ten minutes.")
-        attempts[client] = recent + [now]
+        recent = [t for t in attempts.get(who, []) if t > now - 600]
+        check(len(recent) < most, message)
+        if count:
+            attempts[who] = recent + [now]
 
 
 @contextmanager
@@ -158,6 +163,15 @@ def secret(value, code):
         if value
         else ""
     )
+
+
+def check_password(q, code, room, user):
+    """Let in who knows the room's password. Someone who keeps guessing has to wait."""
+    guesses = f"password {code} {user['id']}", 10, "Too many wrong passwords. Try again in ten minutes."
+    throttle(*guesses, count=False)
+    if not secrets.compare_digest(secret(str(q.get("password", "")), code), room["password"]):
+        throttle(*guesses)
+        raise ValueError("Incorrect room password.")
 
 
 def digest(value):
@@ -351,6 +365,14 @@ def erase_room(path, db, *, listed=True):
     room_changed(path.stem, None, listed=listed)
 
 
+def agent_tables(*, ranked):
+    """How many tables of AI agents are in use. The ranked ones have their own limit, so nobody can take their places."""
+    def in_use(code, room):
+        return room["phase"] != "finished" and time.time() - (DATA / f"{code}.json").stat().st_mtime < AGENT_TABLES_IDLE
+
+    return sum(bool(room.get("agents_only")) and bool(room.get("entry")) == ranked and in_use(code, room) for code, room in every_room())
+
+
 def erase_old_agent_tables():
     """Agents can open any number of tables over time, and nobody comes back to an old one."""
     def old():
@@ -418,7 +440,7 @@ def ranking(results):
             if score.get("uid") is None:
                 continue
             row = leaders.setdefault(score["uid"], dict(wins=0, played=[]))
-            row.update(name=score["name"], avatar=score.get("avatar", 0), links=social_links().get(score["uid"], {}), agent=score["uid"] in agent_accounts(), rating=round(rating), change=round(change))
+            row.update(name=score["name"], avatar=score.get("avatar", 0), links=social_links().get(score["uid"], {}), agent=score["uid"] in agent_accounts(), **dict(zip(("owner", "prompt"), agent_owners().get(score["uid"], ()))), rating=round(rating), change=round(change))
             row["wins"] += int(score["won"])
             row["played"].append([place, len(order) // (2 if "team" in score else 1), score["vp"]])
     for row in leaders.values():
@@ -449,6 +471,7 @@ def directory(user, stats, since=0):
     deleted = []
     records = []
     rated, ranked = [], {mode: [] for mode in RANKED_MODES}
+    champions, met = arena.neural.champions(), dict(played=0, won=0)
     for code, room in every_room():
         # Tables without people do not belong in the lobby.
         if "created" not in room or room.get("agents_only"):
@@ -466,6 +489,10 @@ def directory(user, stats, since=0):
         elif info["mine"] or user["admin"] or (room["phase"] != "finished" and not empty(code, room)):
             rooms.append(info)
         for result in room.get("results", []):
+            if result["ended"] >= champions[-1]["since"] and not result.get("variants") and any(map(is_the_expert, result["scores"])):
+                people = [p for p in result["scores"] if p.get("uid") is not None and p["uid"] not in agent_accounts()]
+                met["played"] += len(people)
+                met["won"] += sum(bool(p.get("won")) for p in people)
             if any(p.get("uid") == user["id"] for p in result["scores"]):
                 records.append((result, dict(title=room["title"], code=code, solo=room.get("solo", False), ranked=mode_of(room, result), **result)))
         rated += counted(room, since)
@@ -485,8 +512,23 @@ def directory(user, stats, since=0):
         leaders=leaders,
         ranked_leaders={mode: ranking(results)[0] for mode, results in ranked.items()},
         ranks_since=since,
+        champions=champions,
+        against_champion=met,
         **stats,
     )
+
+
+def is_the_expert(score):
+    """Not another network that plays as a bot."""
+    return score.get("uid") is None and score.get("strategy") == "neural" and "network" not in score
+
+
+JUDGED = 10  # choices before their average says something
+
+
+def judges_choices(room):
+    """The network has never seen the house rules, and practice moves no rating."""
+    return not (room.get("solo") or room.get("agents_only") or room.get("variants") or room.get("teams"))
 
 
 def record_result(room, t):
@@ -496,7 +538,7 @@ def record_result(room, t):
             name=p["name"],
             # Only accounts are ranked.
             uid=None if p.get("agent") else p.get("uid"),
-            **({"strategy": p["strategy"]} if p["bot"] and "strategy" in p else {}),
+            **({k: p[k] for k in ("strategy", "network") if k in p} if p["bot"] else {}),
             vp=game.score(i).as_dict()["total"],
             wonder=game.players[i].wonder.name,
             side=game.players[i].wonder.side,
@@ -507,9 +549,11 @@ def record_result(room, t):
             avatar=p.get("avatar", i),
             coins=game.players[i].coins,
             **({"team": i // 2} if game.teams else {}),
+            **({"gap": round(sum(gaps) / len(gaps), 3)} if len(gaps := room.get("judged", {}).get(str(i), [])) >= JUDGED else {}),
         )
         for i, p in enumerate(room["players"])
     ]
+    room.pop("judged", None)
     scores.sort(key=lambda p: (-p["vp"], -p["coins"]))
     for score, place in zip(scores, places(scores)):
         score["won"] = game.siege_won() if "siege" in game.variants else place == 1
@@ -528,7 +572,11 @@ def record_result(room, t):
 
 def may_use_expert(user):
     """EXPERT_BOT names who can add the trained bot: "everyone" (the default) or account ids such as "1,4"."""
-    return EXPERT_BOT == "everyone" or str(user["id"]) in EXPERT_BOT.replace(" ", "").split(",")
+    return named_in(EXPERT_BOT, user)
+
+
+def named_in(setting, user):
+    return setting == "everyone" or str(user["id"]) in setting.replace(" ", "").split(",")
 
 
 def owns_server(user):
@@ -538,12 +586,12 @@ def owns_server(user):
 
 def may_ask_expert(room, user):
     """The coach. The network has never seen the house rules."""
-    return may_use_expert(user) and not room.get("variants")
+    return named_in(COACH, user) and not room.get("variants")
 
 
 def may_check_choices(room, user):
     """After a game its turns are played out under its own rules, so house rules are fine. A siege has no rival to compare with."""
-    return may_use_expert(user) and "siege" not in room.get("variants", [])
+    return named_in(COACH, user) and "siege" not in room.get("variants", [])
 
 
 checking = {}  # the one review that is being worked out: its file and its process
@@ -626,14 +674,42 @@ def arena_request(q, user, db):
     if q["op"] == "withdraw":
         arena.withdraw(db, DATA, user, q.get("id"))
         db.commit()
-    return dict(arena=arena.standings(db, user))
+    compare = q.get("compare")
+    return dict(arena=arena.standings(db, user, compare if isinstance(compare, list) else ()))
 
 
 def agent_request(q, user, db):
     """Give someone's AI agent a place on the board, or a new pass."""
-    word = arena.renew(db, user, q["id"]) if "id" in q else arena.enter(db, user, q.get("name", ""))
+    word = arena.renew(db, user, q["id"]) if "id" in q else arena.enter(db, user, q.get("name", ""), q.get("prompt"))
     db.commit()
     return {"pass": word, "arena": arena.standings(db, user)}
+
+
+def about_agent(q, user, db):
+    """Read or change what everyone can read about an agent: whom it plays for and its prompt. ``id`` is one in the arena, ``name`` an account."""
+    op = q["op"]
+    if op == "agent_prompt" and "id" in q:
+        arena.set_prompt(db, user, q["id"], q.get("prompt"))
+        db.commit()
+        return dict(arena=arena.standings(db, user))
+    if op == "agent_prompt":
+        accounts.set_agent_prompt(db, user, q.get("name", ""), q.get("prompt"))
+    if op == "link_agent":
+        throttle(f"link {user['id']}", 10)
+        accounts.link_agent(db, user, q)
+    if op == "unlink_agent":
+        accounts.unlink_agent(db, user, q.get("name", ""))
+    if op != "agent_account":
+        db.commit()
+        social.pop(DATA, None)
+    found = accounts.agent_account(db, user, q.get("name", ""))
+    del found["uid"]
+    return dict(account=found)
+
+
+def has_account(token):
+    with accounts.database(DATA) as db:
+        return accounts.identify(db, token) is not None
 
 
 def receive_network(token, name, data):
@@ -721,10 +797,14 @@ def start_play(code, room):
         rules_revision=7,
         timeouts={},
         covered={},
-        seed=secrets.randbits(31),
+        seed=secrets.randbits(128),  # so long that nobody can try them all to find the hidden cards
         log=[],
         pending={},
     )
+    if judges_choices(room):
+        room["judged"] = {}  # how far each choice of each person is from the Expert's, for the rating
+    else:
+        room.pop("judged", None)
     clock_start(room, live_table(code, room))
 
 
@@ -841,7 +921,7 @@ social = {}  # everyone's profile links and which accounts are agents, by data f
 def about_accounts():
     if DATA not in social:
         with accounts.database(DATA) as db:
-            social[DATA] = accounts.all_links(db), accounts.agents(db)
+            social[DATA] = accounts.all_links(db), accounts.agents(db), accounts.agent_owners(db)
     return social[DATA]
 
 
@@ -854,6 +934,10 @@ def agent_accounts():
     return about_accounts()[1]
 
 
+def agent_owners():
+    return about_accounts()[2]
+
+
 def save_profile(q, user, db):
     """A new name or portrait also replaces the old one at every table and in finished games.
 
@@ -862,6 +946,8 @@ def save_profile(q, user, db):
     name = accounts.player_name(q)
     mine = []
     for code, room in every_room():
+        if not any(p.get("uid") == user["id"] for p in room["players"] + [p for r in room.get("results", []) for p in r["scores"]]):
+            continue
         path = DATA / f"{code}.json"
         room = json.loads(json.dumps(room))  # every_room keeps the original
         seats = [p for p in room["players"] if p.get("uid") == user["id"]]
@@ -964,15 +1050,17 @@ def signed_in(q, token):
             db.commit()
             since = accounts.get(db, "ranks_since", 0)
             # Empty rooms can age out without a save. Recheck them at least every 30s.
-            version = digest(json.dumps([directory_epoch, user, since, social_links(), sorted(agent_accounts()), int(time.time() // 30)]))[:20]
+            version = digest(json.dumps([directory_epoch, user, since, social_links(), sorted(agent_accounts()), sorted(agent_owners().items()), int(time.time() // 30)]))[:20]
             if op == "directory" and q.get("directoryVersion") == version:
                 return dict(unchanged=True, **stats)
             result = directory(user, stats, since)
             result["directoryVersion"] = version
             result["expert_bot"] = may_use_expert(user)
+            result["coach"] = named_in(COACH, user)
             result["avatar"] = user["avatar"]
             result["links"] = social_links().get(user["id"], {})
             result["agent"] = user["id"] in agent_accounts()
+            result["agents"] = [r["name"] for r in db.execute("SELECT name FROM agent_accounts JOIN users ON id=uid AND agent WHERE owner=? ORDER BY name", (user["id"],))]
             if op in ("login", "register"):
                 result["_cookie"] = token
             return result
@@ -982,6 +1070,8 @@ def signed_in(q, token):
             return dict(portraits=accounts.portraits(db, names))
         if op in ("arena", "withdraw", "network", "match"):
             return arena_request(q, user, db)
+        if op in ("agent_account", "agent_prompt", "link_agent", "unlink_agent"):
+            return about_agent(q, user, db)
         if op == "agent":
             return agent_request(q, user, db)
         if op == "played":
@@ -990,9 +1080,13 @@ def signed_in(q, token):
             channel = str(q.get("code", ""))
             if channel:
                 channel = chat_channel(channel, user, q.get("team") is True)
+            if q.get("message") is not None:
+                throttle(f"chat {user['id']}", 100, "You sent a lot of messages. Try again in a few minutes.")
             everything = owns_server(user)
             limit = 1 if q.get("latest") is True else 500 if everything and not channel else 60
             return dict(messages=accounts.chat(db, user, channel, q.get("message"), limit=limit, everything=everything), everything=everything)
+    if op in ("create", "practice", "branch"):
+        throttle(f"rooms {user['id']}", 40, "You opened a lot of games. Try again in ten minutes.")
     if op == "branch":
         return play_from(q, user)
     code = new_code() if op in ("create", "practice") else room_code(q)
@@ -1213,7 +1307,7 @@ def choose_side(t):
 
 def check_review(t):
     check(t.room["phase"] == "finished", "The review opens when the game is over.")
-    check(may_use_expert(t.user), "The review uses the Expert bot, which is not open to everyone on this server.")
+    check(named_in(COACH, t.user), "The review uses the Expert bot, which is not open to everyone on this server.")
     check(may_check_choices(t.room, t.user), "A siege is played together, so there is no rival to compare your choices with.")
 
 
@@ -1453,7 +1547,7 @@ def room_action(q, user):
         return watch_game(q, code, room, user)
     if op in ("create", "join"):
         if op == "join":
-            check(secrets.compare_digest(secret(q.get("password", ""), code), room["password"]), "Incorrect room password.")
+            check_password(q, code, room, user)
         take_seat(room, user)
         if practice:
             room["solo"] = True
@@ -1505,10 +1599,7 @@ def note_turns(code, room):
 
 def watch_game(q, code, room, user):
     """The table as everyone sees it, for someone without a seat. It never shows a hand."""
-    check(
-        secrets.compare_digest(secret(q.get("password", ""), code), room["password"]),
-        "Incorrect room password.",
-    )
+    check_password(q, code, room, user)
     check(room["phase"] in ("playing", "finished"), "Nobody is playing here yet. Try again when the game has started.")
     seat = q.get("seat", 0)
     check(type(seat) is int and 0 <= seat < len(room["players"]))

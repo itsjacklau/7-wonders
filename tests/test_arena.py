@@ -311,7 +311,7 @@ class Arena(unittest.TestCase):
         self.assertIn(len(arena.draw_table({-1: 9, -2: 9, -3: 9, 4: 0}, rng)), (3, 4))
 
     def test_ratings_find_the_true_strengths(self):
-        truth = {-1: 2000, 1: 2200, 2: 1800, 3: 1500}
+        truth = {-1: arena.ANCHOR, 1: 2200, 2: 1800, 3: 1500}
         pairs = {(a, b): (4000, 4000 / (1 + 10 ** ((truth[b] - truth[a]) / 400))) for a in truth for b in truth if a < b}
         for n, rating in arena.rate(pairs, {}).items():
             self.assertAlmostEqual(rating, truth[n], delta=5)
@@ -323,7 +323,7 @@ class Arena(unittest.TestCase):
         inside = []
         for season in range(60):
             rng = random.Random(season)
-            truth = {-1: 2000, -2: 1500, -3: 1200} | {k: rng.uniform(1500, 2200) for k in range(1, 6)}
+            truth = {-1: arena.ANCHOR, -2: 1500, -3: 1200} | {k: rng.uniform(1500, 2200) for k in range(1, 6)}
             counts, pairs = dict.fromkeys(truth, 0), {}
             while min(counts[k] for k in range(1, 6)) < arena.GAMES:
                 seats = arena.draw_table(counts, rng)

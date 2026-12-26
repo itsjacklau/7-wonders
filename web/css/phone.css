@@ -342,6 +342,10 @@
     font-weight: var(--strong);
     line-height: 1.1;
   }
+  /* Two lines at most, so the name does not cover the symbol. */
+  .docked > .hand .card-name.long {
+    font-size: clamp(0.6875rem, 11cqw, 0.8125rem);
+  }
   .docked > .hand:has(> :nth-child(9)) .card-name {
     font-size: 0.75rem;
     hyphens: auto;
@@ -408,6 +412,9 @@
 @media (max-width: 660px) {
   :root {
     --gutter: 0.75rem;
+  }
+  .play {
+    align-content: start;
   }
   body.playing main {
     min-height: calc(100dvh - var(--safe-top));
@@ -483,6 +490,7 @@
   body.playing main > .bar.top {
     flex-wrap: nowrap;
     align-items: center;
+    min-height: 0;
   }
   .playing .turn-head {
     flex: 1;
@@ -629,8 +637,13 @@
   }
 
   .playing .tip {
-    gap: 0.25rem 0.75rem;
-    padding-block: 0.5rem;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  }
+  .playing .tip-buttons {
+    flex-direction: column-reverse;
+    gap: 0;
   }
 
   .final .chip {

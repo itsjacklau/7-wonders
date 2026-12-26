@@ -1,6 +1,7 @@
 # make            build the trainer
 # make judge      build the test of the network's value
 # make versus     build the comparison of two networks
+# make panel      build the paired test of two networks in one kind of game
 # make duel       build the test of the search
 # make library    build the library that the Python environments use
 # make speed      time the rules alone
@@ -26,6 +27,9 @@ duel: src/duel.c src/search.c src/network.c src/rules.c src/search.h src/network
 	$(CC) $(CFLAGS) -o $@ src/duel.c src/search.c src/network.c src/rules.c $(LIBS) -lpthread -lm
 versus: src/versus.c src/search.c src/network.c src/rules.c src/search.h src/network.h src/rules.h src/cards.h
 	$(CC) $(CFLAGS) -o $@ src/versus.c src/search.c src/network.c src/rules.c $(LIBS) -lpthread -lm
+
+panel: src/panel.c src/search.c src/network.c src/rules.c src/search.h src/network.h src/rules.h src/cards.h
+	$(CC) $(CFLAGS) -o $@ src/panel.c src/search.c src/network.c src/rules.c $(LIBS) -lpthread -lm
 LIBRARY = libsevenwonders.$(if $(filter Darwin,$(shell uname)),dylib,so)
 library: $(LIBRARY)
 $(LIBRARY): src/batch.c src/search.c src/network.c src/rules.c src/search.h src/network.h src/rules.h src/cards.h
@@ -40,5 +44,5 @@ check: src/speed.c src/rules.c src/rules.h src/cards.h
 	$(CC) -O1 -g -std=gnu11 -Wall -Wextra -fsanitize=$(CHECKS) -fno-sanitize-recover=all -o checked src/speed.c src/rules.c -lm
 	for mix in "0 0" "32 0" "127 6" "127 7" "71 2" "40 4"; do ./checked 4 $$mix || exit 1; done
 clean:
-	rm -f $(LIBRARY) train judge versus duel speed checked
+	rm -f $(LIBRARY) train judge versus panel duel speed checked
 .PHONY: check clean library

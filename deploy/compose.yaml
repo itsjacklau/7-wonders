@@ -7,7 +7,9 @@ services:
       - "${GAME_BIND:-127.0.0.1}:${GAME_PORT:-4174}:4174"
     environment:
       EXPERT_BOT: "${EXPERT_BOT:-everyone}"
+      COACH: "${COACH:-}"
       OWNER: "${OWNER:-}"
+      SITE_ADDRESS: "${SITE_ADDRESS:-}"
     volumes:
       - game-data:/app/data/family
     init: true

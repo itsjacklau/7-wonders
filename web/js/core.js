@@ -170,6 +170,21 @@ dialog.addEventListener("click", (e) => {
   box.textContent = "Save your changes, or close this with the × button.";
   box.scrollIntoView({ block: "nearest" });
 });
+// On a touch screen, a swipe to the side goes to the next card and a swipe down closes the window.
+let swipe = null;
+dialog.addEventListener("touchstart", (e) => {
+  const [t] = e.touches;
+  const sideways = (el) => el && el !== dialog && (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX) || sideways(el.parentElement));
+  const busy = e.touches.length > 1 || e.target.closest("input, select, textarea, video") || sideways(e.target);
+  swipe = busy ? null : { x: t.clientX, y: t.clientY, top: dialog.scrollTop <= 0, at: e.timeStamp };
+}, { passive: true });
+dialog.addEventListener("touchend", (e) => {
+  if (!swipe || e.touches.length || e.timeStamp - swipe.at > 1000) return;
+  const x = e.changedTouches[0].clientX - swipe.x,
+    y = e.changedTouches[0].clientY - swipe.y;
+  if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) $(`dialog[open] [data-cmd="browse:${x < 0 ? 1 : -1}"]`)?.click();
+  else if (swipe.top && y > 90 && y > 2 * Math.abs(x) && dialog.dataset.edited == null) dialog.close();
+}, { passive: true });
 dialog.addEventListener("input", (e) => {
   if (e.target.form?.querySelector(".error")) dialog.dataset.edited = "";
 });

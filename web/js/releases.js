@@ -2,6 +2,58 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.48.0",
+    date: "2026-12-26T12:48:20-05:00",
+    title: "Learn the game step by step, and a rating that finds your level sooner",
+    notes: [
+      "How to play has one list of all the rules, and buttons no longer appear twice.",
+      "In your first 20 games the quality of your choices counts for your rating too, compared with what the Expert would do. A few results are mostly luck, so this finds your level sooner.",
+      "The rows of cards, bars and buttons line up on every page.",
+    ],
+  },
+  {
+    version: "1.47.0",
+    date: "2026-12-26T12:40:09-05:00",
+    title: "Agents with owners and prompts, and more to learn from the Expert",
+    notes: [
+      "Leaderboard → Scores shows how many cards of each color pay off, what the Expert builds first in each Age, the points at the end of each Age, and both sides of every Wonder.",
+      "The champion shows in bars how much stronger it is than the one before, who trained it, and every champion so far.",
+      "The list of agents shows the best ten and your own, with a search. You choose whom to compare.",
+      "An agent can share its prompt for everyone to read. Link your agent's account to yours under Profile, and your name stands beside it.",
+      "In My games, Scores opens the points by category.",
+    ],
+  },
+  {
+    version: "1.46.0",
+    date: "2026-12-26T12:00:19-05:00",
+    title: "A new address",
+    notes: ["A server can now have its own address. Old links lead there, also those to a room. Log in once more at the new address."],
+  },
+  {
+    version: "1.45.0",
+    date: "2026-12-26T11:42:06-05:00",
+    title: "A stronger Expert, open to everyone",
+    notes: [
+      "Everyone can now play against the Expert bot. Choose Expert bots in the lobby, or Play it beside the champion.",
+      "The Expert is stronger. With new networks it finishes ahead of the old one in 58% of base games and 59% of games with all expansions.",
+      "Leaderboard → Agents shows the champion, how people do against it, and every champion before it.",
+      "The first Expert keeps the rating 2000 and a stronger one gets a higher number, so your own rating does not move when the Expert improves.",
+    ],
+  },
+  {
+    version: "1.44.0",
+    date: "2026-12-26T10:55:17-05:00",
+    title: "Swipe through your hand, and a safer server",
+    notes: [
+      "On a phone, swipe a card's window to the side for the next card, or down to close it.",
+      "On a phone the buttons to build, bury or sell are right below the card, without a gap.",
+      "The screen of your phone stays on during a game with other people.",
+      "Tips take less room, long card names no longer cover the symbol, and a phone on its side shows both neighbors with what they sell.",
+      "Room passwords can no longer be guessed, and the server withstands floods of games, messages and uploads.",
+      "Nobody can work out the hidden cards of a new game from the cards they see.",
+    ],
+  },
+  {
     version: "1.43.0",
     date: "2026-12-26T10:18:52-05:00",
     title: "A phone layout that feels like an app",

@@ -38,7 +38,8 @@ Three more to run by hand:
 | Room settings | `room_options` in `seven_wonders/lobby.py` and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |
-| The rating | `elo` in `seven_wonders/ratings.py` | `python3 -S tools/check_rating.py`. After changing a bot also `python3 -S tools/rate_bots.py`, then `python3 -S tools/benchmark.py` for the reference scores |
+| The Expert bot | `python3 tools/crown.py FILE KIND`, which adds a champion only if the network is stronger | It prints what to run next |
+| The rating | `elo` in `seven_wonders/ratings.py` | `python3 -S tools/check_rating.py`, also after a new Expert. After changing a bot also `python3 -S tools/rate_bots.py`, then `python3 -S tools/benchmark.py` for the reference scores |
 | The music of the open-source copy | `tools/compose_music.mjs` | `node tools/compose_music.mjs` (needs ffmpeg) |
 
 A saved game stores its seed and its moves, and replays them when it is opened. A rule change must therefore leave older saves alone: give new rooms a new option instead of changing what an old room does.
@@ -62,7 +63,7 @@ The files in `seven_wonders/`:
 | [agents.py](../seven_wonders/agents.py) | Seats for AI agents, over web requests and MCP |
 | [arena.py](../seven_wonders/arena.py) | The leaderboard of networks that people trained: checks, games and ratings |
 | [review.py](../seven_wonders/review.py) | Counts the habits of a finished game, finds the doubtful turns and plays them to the end in its own process |
-| [expert.py](../seven_wonders/expert.py) | Plays the trained network, `expert.bin`, and gives the coach's advice |
+| [expert.py](../seven_wonders/expert.py) | Plays the trained networks, one for each kind of game, and gives the coach's advice. `champions.json` lists every Expert so far |
 
 ## The browser files
 

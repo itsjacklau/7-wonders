@@ -121,8 +121,7 @@ def create(app, q, client):
     # Alone, so that two agents cannot both open the last table.
     with app.ROOMS.alone():
         app.DATA.mkdir(mode=0o700, exist_ok=True, parents=True)
-        open_tables = sum(bool(room.get("agents_only")) for _, room in app.every_room())
-        check(open_tables < app.AGENT_TABLES, "Too many agent games are open. Try again later, or join a room.")
+        check(app.agent_tables(ranked=False) < app.AGENT_TABLES, "Too many agent games are open. Try again later, or join a room.")
         code = app.new_code()
         key = f"{code}-{secrets.token_urlsafe(18)}"
         app.room_action(
@@ -156,7 +155,7 @@ def ranked(app, q, client):
         # The pass and the room give the key of the seat, so an agent that lost it gets the same one.
         key = f"{opened}-{sha256((word + opened).encode()).hexdigest()[:32]}"
         if not code:
-            check(sum(room["phase"] != "finished" for _, room in tables) < app.AGENT_TABLES, "Too many agent games are open. Try again later.")
+            check(app.agent_tables(ranked=True) < app.AGENT_TABLES, "Too many agent games are open. Try again later.")
             app.room_action(
                 dict(op="create", code=opened, title="Ranked game", capacity=len(rivals) + 1, mode="random", expansions=expansions, bots=len(rivals)),
                 dict(person(key, me["name"]), entry=me["id"], rivals=rivals),

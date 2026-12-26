@@ -457,6 +457,7 @@ function effects(s, prev) {
 // Matches the screens phone.css lays out: upright phones and phones on their side.
 const phoneScreen =
   "(max-width: 660px), (max-height: 500px) and (pointer: coarse)";
+const uprightPhone = "(max-width: 660px)";
 // Keeps the whole hand in view: at the bottom of a phone, or over the table when a window is very low.
 // The board takes the room that is left through .my-board in city.css.
 function fitHand() {
@@ -708,7 +709,9 @@ function coachPanel(s) {
 }
 function play(i, suggestion) {
   speak(state.hand[i]);
-  modal(playPage(i, suggestion), state.hand.flatMap((_, k) => (k === i ? [] : [playPage(k)])), [".play-info", ".play-actions"]);
+  // An upright phone has no room for a gap above the buttons, so there only the whole page keeps its height.
+  const parts = matchMedia(uprightPhone).matches ? [".play"] : [".play-info", ".play-actions"];
+  modal(playPage(i, suggestion), state.hand.flatMap((_, k) => (k === i ? [] : [playPage(k)])), parts);
 }
 function playPage(i, suggestion) {
   const s = state,

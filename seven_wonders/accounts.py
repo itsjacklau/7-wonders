@@ -14,6 +14,7 @@ import threading
 import time
 
 TTL = 30 * 86400
+PROMPT = 4000  # characters
 # One scrypt takes 32 MB, so a crowd that signs in takes turns.
 HASHING = threading.Lock()
 
@@ -35,7 +36,7 @@ UNION ALL SELECT id, size, count(*), sum(ahead) FROM met GROUP BY id, size
 def database(folder):
     with closing(sqlite3.connect(folder / "accounts.sqlite", timeout=30)) as db, db:
         db.row_factory = sqlite3.Row
-        if db.execute("PRAGMA user_version").fetchone()[0] < 9:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 10:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               id INTEGER PRIMARY KEY, name TEXT, normalized TEXT UNIQUE, salt BLOB, verifier BLOB);
@@ -57,11 +58,14 @@ def database(folder):
             INSERT OR IGNORE INTO networks (id, name) VALUES (-1, 'Expert bot'), (-2, 'Hard bot'), (-3, 'Medium bot');
             CREATE TABLE IF NOT EXISTS network_games (id INTEGER PRIMARY KEY, played INT, expansions TEXT, seats TEXT, review BLOB);
             CREATE TABLE IF NOT EXISTS network_kinds (id INTEGER, kind TEXT, games INT, ahead REAL, PRIMARY KEY (id, kind));
+            CREATE TABLE IF NOT EXISTS agent_accounts (uid INTEGER PRIMARY KEY, owner INTEGER, prompt TEXT NOT NULL DEFAULT '');
             """)
             if "expert" not in [column["name"] for column in db.execute("PRAGMA table_info(networks)")]:
                 db.execute("ALTER TABLE networks ADD COLUMN expert INT NOT NULL DEFAULT 0")  # it started from the Expert
             if "agent" not in [column["name"] for column in db.execute("PRAGMA table_info(networks)")]:
                 db.execute("ALTER TABLE networks ADD COLUMN agent TEXT")  # the digest of its pass, only for an AI agent
+            if "prompt" not in [column["name"] for column in db.execute("PRAGMA table_info(networks)")]:
+                db.execute("ALTER TABLE networks ADD COLUMN prompt TEXT NOT NULL DEFAULT ''")  # what its owner tells an AI agent, for everyone to read
             db.execute("BEGIN IMMEDIATE")
             if db.execute("PRAGMA user_version").fetchone()[0] < 6:  # nobody else was faster
                 db.execute(OLDER_GAMES)
@@ -69,7 +73,7 @@ def database(folder):
                 db.execute("ALTER TABLE users ADD COLUMN agent INT NOT NULL DEFAULT 0")  # an AI agent plays with this account
             if "readers" not in [column["name"] for column in db.execute("PRAGMA table_info(messages)")]:
                 db.execute("ALTER TABLE messages ADD COLUMN readers TEXT")  # who was online when it was sent, only in the lobby
-            db.execute("PRAGMA user_version = 9")
+            db.execute("PRAGMA user_version = 10")
             db.commit()
         yield db
 
@@ -197,6 +201,68 @@ def set_agent(db, user, agent):
     db.execute("UPDATE users SET agent=? WHERE id=?", (agent, user["id"]))
 
 
+def agent_owners(db):
+    """``{account of an agent: (name of the person it plays for or None, whether its prompt can be read)}``"""
+    return {r["uid"]: (r["name"], bool(r["prompt"])) for r in db.execute(
+        "SELECT uid, owner.name, prompt FROM agent_accounts JOIN users AS agent ON agent.id=uid AND agent.agent LEFT JOIN users AS owner ON owner.id=owner")}
+
+
+def agent_account(db, user, name):
+    """What everyone can read about an agent's account, and what this person may change."""
+    row = db.execute("""SELECT users.id, users.name, owner, prompt FROM users LEFT JOIN agent_accounts ON uid=users.id
+        WHERE normalized=? AND agent""", (str(name).casefold(),)).fetchone()
+    if not row:
+        raise ValueError("This is not an agent's account. Its owner can choose Agent under Edit profile.")
+    owner = db.execute("SELECT name FROM users WHERE id=?", (row["owner"],)).fetchone()
+    return dict(uid=row["id"], name=row["name"], owner=owner and owner["name"], prompt=row["prompt"] or "",
+                mine=user["id"] in (row["id"], row["owner"]), changes=user["id"] in (row["id"], row["owner"]) or bool(user["admin"]))
+
+
+def link_agent(db, user, q):
+    """Say who an agent's account plays for. Its password proves that it is yours. An admin can name the person instead."""
+    agent = agent_account(db, user, q.get("name", ""))
+    owner = user["id"]
+    if user["admin"] and q.get("owner"):
+        found = db.execute("SELECT id FROM users WHERE normalized=? AND NOT agent", (str(q["owner"]).strip().casefold(),)).fetchone()
+        if not found:
+            raise ValueError("No person here has that name.")
+        owner = found["id"]
+    else:
+        row = db.execute("SELECT salt, verifier FROM users WHERE id=?", (agent["uid"],)).fetchone()
+        if not compare_digest(verifier(str(q.get("password", "")), row["salt"]), row["verifier"]):
+            raise ValueError("Incorrect username or password.")
+        if agent["owner"] and not agent["mine"]:
+            raise ValueError(f"It already plays for {agent['owner']}, who can unlink it.")
+    if db.execute("SELECT 1 FROM users WHERE id=? AND agent", (owner,)).fetchone():
+        raise ValueError("Log in with your own account, not with an agent's.")
+    db.execute("INSERT INTO agent_accounts (uid, owner) VALUES (?,?) ON CONFLICT (uid) DO UPDATE SET owner=excluded.owner", (agent["uid"], owner))
+
+
+def unlink_agent(db, user, name):
+    agent = agent_account(db, user, name)
+    if not agent["changes"]:
+        raise ValueError("Only its owner can unlink this agent.")
+    db.execute("UPDATE agent_accounts SET owner=NULL WHERE uid=?", (agent["uid"],))
+
+
+def agent_prompt(db, text):
+    """A prompt that everyone can read. It is refused when it has a pass in it that works."""
+    text = str(text or "").replace("\r\n", "\n").strip()
+    if len(text) > PROMPT:
+        raise ValueError(f"A prompt can have up to {PROMPT:,} characters.")
+    for word in set(re.findall(r"[\w-]{24}", text)):
+        if db.execute("SELECT 1 FROM networks WHERE agent=?", (sha256(word.encode()).hexdigest(),)).fetchone():
+            raise ValueError("Your agent's pass is in this text. Take it out, because everyone can read the prompt.")
+    return text
+
+
+def set_agent_prompt(db, user, name, text):
+    agent = agent_account(db, user, name)
+    if not agent["changes"]:
+        raise ValueError("Only its owner can change this prompt.")
+    db.execute("INSERT INTO agent_accounts (uid, prompt) VALUES (?,?) ON CONFLICT (uid) DO UPDATE SET prompt=excluded.prompt", (agent["uid"], agent_prompt(db, text)))
+
+
 def photo(db, key):
     row = db.execute("SELECT image FROM photos WHERE key=?", (key,)).fetchone()
     return row and row["image"]
@@ -309,11 +375,10 @@ def chat(db, user, channel, body, *, limit=60, everything=True):
             "INSERT INTO messages(channel,uid,body,sent,readers) VALUES(?,?,?,?,?)",
             (channel, user["id"], text, int(time.time()), json.dumps(sorted(online(db))) if channel == LOBBY else None),
         )
-        if channel != LOBBY:
-            db.execute(
-                "DELETE FROM messages WHERE channel=? AND id NOT IN (SELECT id FROM messages WHERE channel=? ORDER BY id DESC LIMIT 60)",
-                (channel, channel),
-            )
+        db.execute(
+            "DELETE FROM messages WHERE channel=? AND id NOT IN (SELECT id FROM messages WHERE channel=? ORDER BY id DESC LIMIT ?)",
+            (channel, channel, 5000 if channel == LOBBY else 60),
+        )
     rows = db.execute(
         """SELECT COALESCE(users.name, guests.name) AS name, body, sent FROM messages
         LEFT JOIN users ON users.id=messages.uid LEFT JOIN guests ON guests.uid=messages.uid

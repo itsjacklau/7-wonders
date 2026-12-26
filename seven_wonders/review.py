@@ -18,9 +18,9 @@ from statistics import mean, stdev
 from seven_wonders import expert as neural
 from seven_wonders.engine.bots.characters import CHARACTERS
 from seven_wonders.engine.session import _move
+from seven_wonders.expert import JUDGED_DECISIONS, same_move
 from seven_wonders.table import Table
 
-DECISIONS = ("play", "last_card", "recruit")
 CHECKED = 8
 HINTS = 3
 # How much more often the network must play its own favorite before a choice is worth a look.
@@ -59,11 +59,6 @@ def habits(record):
             seat["ages"].append(now - then)
         before = after
     return seats
-
-
-def same_move(kind, name):
-    """Building for free or for a price is one choice here, and so is every way to pay."""
-    return ("build" if kind == "free" else kind), name
 
 
 class Playout(Table):
@@ -135,7 +130,7 @@ def doubtful_turns(room, seat, show=False):
     found, agreed, total = [], 0, 0
     for k, step in enumerate(room["log"]):
         move = step["moves"].get(str(seat))
-        if move and step["decision"] in DECISIONS and k not in skipped:
+        if move and step["decision"] in JUDGED_DECISIONS and k not in skipped:
             game, hand = table.env.game, table.env.options(seat)
             shares, actions = {}, {}
             for share, action in neural.advice(game, seat, hand)[0]:

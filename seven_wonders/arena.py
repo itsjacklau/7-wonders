@@ -34,13 +34,24 @@ AGENT_GAMES = 30  # an AI agent needs minutes for a game, so its rating stays le
 PLACED = 10  # games before an entry gets a place, so that one lucky game does not lead the board
 KEPT = 300  # the newest games that anyone can watch
 MOST = 200  # networks on one server
+COMPARED = 8  # agents in the table of who finishes ahead of whom, besides the bots
 WIDEST = 512  # a wider hidden layer would take too long for each move
-# The built-in bots play along under these numbers. The Expert sits at every table and always has the rating 2000.
+# The built-in bots play along under these numbers. The Expert sits at every table, and its measured rating is the anchor.
 EXPERT = -1
 BOTS = {EXPERT: ("Expert bot", "neural"), -2: ("Hard bot", "adaptive"), -3: ("Medium bot", "greedy")}
-ANCHOR = 2000
-# How strong each level of bot is on the leaderboard of people, measured by tools/rate_bots.py. Bots do not learn, so these stay.
+ANCHOR = neural.champions()[-1]["rating"]["every"]
+# How strong each level of bot is, measured by tools/rate_bots.py against the first Expert, which has 2000. Bots do not learn,
+# so these stay. A new Expert gets a higher number, so nobody else's rating moves.
 BOT_RATINGS = dict(neural=ANCHOR, adaptive=1640, merchant=1650, scholar=1620, warlord=1640, greedy=1450, random=980)
+
+
+def bot_rating(level, expansions, when=None):
+    """The rating of a bot in this kind of game. ``when`` is the time of an older game, which had the Expert of that time."""
+    if level != "neural":
+        return BOT_RATINGS[level]
+    known = neural.champions()
+    then = next((c for c in reversed(known) if when is None or c["since"] <= when), known[0])
+    return then["rating"][kinds(expansions, 3)[0]]
 
 
 def weights(folder, number):
@@ -96,12 +107,14 @@ def from_expert(data):
     """Whether a network is the Expert, trained further. Its numbers then still point the same way.
 
     After a minute of more training the likeness is 0.997. Networks that learned from nothing stay below 0.7."""
-    expert = neural.WEIGHTS.read_bytes()
-    if data[:16] != expert[:16]:
-        return False
-    mine, its = (array("f", d[16:]) for d in (data, expert))
-    size = sqrt(sum(map(mul, mine, mine)) * sum(map(mul, its, its)))
-    return size > 0 and sum(map(mul, mine, its)) / size > 0.9
+    for file in neural.FILES.values():
+        expert = file.read_bytes()
+        if data[:16] == expert[:16]:
+            mine, its = (array("f", d[16:]) for d in (data, expert))
+            size = sqrt(sum(map(mul, mine, mine)) * sum(map(mul, its, its)))
+            if size > 0 and sum(map(mul, mine, its)) / size > 0.9:
+                return True
+    return False
 
 
 def submit(db, folder, user, name, data):
@@ -110,7 +123,7 @@ def submit(db, folder, user, name, data):
     if not re.fullmatch(r"[\w .-]{2,24}", name):
         raise ValueError("Name your agent with 2–24 letters, numbers, spaces, dots, underscores or dashes.")
     hidden, digest = inspect(data), hashlib.sha256(data).hexdigest()
-    if digest == hashlib.sha256(neural.WEIGHTS.read_bytes()).hexdigest():
+    if digest in [hashlib.sha256(file.read_bytes()).hexdigest() for file in neural.FILES.values()]:
         raise ValueError("This is the Expert bot itself. Train it further, then send your own version.")
     db.execute("BEGIN IMMEDIATE")  # two uploads at once are counted one after the other
     now = int(time.time())
@@ -150,7 +163,7 @@ def new_pass(db, number):
     return word
 
 
-def enter(db, user, name):
+def enter(db, user, name, prompt=""):
     """Give someone's AI agent a place on the board. Returns its pass. A withdrawn one comes back with its results."""
     name = " ".join(str(name).split())
     if not re.fullmatch(r"[\w .-]{2,20}", name):
@@ -162,6 +175,7 @@ def enter(db, user, name):
     if len(active) >= MOST:
         raise ValueError("The arena is full.")
     check_name(name, active)
+    prompt = accounts.agent_prompt(db, prompt)
     known = [r["id"] for r in db.execute("SELECT id, name FROM networks WHERE uid=? AND agent IS NOT NULL", (user["id"],)) if r["name"].casefold() == name.casefold()]
     if known:
         number = known[0]
@@ -169,7 +183,16 @@ def enter(db, user, name):
     else:
         number = 1 + max(0, db.execute("SELECT max(id) FROM networks").fetchone()[0])
         db.execute("INSERT INTO networks (id,uid,name,digest,sent) VALUES (?,?,?,?,?)", (number, user["id"], name, f"agent {number}", int(time.time())))
+    if prompt:
+        db.execute("UPDATE networks SET prompt=? WHERE id=?", (prompt, number))
     return new_pass(db, number)
+
+
+def set_prompt(db, user, number, text):
+    row = db.execute("SELECT uid FROM networks WHERE id=? AND active AND agent IS NOT NULL", (number,)).fetchone() if type(number) is int else None
+    if not row or not (row["uid"] == user["id"] or user["admin"]):
+        raise ValueError("This agent is not yours or is no longer here.")
+    db.execute("UPDATE networks SET prompt=? WHERE id=?", (accounts.agent_prompt(db, text), number))
 
 
 def renew(db, user, number):
@@ -222,8 +245,10 @@ def passed(row, margin, bots):
     return max(below)[1] if below else None
 
 
-def standings(db, user):
-    """Everything the page shows, the highest rating first. New entries stand below until they have played enough."""
+def standings(db, user, compare=()):
+    """Everything the page shows, the highest rating first. New entries stand below until they have played enough.
+
+    ``met`` is only about the bots, the best few, this person's own and those in ``compare``, because pairs grow with the square of the agents."""
     against, pairs = {}, {(a, b): (games, ahead) for a, b, games, ahead in db.execute("SELECT a,b,games,ahead FROM network_pairs")}
     for (a, b), (games, ahead) in pairs.items():
         if EXPERT in (a, b):
@@ -235,16 +260,17 @@ def standings(db, user):
     shown = {r["id"]: r["rating"] if r["games"] else BOT_RATINGS[BOTS[r["id"]][1]] if r["id"] in BOTS else None for r in rows}
     bots = [(BOTS[r["id"]][0], shown[r["id"]]) for r in rows if r["id"] in BOTS]
     modes = mode_ratings(db)
-    met = [[a, b, games, round(100 * ahead / games)] for (a, b), (games, ahead) in pairs.items() if games]
     champion = next((r["id"] for r in rows if r["id"] > 0 and r["games"] >= target(r) and r["rating"] > ANCHOR), None)  # the best one, if it is above the Expert
     rows.sort(key=lambda r: (r["id"] > 0 and r["games"] < PLACED, -(shown[r["id"]] or 0)))
+    near = {r["id"] for r in rows if r["id"] in BOTS or r["uid"] == user["id"]} | set([r["id"] for r in rows if r["id"] > 0 and r["games"]][:COMPARED]) | {n for n in list(compare)[:COMPARED] if type(n) is int}
+    met = [[a, b, games, round(100 * ahead / games)] for (a, b), (games, ahead) in pairs.items() if games and a in near and b in near]
     return dict(
         networks=[
             dict(id=r["id"], name=r["name"], owner=r["owner"], avatar=r["avatar"], bot=r["id"] < 0, mine=r["uid"] == user["id"], expert=bool(r["expert"]),
                  hidden=r["hidden"], games=r["games"], rating=None if shown[r["id"]] is None else round(shown[r["id"]]),
                  margin=round(margin[r["id"]]) if r["games"] and r["id"] != EXPERT else None,
                  ahead=round(against[r["id"]]) if r["id"] in against else None,
-                 modes=modes.get(r["id"], {}), agent=bool(r["agent"]), target=target(r), placed=r["id"] < 0 or r["games"] >= PLACED,
+                 modes=modes.get(r["id"], {}), agent=bool(r["agent"]), prompt=bool(r["prompt"]), target=target(r), placed=r["id"] < 0 or r["games"] >= PLACED,
                  champion=r["id"] == champion, passed=passed(r, margin.get(r["id"], 0), bots))
             for r in rows
         ],
@@ -260,7 +286,7 @@ def mode_ratings(db):
     for r in db.execute("SELECT id,kind,games,ahead FROM network_kinds WHERE kind IN ('base','all')"):
         share = (r["ahead"] + 0.5) / (r["games"] + 1)
         found[r["id"]][r["kind"]] = dict(
-            rating=round(ANCHOR + 400 * log10(share / (1 - share))), games=r["games"],
+            rating=round(neural.champions()[-1]["rating"][r["kind"]] + 400 * log10(share / (1 - share))), games=r["games"],
             margin=round(1.96 * 400 / log(10) / sqrt(r["games"] * share * (1 - share) + 0.25)))
     return found
 
@@ -289,7 +315,7 @@ def versions(db, user, uid):
 
 def profile(db, user, number):
     """How one network, or a built-in bot, does against each of the others and in each kind of game."""
-    row = db.execute("SELECT id,name,uid FROM networks WHERE id=? AND active", (number,)).fetchone() if type(number) is int else None
+    row = db.execute("SELECT id,name,uid,prompt FROM networks WHERE id=? AND active", (number,)).fetchone() if type(number) is int else None
     if not row:
         raise ValueError("This agent is no longer here.")
     against = []
@@ -298,7 +324,7 @@ def profile(db, user, number):
         if other:
             against.append(dict(name=other["name"], rating=other["rating"], games=games, ahead=round(100 * (ahead if a == number else games - ahead) / games)))
     against.sort(key=lambda n: -n.pop("rating"))
-    return dict(id=row["id"], name=row["name"], against=against, matches=matches(db, 10, number),
+    return dict(id=row["id"], name=row["name"], prompt=row["prompt"], against=against, matches=matches(db, 10, number),
                 kinds={r["kind"]: dict(games=r["games"], ahead=round(100 * r["ahead"] / r["games"])) for r in db.execute("SELECT * FROM network_kinds WHERE id=?", (number,))},
                 versions=versions(db, user, row["uid"]) if row["uid"] else [])
 
@@ -331,8 +357,8 @@ def draw_expansions(rng):
     return [] if kind < 3 else list(neural.MODULES) if kind < 8 else [m for m in neural.MODULES if rng.random() < 0.5]
 
 
-def play(players, expansions, seed):
-    """One whole game. Returns its finished table.
+def play(players, expansions, seed, watch=None):
+    """One whole game. Returns its finished table. ``watch`` gets the table and everyone's moves before each turn.
 
     A player is a Network, the strategy of a built-in bot, or a function that gets what its seat can see and
     returns the number of a move, like choose in web/play_agent.py."""
@@ -342,6 +368,8 @@ def play(players, expansions, seed):
     table.networks = {i: p for i, p in enumerate(players) if isinstance(p, neural.Network)}
     while not table.done:
         moves = {i: agents.ask(players[i], table, i, seats) if callable(players[i]) else table._choose(i) for i in table.env.acting}
+        if watch:
+            watch(table, moves)
         table._step(moves)
         table.choices.clear()
     return table
@@ -473,8 +501,24 @@ def count_abandoned(db, room):
     update_ratings(db)
 
 
+def meet_new_expert(db):
+    """After a new Expert the networks play all their games again. An agent needs minutes for a game, so it keeps its own."""
+    now, before = neural.digest(), accounts.get(db, "expert", "")
+    if before == now:
+        return
+    accounts.put(db, "expert", now)
+    if before:
+        old = "SELECT id FROM networks WHERE id>0 AND agent IS NULL"
+        db.execute(f"DELETE FROM network_pairs WHERE a IN ({old}) OR b IN ({old})")
+        db.execute(f"DELETE FROM network_kinds WHERE id IN ({old})")
+        db.execute("UPDATE networks SET games=0, rating=? WHERE id>0 AND agent IS NULL", (ANCHOR,))
+        update_ratings(db)
+
+
 def play_batch(folder, games=BATCH, seed=None):
     """Play the next games and save each one. Returns how many were played."""
+    with accounts.database(folder) as db:
+        meet_new_expert(db)
     rng, networks, played = random.Random(seed), {}, 0
     while played < games:
         with accounts.database(folder) as db:

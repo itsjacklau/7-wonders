@@ -105,28 +105,56 @@
 .legend .winner {
   background: var(--accent);
 }
-.statistics details {
-  margin-top: 0.875rem;
+.statistics > .wide {
+  grid-column: 1 / -1;
 }
-.statistics summary {
-  cursor: pointer;
-  margin-bottom: 0.75rem;
+.stat-bars + .legend {
+  margin: 0.875rem 0 0;
+}
+.first-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 1rem 1.25rem;
+}
+.first-picks h3 {
+  margin: 0 0 0.25rem;
   font: var(--medium) var(--text-sm)/1.35 Figtree, sans-serif;
+  color: var(--text-2);
 }
-.standing.winning {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.first-picks ol {
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.first-picks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3125rem 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.wonder-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0 2rem;
+  align-items: start;
+}
+.heat tbody th .swatch,
+.heat tbody th > i {
+  margin-right: 0.5rem;
+  vertical-align: middle;
 }
 .head-to-head,
 .with-people {
   margin-top: 1.75rem;
 }
-.head-to-head table {
+:is(.head-to-head, .heat) table {
   border-collapse: separate;
   border-spacing: 0.25rem;
   font-size: var(--text-sm);
 }
-.head-to-head :is(td, th) {
+:is(.head-to-head, .heat) :is(td, th) {
   padding: 0.5rem 0.75rem;
   text-align: center;
   white-space: nowrap;
@@ -134,21 +162,21 @@
   text-transform: none;
   border: 0;
 }
-.head-to-head tbody th {
+:is(.head-to-head, .heat) tbody th {
   padding-left: 0;
   text-align: left;
 }
-.head-to-head td {
+:is(.head-to-head, .heat) td {
   min-width: 4.5rem;
   border-radius: var(--r-s);
   background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
-.head-to-head .above {
+:is(.head-to-head, .heat) .above {
   background: var(--good-soft);
   color: var(--good);
 }
-.head-to-head .below {
+:is(.head-to-head, .heat) .below {
   background: var(--bad-soft);
   color: var(--bad);
 }
@@ -209,4 +237,30 @@
 .who :focus-visible + span {
   outline: 2px solid var(--label);
   outline-offset: 2px;
+}
+.heat thead th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.heat .scroll,
+.wonder-tables table {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .first-picks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* All the numbers from 0 to 8 fit beside the colors. */
+  .heat .scroll table {
+    border-spacing: 0.125rem;
+    font-size: var(--text-xs);
+  }
+  .heat .scroll :is(td, thead th + th) {
+    min-width: 0;
+    padding-inline: 0.0625rem;
+  }
+  .heat .scroll tbody th {
+    padding-right: 0.25rem;
+    white-space: normal;
+  }
 }

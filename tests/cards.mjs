@@ -557,7 +557,7 @@ const scored = {
   score_breakdown: breakdown,
   breakdown,
 };
-const archive = savedScores({ scores: [scored] });
+const archive = savedScores({ title: "Friday", round: 1, scores: [scored] });
 for (const key of [...Object.keys(breakdown), "debt"]) {
   assert.ok(archive.includes('data-category="' + key + '"'));
   if (key !== "total")

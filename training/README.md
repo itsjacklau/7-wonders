@@ -95,12 +95,22 @@ There, open **Train an AI**, choose the file and give it a name. It appears unde
 - Select a network to see how it does against each of the others, in each kind of game, and next to your earlier versions. A step that is smaller than the ± says **About equal**. **Watch** replays any of the last 300 games, step by step.
 - Each network plays at least 400 games at tables of 3 to 7. The Expert sits at every one, with other networks and the Hard and Medium bots. The mix of expansions is the one that `train` learns on.
 - After 400 games a network can show **Beats the Hard bot**. That needs a rating above the bot by more than the ±. The highest one is the **Champion**.
-- The rating comes from who finished ahead of whom, with the Expert fixed at 2000. 400 points more means finishing ahead 10 times out of 11.
+- The rating comes from who finished ahead of whom, with the Expert fixed at its own measured rating. After a new Expert, every network plays its games again. 400 points more means finishing ahead 10 times out of 11.
 - The ± after a rating holds the true strength at least 19 times out of 20. After 400 games it is about 35. Networks that are closer than that are about equal.
 - To test this, slightly changed copies of the Expert played four separate seasons. After only 200 games each, all twelve ratings were between 1975 and 2048, where 2000 is right.
 - Every game is a new deal. Playing the same deal from every seat, as in poker contests, did not help here: between networks of different strength, the results of 200 games spread 3.7 points instead of 3.0.
 
-[arena.py](../seven_wonders/arena.py) does all of this. To play against a network without the leaderboard, copy it to `seven_wonders/expert.bin` and start the game. The Expert bot and the coach then use it.
+[arena.py](../seven_wonders/arena.py) does all of this. 
+
+### Become the Expert
+
+The Expert bot is always the strongest network so far. It is three files, and each one plays the games in which it is the strongest: `expert-base.bin` the base game, `expert-all.bin` five or more expansions with Armada, and `expert.bin` all others and teams. A network that learned one kind of game is weak in the others. The one for all expansions finishes ahead of `expert.bin` in 59% of those games, and in only 31% of base games.
+
+```sh
+python3 tools/crown.py my.net base       # or all, or some
+```
+
+It plays thousands of new deals against the network that has the place now. Only a clear win counts, and then it puts the file in place and adds a line to [champions.json](../seven_wonders/champions.json). The game shows that line under **Leaderboard → Agents**. Nobody gets a message about it. The first Expert keeps the rating 2000, so each new one has a higher number and no player's rating moves.
 
 ## Try your own ideas in Python
 
@@ -220,4 +230,4 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 - **A card or board:** run `python3 training/tables.py`. The test fails while `cards.h` is out of date.
 - **A rule:** change it in both engines, then run `python3 -S tests/test_native.py` from the main folder. `NATIVE_GAMES=2000` compares more games.
 - **What the network sees or the parts of a move:** change `look` or `parts_of` in `network.c` and the same function in [expert.py](../seven_wonders/expert.py), then train a new network. An old one no longer fits.
-- **The network that is online:** run `make judge && ./judge ../seven_wonders/expert.bin 6000` and put the numbers of its last formula in `advice` in `expert.py`, so that the coach's chance to win stays right.
+- **The network that is online:** use `tools/crown.py`, as [above](#become-the-expert). Then run `make judge && ./judge FILE 6000` and put the numbers of its last formula in `CHANCE` in `expert.py`, so that the coach's chance to win stays right. For a network that plays one kind of game, let `judge` deal only that kind.

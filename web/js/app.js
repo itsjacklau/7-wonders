@@ -521,6 +521,24 @@ document.addEventListener("click", async (e) => {
       return $("#send").scrollIntoView({ block: "center" });
     case "enterAgent":
       return enterAgent();
+    case "agentAccount":
+      return agentAccount(arg);
+    case "linkAgent":
+      return linkAgent(arg);
+    case "ownAgent":
+      return ownAgent(arg);
+    case "unlinkAgent":
+      return changeAgent({ op: "unlink_agent", name: arg }).then((done) => done && agentAccount(arg));
+    case "editPrompt":
+      return editPrompt(+arg);
+    case "editAccountPrompt":
+      return promptForm({ name: arg }, dialog.dataset.prompt, () => agentAccount(arg));
+    case "moreAgents":
+      found.more = true;
+      return records();
+    case "agentKind":
+      found.kind = arg;
+      return records();
     case "renewAgent":
       return agentPass({ id: +arg });
     case "network":
@@ -530,6 +548,8 @@ document.addEventListener("click", async (e) => {
     case "rankedGame":
       remember.set("ranked", arg);
       return go("create");
+    case "playChampion":
+      return playNetwork("champion");
     case "playNetwork":
       return playNetwork(+arg);
     case "withdrawNetwork":
@@ -614,10 +634,12 @@ document.addEventListener("click", async (e) => {
       return $("#talk").click();
     case "catalog":
       return openGuide();
+    case "savedScores":
     case "review":
     case "replay": {
-      const [room, rnd] = arg.split(",");
-      const { code, round, title } = hub.records.find((r) => r.code === room && r.round === +rnd);
+      const [room, rnd] = arg.split(","), record = hub.records.find((r) => r.code === room && r.round === +rnd);
+      if (cmd === "savedScores") return modal(savedScores(record));
+      const { code, round, title } = record;
       return api("review", { code, round, about: { code, round, title }, replay: cmd === "replay" });
     }
     case "replayLog":
@@ -693,7 +715,11 @@ document.addEventListener("click", async (e) => {
     case "video":
       return playVideo(arg);
     case "videos":
-      return modal(`<h2>Videos</h2>${videoList()}`);
+      return modal(`<h2>Expansions</h2>${lessons(expansionVideos)}`);
+    case "quiz":
+      return quiz(arg);
+    case "tryGame":
+      return api("practice", { capacity: 3, strategy: "greedy", variants: [], expansions: arg ? [arg] : [] });
     case "chapter":
       visit(pagePaths.rules + "/" + arg, "replace");
       return $("#rules-" + arg).scrollIntoView({ behavior: "smooth" });
@@ -748,10 +774,22 @@ function watch() {
   if (state?.watching) api("watch", { wait, seat: state.me, password: watchPassword }, true);
   else if (state) api("sync", { wait }, true);
 }
+// The screen stays on during a game with other people, so you see when it is your turn.
+let awake = null;
+async function keepAwake() {
+  const wanted = !document.hidden && page === "playing" && state?.phase === "playing" && !state.solo;
+  if (wanted === !!awake) return;
+  if (!wanted) return awake.release();
+  try {
+    awake = await navigator.wakeLock.request("screen");
+    awake.addEventListener("release", () => (awake = null));
+  } catch {} // Not supported, or the battery is low.
+}
 api("directory");
 let pollTimer;
 function poll() {
   clearTimeout(pollTimer);
+  keepAwake();
   if (state) watch();
   else if (page !== "auth") api("directory", {}, true);
   if (page === "ranks" && ranking === "networks" && !document.hidden) loadArena();

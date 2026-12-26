@@ -51,13 +51,32 @@ def expected_points(expansions, players, rating):
     return sum(a * b for a, b in zip(reference(), parts))
 
 
+@lru_cache
+def judged():
+    """``{"base": [rating, slope], "all": ...}``: the rating that goes with how far choices are from the Expert's, see tools/check_rating.py."""
+    return json.loads(Path(__file__).with_name("choices.json").read_text())
+
+
+def choices_rating(expansions, gap):
+    """How strong a player is whose choices are this far from the Expert's on average."""
+    share = len(expansions) / len(arena.neural.MODULES)
+    base, every = (start + slope * gap for start, slope in (judged()["base"], judged()["all"]))
+    return base + (every - base) * share
+
+
+CHOICES = 0.4  # what the quality of the choices counts in someone's first game
+FADED = 20  # games until only the results count
+
+
 def elo(results):
     """Yield each game, oldest first, with every player's Elo rating after it and the change.
 
     A third of each rating is who finished ahead, a third is by how many points, which is full at 40% of the
     table average, and a third is how the points compare with ``expected_points``. The first two are a match against
     each opponent. The last one tells how strong a group is that only plays each other. It is left out when
-    house rules or teams change what points mean. Beating a stronger
+    house rules or teams change what points mean. In someone's first games the quality of their choices counts too,
+    because luck hides it in a few results: ``CHOICES`` of the first game and less in each one after it. After ``FADED``
+    games only results count, since a good player with a style unlike the Expert's would stay too low. Beating a stronger
     opponent moves both ratings more. A new rating moves fast to find its level, and
     each game moves it less, down to a fifth of that. Bots keep their measured rating, so
     a loss to the Expert costs little and a win brings a lot. tools/check_rating.py shows
@@ -70,7 +89,11 @@ def elo(results):
         keys = [rated_as(p) for p in scores]
         order = places(scores)
         reach = 0.8 * max(1, sum(p["vp"] for p in scores) / len(scores))
-        ratings.update({key: BOT_RATINGS.get(key, 1500) for key in keys if key not in ratings})
+        for key in keys:
+            if key in BOT_RATINGS:
+                ratings[key] = arena.bot_rating(key.removeprefix("bot "), result.get("expansions", []), result["ended"])
+            else:
+                ratings.setdefault(key, 1500)
         teams = sides(scores)
         rated = dict(zip(map(id, scores), keys))
         before = [sum(ratings[rated[id(p)]] for p in side) / len(side) for side in teams]
@@ -93,6 +116,10 @@ def elo(results):
             if "expansions" in result and not result.get("variants") and len(teams) == len(scores):
                 above = (points[i] - expected_points(result["expansions"], len(scores), before[i])) / reach
                 surplus = (2 * surplus + min(0.5, max(-0.5, above))) / 3
+                weight = CHOICES * max(0, 1 - games[key] / FADED)
+                if weight and "gap" in scores[i]:
+                    better = (choices_rating(result["expansions"], scores[i]["gap"]) - before[i]) / 400
+                    surplus += weight * (min(0.5, max(-0.5, better)) - surplus)
             changes.append(speed * surplus)
         for key, change in zip(keys, changes):
             ratings[key] += change

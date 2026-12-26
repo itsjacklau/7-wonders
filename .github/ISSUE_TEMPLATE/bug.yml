@@ -1,0 +1,25 @@
+name: Something is wrong in a game
+description: A rule, a score, a button or a screen
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Name the cards and the Wonder. A picture helps.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: What should happen?
+      description: If it is about a rule, say what the rulebook says and on which page.
+    validations: { required: true }
+  - type: input
+    attributes:
+      label: Version
+      description: From Version history, at the bottom of the lobby.
+    validations: { required: true }
+  - type: input
+    attributes:
+      label: Expansions and number of players
+  - type: input
+    attributes:
+      label: Phone or computer, and browser

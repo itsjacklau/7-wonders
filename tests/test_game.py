@@ -7,6 +7,7 @@ import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
@@ -225,7 +226,7 @@ class FamilyRoom(unittest.TestCase):
         self.assertTrue(0 < coach["chance"] < 1)
         self.assertEqual(coach["moves"][0]["index"], view["suggestion"])
         self.assertTrue(all(0 <= m["index"] < len(view["actions"]) for m in coach["moves"]))
-        with mock.patch.object(rooms, "EXPERT_BOT", "none"):
+        with mock.patch.object(rooms, "COACH", "none"):
             self.assertNotIn("coach", self.send("back", host))
         self.assertIn("error", self.send("practice", host, capacity=9))
         table = self.send("create", host, title="Friends", capacity=3, bots=2, mode="random", sides="A")
@@ -244,6 +245,27 @@ class FamilyRoom(unittest.TestCase):
         odd = Request(self.url + "/", headers={"Host": 'x"><script>'})
         with urlopen(odd) as response:
             self.assertNotIn('x"><script>', response.read().decode())
+
+    def test_an_old_address_leads_to_the_new_one(self):
+        def ask(path, host, method="GET"):
+            connection = HTTPConnection(*self.url.removeprefix("http://").split(":"))
+            connection.request(method, path, headers={"Host": host})
+            response = connection.getresponse()
+            response.read()
+            connection.close()
+            return response.status, response.headers["Location"]
+
+        old, new = "old.example.net", "new.example.com"
+        self.assertEqual(ask("/", old)[0], 200)
+        with mock.patch.object(server, "SITE_ADDRESS", f"https://{new}"):
+            for method in ("GET", "HEAD"):
+                self.assertEqual(ask("/", old, method), (301, f"https://{new}/"))
+            self.assertEqual(ask("/leaderboard?from=x", old), (301, f"https://{new}/leaderboard?from=x"))
+            for path, host in (("/", new), ("/", "127.0.0.1:80"), ("/", "localhost:4173"), ("/healthz", old), ("/agent.md", old), ("/js/app.js", old)):
+                self.assertEqual(ask(path, host), (200, None), (path, host))
+            asked = Request(self.url + "/api", b'{"op":"me"}', {"Host": old, "Content-Type": "application/json"})
+            with urlopen(asked) as response:  # the API still answers, for tables that are open at the old address
+                self.assertEqual(response.status, 200)
 
     def test_solo_practice_is_private_and_unranked(self):
         host = self.register("Athena")

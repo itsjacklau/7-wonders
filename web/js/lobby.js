@@ -21,7 +21,7 @@ function directory() {
     `
  <section class="lobby-play" aria-label="Play now">
  <div class="practice"><div><h2>Play against bots</h2>
- <p>${hub.records.length ? `No timer, no rating${hub.expert_bot ? ", with a coach" : ""}` : "New here? Start with the base game."}</p>
+ <p>${hub.records.length ? `No timer, no rating${hub.coach ? ", with a coach" : ""}` : "New here? Start with the base game."}</p>
  <div class="practice-options">
  <select id="practice-players" aria-label="Players">${map([3, 4, 5, 6, 7], (n) => `<option value="${n}" ${n === practiceSetup.capacity ? "selected" : ""}>${n} players</option>`)}</select>
  <select id="practice-level" aria-label="Level of the bots">${map(Object.entries(botLevels).filter(([id]) => id !== "neural" || hub.expert_bot), ([id, label]) => `<option value="${id}" ${id === practiceSetup.strategy ? "selected" : ""}>${label} bots</option>`)}</select>
@@ -30,6 +30,7 @@ function directory() {
  <button type="button" id="practice" class="primary"></button></div></div></div>
  <form id="quick"><label for="room-code">Join by code</label>
  <div><input id="room-code" required aria-label="Room code" name="code" placeholder="ABCDE" minlength="5" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></div></form>
+ ${championCall()}
  </section>
  <div class="filters"><div>${map(Object.entries(tabs), ([key, n]) => `<button type="button" data-cmd="filter:${key}" aria-pressed="${key === filter}" class="${key === filter ? "selected" : ""}">${n}</button>`)}</div>
  <div><label for="sort">Sort by</label><select id="sort">${map(["Newest", "Name", "Players"], (n) => `<option ${sort === n ? "selected" : ""}>${n}</option>`)}</select><button type="button" aria-label="Refresh" title="Refresh" data-cmd="refresh">${icon("refresh")}</button></div></div>

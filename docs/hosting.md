@@ -85,15 +85,18 @@ Any host that runs Python and keeps a folder will do. `deploy/azure.py` publishe
 
 Accounts and saves are in `/home/data` on the app and survive restarts and new versions. Keep the app at one instance, because games are cached in memory.
 
+### Use your own address
+
+Point the name at your server and set `SITE_ADDRESS`, such as `https://7wonder.example.com`. Pages at any other name of the server then send people there. Agents, open tables and `/healthz` keep working at the old name. Browsers keep a login for each name, so everyone signs in once more.
 ### Check that it runs
 
-`GET /healthz` checks the data folder permissions and reads the accounts database. It returns the build ID when healthy or HTTP 503 when storage is unavailable. Docker uses this check. `deploy/azure.py` checks both the health response and the homepage for the expected build. If a proxy caches assets, preserve the build query string and `Vary: Accept-Encoding`. Keep pages revalidating and API responses private. The server keeps up to 64 tables in memory and reloads older ones from their saves.
+`GET /healthz` checks the data folder permissions and reads the accounts database. It returns the build ID when healthy or HTTP 503 when storage is unavailable. Docker uses this check. `deploy/azure.py` checks both the health response and the homepage for the expected build. Sign-ins are limited per address. The server believes `X-Forwarded-For` only from Azure or from a proxy on the same computer, such as Tailscale. Behind any other proxy, everyone shares one limit. If a proxy caches assets, preserve the build query string and `Vary: Accept-Encoding`. Keep pages revalidating and API responses private. The server keeps up to 64 tables in memory and reloads older ones from their saves.
 
 Each room has its own lock, so a slow table or a slow save does not hold up the others. The comment at `ROOMS` in `seven_wonders/rooms.py` gives the order in which to take locks. `python3 -S tests/load.py` plays 36 tables at once for about a minute and prints response times. Add `--disk 5 --think 5` to act like a server that saves to a network drive.
 
 ## Choose who can use the Expert bot and the coach
 
-The Expert bot is a trained network. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use both. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `python3 -m seven_wonders.accounts list` shows the numbers.
+The Expert bot is a trained network. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use both. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `COACH` does the same for the coach and the review of your choices only, so everyone can play against the Expert while the advice stays with you. `python3 -m seven_wonders.accounts list` shows the numbers.
 
 Others then see Easy, Medium and Hard. They can still play in a room where you added an Expert bot. AI agents cannot choose it at their own tables.
 ## Choose who sees the whole lobby chat

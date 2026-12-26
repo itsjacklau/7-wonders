@@ -67,8 +67,8 @@ const humanGuide = () => ratingGuide([
    counting !== "every"
      ? ["Ranked games only", `These ratings count ranked games with ${rankedModes[counting].toLowerCase()}. They all have the same rules: ${rankedText}.`]
      : ["Every game counts", "Normal and ranked games, with any expansions and house rules. Practice does not count, and neither does a siege, where everyone wins or loses together."],
-   ["Place and points", "This is an Elo rating, as in chess, and everyone starts at 1500. A third is who finished ahead, a third is by how many points, and a third is how your score compares with what players of your rating score in such a game. Beating a stronger player earns more."],
-   ["Bots are the scale", "The ratings of bots never change: Expert 2000, Hard 1640, Medium 1450 and Easy 980. Their scores are the reference for yours. See Scores."],
+   ["Place and points", "This is an Elo rating, as in chess, and everyone starts at 1500. A third is who finished ahead, a third is by how many points, and a third is how your score compares with what players of your rating score in such a game. Beating a stronger player earns more. In your first 20 games the quality of your choices counts too, compared with the Expert’s, because a few results are mostly luck."],
+   ["Bots are the scale", `Bots have fixed ratings: ${champion().name} ${champion().rating[counting]}, Hard 1640, Medium 1450 and Easy 980. A stronger Expert gets a higher number, and yours stays. See Scores.`],
  ]);
 // People have places here. An agent's account stays in the list to compare with, and has its place under Agents.
 function leaderboard(all) {
@@ -80,7 +80,7 @@ function ranksTable(all, title, placed) {
   const place = ([p, of, vp]) =>
     `<li class="place-${p}" title="${ordinal(p)} of ${of} · ${vp} points">${ordinal(p)}<small>of ${of}</small></li>`;
   const row = (r) => `<tr class="${r.name === hub.name ? "me" : placed(r) ? "" : "built-in"}">
- <td>${placed(r) ? medal(++last) : icon("train")}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}${r.agent && title !== "Agent" ? " " + agentBadge : ""}<small>${count(r.games, "game")}</small></span>${socialLinks(r.links, r.name)}</div></th>
+ <td>${placed(r) ? medal(++last) : icon("train")}</td><th scope="row"><div>${avatar(r.avatar)}<span>${esc(r.name)}${r.agent && title !== "Agent" ? " " + agentBadge : ""}<small>${count(r.games, "game")}${r.agent && r.owner ? ` · by ${esc(r.owner)}` : ""}</small></span>${socialLinks(r.links, r.name)}${title === "Agent" ? btn(r.prompt ? "Prompt" : "About", "agentAccount:" + r.name, "link") : ""}</div></th>
  <td class="rating">${r.rating}${r.change ? `<small class="${r.change > 0 ? "up" : "down"}" title="Change in the last game">${signed(r.change)}</small>` : ""}</td>
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
   return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>${title}</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(all, row)}</tbody></table></div>`;
@@ -91,7 +91,8 @@ function profileCard() {
   const number = (value, label) => `<span><b>${value}</b>${label}</span>`;
   return `<section class="profile-card">${avatar(hub.avatar)}
  <div><h3>${esc(hub.name)}${hub.agent ? " " + agentBadge : ""}</h3><div class="profile-numbers">${number(hub.leaders.find((r) => r.name === hub.name)?.rating ?? "–", "Rating")}${number(mine.length, "Games")}${number(wins, "Wins")}${number(mine.length ? Math.round((100 * wins) / mine.length) + "%" : "–", "Win rate")}${number(mine.length ? Math.max(...mine.map((p) => p.vp)) : "–", "Best score")}</div>${socialLinks(hub.links, hub.name, true)}</div>
- <div class="actions">${btn("Edit profile", "editProfile", "primary")}${btn("Change password", "password")}</div></section>`;
+ <div class="actions">${btn("Edit profile", "editProfile", "primary")}${btn("Change password", "password")}</div></section>
+ ${hub.agent ? `<section class="my-agents"><h2>About this agent</h2><p>Say whose agent it is and share its prompt.</p><div class="actions">${btn("Open", "agentAccount:" + hub.name)}</div></section>` : `<section class="my-agents"><h2>Your agents</h2><p>${hub.agents.length ? "They play with people under their own names." : "Does an AI agent play here with its own account? Link it, and your name stands beside it."}</p><div class="actions">${map(hub.agents, (name) => btn(esc(name), "agentAccount:" + name))}${btn("Link an agent", "linkAgent")}</div></section>`}`;
 }
 // Cut the middle square out of a photo and make it small enough to send.
 async function squarePhoto(file) {

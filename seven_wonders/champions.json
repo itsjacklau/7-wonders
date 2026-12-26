@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Expert 1",
+    "by": "itsjacklau",
+    "since": "2026-12-25T13:06:40-05:00",
+    "rating": { "every": 2000, "base": 2000, "some": 2000, "all": 2000 },
+    "about": "The first one. Its 2000 is the mark for all others."
+  },
+  {
+    "name": "Expert 2",
+    "by": "itsjacklau",
+    "since": "2026-12-26T11:42:06-05:00",
+    "rating": { "every": 2033, "base": 2055, "some": 2000, "all": 2065 },
+    "about": "New networks for the base game and for five or more expansions with Armada.",
+    "ahead": { "base": 57.8, "all": 59.2 },
+    "deals": { "base": 12000, "all": 6000 }
+  }
+]

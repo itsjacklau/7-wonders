@@ -13,12 +13,13 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import time
 import traceback
 from functools import lru_cache
 from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlsplit
 
 from seven_wonders import accounts, agents, arena, rooms
 from seven_wonders.lobby import board_pools, check
@@ -30,8 +31,15 @@ TEXT = {".js": "text/javascript", ".css": "text/css", ".json": "application/json
 # Inline styles place the art. Scripts only ever come from this server.
 POLICY = (
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-    "font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"
+    "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
 )
+# Azure and a proxy on this computer, such as Tailscale, say who is calling. From anyone else that header can be a lie.
+ON_AZURE = "WEBSITE_SITE_NAME" in os.environ
+# The main address, such as https://7wonder.example.com. Pages at any other name of this server send people there.
+SITE_ADDRESS = os.environ.get("SITE_ADDRESS", "").strip().rstrip("/")
+# The seconds a request body may take to arrive, and how many network files may arrive at once.
+BODY_TIME = 60
+uploads = threading.BoundedSemaphore(4)
 
 
 @lru_cache(maxsize=256)
@@ -72,6 +80,37 @@ class Handler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True
     timeout = 600
+    server_version, sys_version = "7Wonders", ""
+
+    def parse_request(self):
+        """Refuse a request whose end is unclear. A proxy could take the rest of it for someone else's request."""
+        if not super().parse_request():
+            return False
+        lengths = self.headers.get_all("Content-Length", ["0"])
+        unclear = len(lengths) > 1 or not re.fullmatch(r"[0-9]{1,12}", lengths[0]) or "Transfer-Encoding" in self.headers
+        if unclear or (self.command != "POST" and int(lengths[0])):
+            self.send_error(400)
+            return False
+        return True
+
+    def body(self, size):
+        """Read the body of this request. A caller that stops halfway does not hold on to it for long."""
+        parts, end = [], time.monotonic() + BODY_TIME
+        try:
+            while size and (left := end - time.monotonic()) > 0:
+                self.connection.settimeout(left)
+                part = self.rfile.read1(min(size, 1 << 16))
+                if not part:
+                    break
+                parts.append(part)
+                size -= len(part)
+        except TimeoutError:
+            pass
+        finally:
+            self.connection.settimeout(self.timeout)
+        if size:
+            self.close_connection = True  # what still arrives is not another request
+        return b"".join(parts)
 
     def __init__(self, *args, **kw):
         super().__init__(*args, directory=str(WEB), **kw)
@@ -84,15 +123,30 @@ class Handler(SimpleHTTPRequestHandler):
 
     def address(self):
         """The caller's address and the address of this site, also behind Azure's proxy."""
-        forwarded = self.headers.get("X-Forwarded-For")
-        # The proxy appends the real "address:port" last.
-        client = forwarded.split(",")[-1].strip().rsplit(":", 1)[0] if forwarded else ""
+        client, forwarded = self.client_address[0], self.headers.get("X-Forwarded-For")
+        if ON_AZURE or client in ("127.0.0.1", "::1"):
+            # The proxy appends the real address last, and Azure adds the port. Without one it is this computer itself.
+            last = (forwarded or "").split(",")[-1].strip()
+            client = re.sub(r"^\[(.*)\](?::\d+)?$|^([\d.]+):\d+$", lambda m: m[1] or m[2], last)
         scheme = "https" if self.headers.get("X-Forwarded-Proto") == "https" else "http"
         return client, f"{scheme}://{self.headers['Host']}"
 
     def site(self):
         """This site's address for the page. A visitor can send any name, so odd ones are left out."""
         return self.address()[1] if re.fullmatch(r"[\w.\-:\[\]]+", self.headers["Host"] or "") else ""
+
+    def moved(self, path):
+        """Send a visitor of an old address to the same page at SITE_ADDRESS. Agents and open pages can go on at the old one."""
+        host = (self.headers["Host"] or "").lower()
+        # A computer that asks by number or as localhost is a health check or the owner.
+        if not SITE_ADDRESS or not PAGES.fullmatch(path) or not re.search("[a-z]", host.replace("localhost", "")) or host == urlsplit(SITE_ADDRESS).netloc:
+            return False
+        self.send_response(301)
+        self.send_header("Location", SITE_ADDRESS + self.path)
+        self.send_header("Cache-Control", "max-age=3600")  # without a limit browsers keep a 301 forever
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return True
 
     def accepts_gzip(self):
         for entry in self.headers.get("Accept-Encoding", "").lower().split(","):
@@ -191,6 +245,8 @@ class Handler(SimpleHTTPRequestHandler):
     def text_file(self):
         """Serve the page, scripts, styles and the health check. Returns whether the address was one of them."""
         path, _, query = self.path.partition("?")
+        if self.moved(path):
+            return True
         if path == "/healthz":
             self.health()
             return True
@@ -223,6 +279,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Robots-Tag", "noindex")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        if getattr(self, "headers", None) and self.headers.get("X-Forwarded-Proto") == "https":
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         path = getattr(self, "path", "").split("?")[0]
         # Art, sounds and fonts rarely change. After a day a browser shows its copy and checks for a new one.
         if self.status in (200, 206, 304) and path.startswith(MEDIA):
@@ -243,10 +303,21 @@ class Handler(SimpleHTTPRequestHandler):
             # The file stays unread, so this connection cannot carry another request.
             self.close_connection = True
             return self.reply(200, json.dumps(dict(error=f"This file is not a network, or its layers are wider than {arena.WIDEST}.")))
-        data = self.rfile.read(size)
+        token = self.session()[1]
+        # Nothing is read from a caller without an account, or while others are sending.
+        refused = None if rooms.has_account(token) else dict(signedOut=True)
+        if not refused and not uploads.acquire(blocking=False):
+            refused = dict(error="Others are sending a network. Try again in a minute.")
+        if refused:
+            self.close_connection = True
+            return self.reply(200, json.dumps(refused))
+        try:
+            data = self.body(size)
+        finally:
+            uploads.release()
         try:
             check(len(data) == size, "The file did not arrive completely. Try again.")
-            result = rooms.receive_network(self.session()[1], dict(parse_qsl(self.path.partition("?")[2])).get("name", ""), data)
+            result = rooms.receive_network(token, dict(parse_qsl(self.path.partition("?")[2])).get("name", ""), data)
         except ValueError as e:
             result = dict(error=str(e))
         except Exception:
@@ -259,16 +330,13 @@ class Handler(SimpleHTTPRequestHandler):
         client, origin = self.address()
         https = origin.startswith("https")
         path = self.path.partition("?")[0]
-        try:
-            size = int(self.headers.get("Content-Length", 0))
-        except ValueError:
-            return self.send_error(400)
+        size = int(self.headers.get("Content-Length", 0))
         if agents.handles(path):
             if self.headers.get("Origin", origin) != origin:
                 return self.send_error(403)
             if not 0 < size <= 8192:
                 return self.send_error(400)
-            return self.reply(*agents.respond(rooms, path, self.rfile.read(size), client, origin))
+            return self.reply(*agents.respond(rooms, path, self.body(size), client, origin))
         if path == "/api/network":
             return self.receive_network(size, origin)
         if (
@@ -279,12 +347,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(403)
         if not 0 < size <= 65536:
             return self.send_error(400)
-        raw = self.rfile.read(size)
+        raw = self.body(size)
         cookie_name, token = self.session()
         try:
             q = json.loads(raw)
             check(isinstance(q, dict) and isinstance(q.get("op"), str), "Send an action.")
-            if client and q["op"] in ("register", "login", "password"):
+            if client and q["op"] in ("register", "login", "password", "link_agent"):
                 rooms.throttle(client)
             result = rooms.api(q, token)
             wait = q.get("wait")

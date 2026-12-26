@@ -121,6 +121,12 @@
   background: var(--surface);
   box-shadow: var(--lift-1);
 }
+@media (max-width: 600px) {
+  .switch button {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+}
 .train-steps .switch {
   margin-bottom: 0.5rem;
 }

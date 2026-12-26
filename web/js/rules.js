@@ -31,31 +31,117 @@ const rulebooks = {
     "Edifice card effects": asmodee + "production-rprod/storage/downloads/games/7wonders-edifice/7ed-en02-effects-description-1674056739jgWJn.pdf",
   },
 };
-// One video for each topic: its title and what it is about. The build is in the address, so nobody sees an old copy.
+// One video for each topic, in the order to learn them: its title, what it is about and how long it is.
+// The build is in the address, so nobody sees an old copy.
 let videoFolder = "";
 const videos = {
-  screen: ["The game table", "Where to find everything"],
-  ending: ["Ages and scoring", "What is scored, and in which order"],
-  leaders: ["Leaders", "Famous people with special powers"],
-  cities: ["Cities", "Black cards, debt and diplomacy"],
-  edifice: ["Edifice", "Projects the whole table builds"],
-  babel: ["Tower of Babel", "Tiles that change the rules"],
-  armada: ["Armada", "Fleets, islands and the naval conflict"],
+  turn: ["Your first turn", "What to do with a card", "1:39"],
+  paying: ["Paying for cards", "Resources, trade and chains", "1:46"],
+  colors: ["Card colors", "What each color does, and science", "1:45"],
+  ending: ["Ages and scoring", "What is scored, and in which order", "1:27"],
+  screen: ["The game table", "Where to find everything here", "1:22"],
+  leaders: ["Leaders", "Famous people with special powers", "1:46"],
+  cities: ["Cities", "Black cards, debt and diplomacy", "1:54"],
+  edifice: ["Edifice", "Projects the whole table builds", "1:22"],
+  babel: ["Tower of Babel", "Tiles that change the rules", "1:10"],
+  armada: ["Armada", "Fleets, islands and the naval conflict", "2:39"],
+};
+// Two questions after each video: the question, its answers with the right one first, and why.
+const quizzes = {
+  turn: [
+    ["Your neighbor needs a card that you cannot pay for. How do you keep it from them?", ["Sell it or put it under your Wonder", "Pass it on and hope", "Keep it for the next turn"], "A card that you sell or put under your Wonder never reaches your neighbor."],
+    ["You sell a card. How many coins do you take?", ["3", "1", "The cost of the card"], "It is always 3 coins, whatever the card."],
+  ],
+  paying: [
+    ["Your city makes one ore, and you built Barracks with it. What does the next card that needs one ore cost you?", ["Nothing", "2 coins", "You must wait for more ore"], "Resources are never used up. Your ore works every turn."],
+    ["You miss one stone. Who can sell it to you?", ["A neighbor who makes stone", "Any player who makes stone", "The bank"], "You trade only with the players on your left and right."],
+  ],
+  colors: [
+    ["You have three gears and nothing else in science. How many points?", ["9", "3", "10"], "The same symbol scores its number times itself: 3 × 3."],
+    ["Which cards come only in Age III?", ["Purple", "Red", "Yellow"], "Guilds are purple, and they come only in Age III."],
+  ],
+  ending: [
+    ["In Age III you have 5 shields and your left neighbor has 3. What do you get there?", ["5 points", "2 points", "1 point"], "A win in Age III is worth 5 points, however large the lead."],
+    ["You finish with 7 coins. How many points are they?", ["2", "7", "3"], "Every 3 coins are 1 point. The coin left over counts only in a tie."],
+  ],
+  screen: [
+    ["The label under a card is red. What does it mean?", ["Something is missing", "It is a red card", "It is expensive"], "Green means that you can build it. Red shows what is missing."],
+  ],
+  leaders: [
+    ["You put a Leader under your Wonder. What do you pay?", ["Only the stage", "The Leader and the stage", "Nothing"], "Then the Leader is only the card for the stage, so its own cost does not count."],
+    ["When do you use your Leaders?", ["One at the start of each Age", "All of them before Age I", "At any time"], "Everyone uses one Leader at the start of each Age."],
+  ],
+  cities: [
+    ["A card takes one coin from you, and you have none. What happens?", ["You take one debt", "Nothing", "You lose a card"], "Each missing coin is one debt, and each debt costs 1 point at the end."],
+    ["You have Diplomacy when the Age ends. What happens?", ["Your neighbors fight each other instead", "You win both conflicts", "Nobody fights"], "You sit out one military conflict, so the players beside you meet each other."],
+  ],
+  edifice: [
+    ["The Age ends and the project still has pawns left. You have one of its pawns. What happens to you?", ["Nothing", "You pay the penalty", "You get the reward"], "A pawn protects you from the penalty. The reward comes only when the last pawn is taken."],
+    ["How do you take a pawn?", ["Build a Wonder stage and pay the project’s price", "Discard a card", "Build a blue card"], "You join together with a stage of your Wonder, once in each Age."],
+  ],
+  babel: [
+    ["You lay a tile. For whom does its rule count?", ["Everyone", "Only you", "Your neighbors"], "The rule counts for everyone from the next turn."],
+    ["A new tile covers yours. What happens to its points?", ["They still count", "They are gone", "They go to the other player"], "Covered tiles lose their rule but keep their points."],
+  ],
+  armada: [
+    ["Whom do you fight in the naval conflict?", ["Everyone", "Your two neighbors", "The player with the most ships"], "On land you fight your neighbors. At sea everyone compares at the same time."],
+    ["Your blue fleet passed the spaces for 1 and 2 points and stands on 4. How many points at the end?", ["4", "7", "2"], "Only the last space that you reach counts."],
+  ],
 };
 const videoFile = (name) => `${videoFolder}${name}?v=${root.dataset.build}`;
 const videoButton = (key) =>
   videoFolder ? `<button type="button" class="watch-video" data-cmd="video:${key}">▶ Watch</button>` : "";
+const watched = () => remember.get("watched") || [];
+const nextVideo = (key) => {
+  const keys = Object.keys(videos).filter((k) => k in expand === key in expand);
+  return keys[keys.indexOf(key) + 1];
+};
 function playVideo(key) {
-  modal(`<div class="video"><h2>${videos[key][0]}</h2><video id="video" controls playsinline preload="metadata" poster="${videoFile(key + ".jpg")}" src="${videoFile(key + ".mp4")}"><track kind="captions" srclang="en" label="English" src="${videoFile(key + ".vtt")}"></video></div>`);
+  const next = nextVideo(key);
+  modal(`<div class="video"><h2>${videos[key][0]}</h2><video id="video" controls playsinline preload="metadata" poster="${videoFile(key + ".jpg")}" src="${videoFile(key + ".mp4")}"><track kind="captions" srclang="en" label="English" src="${videoFile(key + ".vtt")}"></video>
+ <div class="actions">${btn("Check yourself", "quiz:" + key)}${next ? btn("Next: " + videos[next][0], "video:" + next) : ""}</div></div>`);
   const video = $("#video");
   // The game's own music waits while the video plays.
   video.onplay = video.onpause = updateMusic;
+  video.onended = () => {
+    remember.set("watched", [...new Set([...watched(), key])]);
+    if (page === "rules" && !state) library();
+    if (!document.fullscreenElement) quiz(key);
+  };
   video.play().catch(() => {});
 }
-const videoList = (part) =>
-  videoFolder
-    ? `<section class="videos" aria-label="Videos">${map(Object.entries(videos).filter(([key]) => key in expand === part), ([key, [title, about]]) => `<button type="button" data-cmd="video:${key}"><img src="${videoFile(key + ".jpg")}" alt=""><span><b>${title}</b>${about}</span></button>`)}</section>`
-    : "";
+// The questions after a video. An answer shows at once whether it is right, and why.
+function quiz(key) {
+  const next = nextVideo(key);
+  const table = !!state;
+  modal(`<div class="quiz"><h2>${videos[key][0]}: check yourself</h2>
+ ${map(quizzes[key], ([question, answers, why], q) => {
+   // The right answer is not always in the same place.
+   const order = answers.map((_, i) => (i + q + key.length) % answers.length);
+   return `<fieldset><legend>${question}</legend><div>${map(order, (i) => `<button type="button" data-right="${+(i === 0)}">${answers[i]}</button>`)}</div><p role="status" data-why="${esc(why)}"></p></fieldset>`;
+ })}
+ <div class="actions">${btn("Watch again", "video:" + key)}${table ? "" : btn("Try it against bots", "tryGame:" + (key in expand ? key : ""), next ? "" : "primary")}${next ? btn("Next: " + videos[next][0], "video:" + next, "primary") : ""}</div></div>`);
+  for (const part of dialog.querySelectorAll(".quiz fieldset"))
+    part.onclick = (e) => {
+      const chosen = e.target.closest("[data-right]");
+      if (!chosen) return;
+      const right = chosen.dataset.right === "1", note = part.querySelector("p");
+      for (const b of part.querySelectorAll("button")) {
+        b.disabled = true;
+        b.classList.toggle("right", b.dataset.right === "1");
+      }
+      chosen.classList.toggle("wrong", !right);
+      note.textContent = `${right ? "Right." : "Not quite."} ${note.dataset.why}`;
+    };
+}
+const lessons = (keys) => {
+  const seen = watched();
+  return `<section class="videos" aria-label="Videos">${map(keys, (key, i) => {
+    const [title, about, length] = videos[key];
+    return `<button type="button" data-cmd="video:${key}"><i><img src="${videoFile(key + ".jpg")}" alt=""><small>${seen.includes(key) ? "✓ Watched" : length}</small></i><span><b>${key in expand ? "" : i + 1 + ". "}${title}</b>${about}</span></button>`;
+  })}</section>`;
+};
+const baseVideos = Object.keys(videos).filter((k) => !(k in expand)), expansionVideos = Object.keys(videos).filter((k) => k in expand);
 const chapter = (id, title, body) =>
   `<section class="chapter" id="rules-${id}"><h3>${title}</h3>${body}${rulebooks[id] ? `<p class="rulebooks">${map(Object.entries(rulebooks[id]), ([name, link]) => `<a target="_blank" rel="noopener" href="${link}">${name} (PDF) ↗</a>`)}</p>` : ""}</section>`;
 const cardColors = [
@@ -185,9 +271,18 @@ const chapters = {
     () => `<ul><li>With a timer, the game plays the first available move for anyone who runs out of time.</li><li>If you leave or lose your connection, a bot covers for you until you open the game again. A game over days waits for you instead.</li><li>Your moves stay secret until everyone has chosen. Until then you can undo yours or pick another card.</li><li><b>AI agents</b> such as Claude or ChatGPT can take a seat too. The host selects <b>+ AI agent</b> in the waiting room and sends the agent the message shown there.</li></ul>`,
   ],
 };
-const chapterLinks = (fits) => `<nav class="chapter-links" aria-label="Chapters">${map(Object.entries(chapters).filter(([k]) => fits(k)), ([k, [title]]) => btn(title, "chapter:" + k))}</nav>`;
+const chapterGroups = {
+  "Base game": (k) => !(k in expand) && !["house", "online"].includes(k),
+  Expansions: (k) => k in expand,
+  "On this site": (k) => ["house", "online"].includes(k),
+};
 function rulesPage() {
-  return `<p>${btn("Show the tips again", "tipsOn")}</p><h2>Start with the base game</h2>${videoList(false)}${chapterLinks((k) => !(k in expand) && !["house", "online"].includes(k))}<h2>Then add one expansion at a time</h2>${videoList(true)}${chapterLinks((k) => k in expand)}<h2>On this site</h2>${chapterLinks((k) => ["house", "online"].includes(k))}<h2>Rules</h2>${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
+  const start = btn("Play a practice game", "tryGame:", "primary");
+  return `${videoFolder ? `<div class="bar"><h2>Learn the base game</h2>${start}</div>
+ <p class="lead">Five short videos, eight minutes in all. Each one ends with two quick questions.</p>${lessons(baseVideos)}
+ <h2>Then add one expansion at a time</h2>${lessons(expansionVideos)}` : ""}<div class="bar"><h2>All the rules</h2>${btn("Show the tips again", "tipsOn")}</div>
+ <nav class="contents" aria-label="Rules">${map(Object.entries(chapterGroups), ([name, fits]) => `<div><h3>${name}</h3><ul>${map(Object.entries(chapters).filter(([k]) => fits(k)), ([k, [title]]) => `<li>${btn(title, "chapter:" + k, "link")}</li>`)}</ul></div>`)}</nav>
+ ${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }
 // The publisher's own documents, sorted by game. How to play has our explanation and the videos.
 const rulebooksPage = () =>

@@ -897,6 +897,13 @@ class Table(Session):
                 else self.options(i)[pending[str(i)]][0]
                 for i in seats
             }
+            if "judged" in room and self.env.decision.value in neural.JUDGED_DECISIONS:
+                late = self.timeouts.get(str(len(self.log)), [])
+                for i in seats:
+                    if i not in free and i not in late:
+                        gap = neural.gap(self.env.game, i, self.env.options(i), moves[i])
+                        if gap is not None:
+                            room["judged"].setdefault(str(i), []).append(round(gap, 3))
             self._step(moves)
             pending.clear()
             self.choices.clear()

@@ -367,12 +367,12 @@ function standings(s) {
   const [head, note] = resultText(s, rows);
   return `<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${btn("Save log", "saveLog")}${s.watching ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "The host left. Create a new game to play again." : "Waiting for the host to start a rematch"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${reviewBoard(s)}${tradeBoard(s, rows)}${ratingBoard(s, rows)}</section>`;
 }
+// The points of a finished game, by category.
 function savedScores(r) {
-  if (!r.scores.every((p) => p.breakdown)) return "";
   const keys = Object.keys(r.scores[0].breakdown).filter(
     (k) =>
       !optional.includes(k) ||
       r.scores.some((p) => p.breakdown[k]),
   );
-  return `<details><summary>Score by category</summary>${scoreTable(r.scores, keys)}${scoreGuide(r.scores, keys)}</details>`;
+  return `<div class="score-panel"><h2>${esc(r.title)} · Game ${r.round}</h2>${scoreTable(r.scores, keys)}${scoreGuide(r.scores, keys)}</div>`;
 }

@@ -295,6 +295,8 @@ button.stage-key[aria-pressed="true"] {
   color: var(--tint);
 }
 .stage-list summary {
+  justify-content: center;
+  width: auto;
   padding: 0.625rem;
   cursor: pointer;
   color: var(--text);
@@ -303,9 +305,6 @@ button.stage-key[aria-pressed="true"] {
 }
 .stage-list summary:hover {
   background: var(--wash);
-}
-.stage-list summary::marker {
-  color: var(--tint);
 }
 .stage-list ol {
   margin: 0;

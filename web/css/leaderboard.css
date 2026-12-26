@@ -98,6 +98,216 @@
   height: 1rem;
   vertical-align: -0.1875rem;
 }
+/* The strongest bot: one line in the lobby, and with its predecessors under Agents */
+.champion-call {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+}
+.champion-call > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: var(--label);
+}
+.champion-call :is(h2, p) {
+  margin: 0;
+}
+.champion-call p {
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+.champion-call b {
+  color: var(--text);
+}
+.champion-call button {
+  margin: 0;
+}
+.lobby-play > .champion-call {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.champion {
+  margin-bottom: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.champion-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.25rem 2.5rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.champion h3 {
+  margin: 0 0 0.5rem;
+  font: var(--strong) var(--text-md) / 1.35 Figtree, sans-serif;
+}
+.champion :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.champion-facts p {
+  margin: 0.625rem 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.champion-facts .duel-key {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0.375rem 7.75rem;
+}
+.champion ul li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.25rem;
+  font-size: var(--text-sm);
+}
+.champion ul small {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.duel-bar {
+  display: grid;
+  grid-template-columns: var(--share) minmax(0, 1fr);
+  gap: 2px;
+  font-style: normal;
+}
+.duel-bar b {
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--r-s);
+  background: var(--good-soft);
+  color: var(--good);
+  font-weight: var(--strong);
+}
+.duel-bar b + b {
+  background: var(--surface-3);
+  color: var(--text-2);
+  text-align: right;
+}
+.champion-steps {
+  display: flex;
+  overflow-x: auto;
+}
+.champion-steps li {
+  position: relative;
+  flex: 1 0 7rem;
+  padding: 1.25rem 0.75rem 0 0;
+}
+/* A line with a dot for each champion */
+.champion-steps li::before,
+.champion-steps li::after {
+  content: "";
+  position: absolute;
+  top: 0.375rem;
+  left: 0;
+}
+.champion-steps li::before {
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+.champion-steps li:last-child::before {
+  display: none;
+}
+.champion-steps li::after {
+  top: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--label);
+}
+.champion-steps [aria-current]::after {
+  background: var(--good);
+}
+.champion-steps :is(b, strong, small) {
+  display: block;
+}
+.champion-steps b {
+  font-weight: var(--medium);
+  font-size: var(--text-sm);
+}
+.champion-steps strong {
+  font-size: var(--text-2xl);
+}
+.champion-steps small {
+  color: var(--text-2);
+}
+/* The list of agents, with a search once it is long */
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0.625rem;
+}
+.list-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.list-tools input {
+  width: 14rem;
+  margin: 0;
+}
+.network-panel .actions {
+  margin-top: 0.75rem;
+}
+.network-panel .owner {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+:where(table).ranks tbody th button.link {
+  margin-left: 0.75rem;
+}
+.agent-list .scroll {
+  margin-top: 0;
+}
+.more-agents {
+  margin-top: 0.75rem;
+  text-align: center;
+}
+.first-agent .actions,
+.my-agents .actions {
+  margin-top: 0.75rem;
+}
+.my-agents {
+  margin-top: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.my-agents h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.my-agents p {
+  margin: 0.25rem 0 0;
+  color: var(--text-2);
+}
+.prompt {
+  max-height: 18rem;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#compare-with {
+  margin-bottom: 0.75rem;
+}
 /* Your place, your rating and who is next */
 .standing {
   display: grid;
@@ -150,13 +360,6 @@
 }
 .place-medal-3 {
   background: #dfa878;
-}
-.first-agent + h2 {
-  margin: 1.5rem 0 0.625rem;
-  font-size: var(--text-lg);
-}
-.first-agent ~ .scroll {
-  margin-top: 0;
 }
 :where(table).ranks :is(th, td):nth-child(1) {
   text-align: center;

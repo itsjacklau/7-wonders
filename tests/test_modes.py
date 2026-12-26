@@ -1,6 +1,5 @@
 """House rules, games over several days and the review after a game."""
 
-import hashlib
 import json
 import re
 import tempfile
@@ -263,7 +262,7 @@ class Rooms(unittest.TestCase):
 
     def test_the_review_follows_the_expert_setting(self):
         code = self.finish(self.send("practice", capacity=3))["code"]
-        with patch.object(rooms, "EXPERT_BOT", "999"):
+        with patch.object(rooms, "COACH", "999"):
             self.assertIn("not open to everyone", self.send("costly", code=code)["error"])
 
     def test_a_game_over_days_waits_for_its_players(self):
@@ -348,11 +347,14 @@ class Rooms(unittest.TestCase):
 
     def test_reference_scores_belong_to_the_expert(self):
         saved = json.loads((server.WEB / "benchmark.json").read_text())
-        network = hashlib.sha256(rooms.arena.neural.WEIGHTS.read_bytes()).hexdigest()
+        network = rooms.arena.neural.digest()
         self.assertEqual(saved["network"], network, "The Expert changed. Run python3 -S tools/benchmark.py.")
+        for kind in ("base", "all"):  # what Leaderboard → Scores draws
+            self.assertLessEqual({"levels", "winning", "sources", "pace", "first", "colors", "wonders"}, set(saved[kind]))
+            self.assertTrue(all(saved[kind]["first"][age] for age in "123"))
         for expansions, kind in (([], "base"), (EXPANSIONS, "all")):
             for level, (average, *_) in saved[kind]["levels"].items():
-                self.assertLess(abs(ratings.expected_points(expansions, 5, ratings.BOT_RATINGS["bot " + level]) - average), 9)
+                self.assertLess(abs(ratings.expected_points(expansions, 5, rooms.arena.bot_rating(level, expansions)) - average), 9)
 
     def test_an_account_says_who_plays_with_it(self):
         self.assertFalse(self.send("directory")["agent"])

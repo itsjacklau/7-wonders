@@ -3,7 +3,10 @@
 `look` and `parts` must read the online game exactly as training/src/network.c reads the C game.
 tests/test_native.py compares the two at every decision.
 """
+import hashlib
+import json
 import struct
+from datetime import datetime
 from math import exp, log
 from array import array
 from functools import lru_cache
@@ -14,7 +17,12 @@ from seven_wonders.engine.cards.content import read_expansion
 from seven_wonders.engine.rules.actions import Action, ActionKind
 from seven_wonders.engine.rules.armada import SHIPYARDS, TRACKS
 
-WEIGHTS = Path(__file__).with_name("expert.bin")
+# The Expert is three networks, and each one plays the games in which it is the strongest. The last two learned only one kind
+# of game and are weak in the others. tools/crown.py replaces one when a new network beats it.
+FILES = {kind: Path(__file__).with_name(name) for kind, name in dict(some="expert.bin", base="expert-base.bin", all="expert-all.bin").items()}
+WEIGHTS = FILES["some"]
+# From a seat's value to its chance to win: training/judge fitted these on each network's games against itself.
+CHANCE = dict(some=(-0.073, 2.411, -1.248), base=(-0.001, 2.860, -1.469), all=(-0.114, 2.219, -1.202))
 MODULES = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
 RESOURCES = ["wood", "stone", "bricks", "ore", "glass", "linen", "paper"]
 COLORS = ["brown", "grey", "blue", "yellow", "red", "green", "purple", "black", "white"]
@@ -284,14 +292,34 @@ class Network:
 
 
 @lru_cache(1)
-def network():
-    return Network()
+def champions():
+    """Every Expert so far, the newest last, with the rating it was measured at in each kind of game."""
+    saved = json.loads(Path(__file__).with_name("champions.json").read_text())
+    return [dict(c, since=datetime.fromisoformat(c["since"]).timestamp()) for c in saved]
+
+
+def digest():
+    """Changes when any of the Expert's networks does."""
+    return hashlib.sha256(b"".join(FILES[kind].read_bytes() for kind in sorted(FILES))).hexdigest()
+
+
+def kind_of(game):
+    """Which of the networks plays this game. Measured for every mix: training/README.md has the results."""
+    modules = [m for m in game.expansions if m != "base"]
+    if game.teams:
+        return "some"
+    return "base" if not modules else "all" if "armada" in modules and len(modules) >= 5 else "some"
+
+
+@lru_cache(3)
+def network(kind="some"):
+    return Network(FILES[kind])
 
 
 def think(game, seat, cards, net=None):
     """Every legal move at its cheapest price, the network's score for each, and how good it finds the position."""
     moves, at = legal_moves(game, seat, cards), starts()
-    scores, value = (net or network()).scores(look(game, seat, moves), [parts(game, seat, m, paid, at) for m, (_, paid) in moves.items()])
+    scores, value = (net or network(kind_of(game))).scores(look(game, seat, moves), [parts(game, seat, m, paid, at) for m, (_, paid) in moves.items()])
     return [action for action, _paid in moves.values()], scores, value
 
 
@@ -304,9 +332,30 @@ def choose(game, seat, cards, net=None):
 def advice(game, seat, cards):
     """For the coach: each move with how often the network would play it, best first, and the seat's chance to win.
 
-    `training/judge` fitted the chance on the network's games against itself, so it holds at a table of equally good players."""
+    The chance holds at a table of equally good players."""
     actions, scores, value = think(game, seat, cards)
     top = max(scores)
     weights = [exp(s - top) for s in scores]
-    chance = 1 / (1 + exp(0.073 - 2.411 * value + 1.248 * log(game.n - 1)))
+    start, worth, rivals = CHANCE[kind_of(game)]
+    chance = 1 / (1 + exp(-(start + worth * value + rivals * log(game.n - 1))))
     return sorted(((w / sum(weights), a) for w, a in zip(weights, actions)), key=lambda move: -move[0]), chance
+
+
+JUDGED_DECISIONS = ("play", "last_card", "recruit")  # the choices that the coach and the ratings judge
+
+
+def same_move(kind, name):
+    """Building for free or for a price is one choice here, and so is every way to pay."""
+    return ("build" if kind == "free" else kind), name
+
+
+def gap(game, seat, cards, action):
+    """How far a choice is from the Expert's, from 0 for the same one to 1 for one it would never make. None without a choice.
+
+    It is how much more often the network would play its own favorite."""
+    shares = {}
+    for share, move in advice(game, seat, cards)[0]:
+        key = same_move(move.kind.value, move.card.name)
+        shares[key] = shares.get(key, 0) + share
+    if len(shares) > 1:
+        return max(shares.values()) - shares.get(same_move(action.kind.value, action.card.name), 0)
