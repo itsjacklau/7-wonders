@@ -383,7 +383,7 @@ function lobby(s) {
               ? "Ready"
               : "Not ready";
   return `<div class="bar"><div><h2>${esc(s.title)}</h2></div>
- <div class="code"><small>Room code</small><strong>${s.code}</strong>${btn(local ? "How to share" : "Copy link", "copy")}</div></div>
+ <div class="code"><small>Room code</small><strong>${s.code}</strong>${btn(local ? "Invite players" : "Copy link", "copy")}</div></div>
  ${roomOptions(s)}
  <div class="lobbyGrid ${drafting || (offer && !me.wonder) ? "choosing" : ""}"><section>${gathering ? "" : `<header class="room-prompt"><h3>${prompt}</h3>${note && `<p>${note}</p>`}</header>`}
  ${gathering ? beforeStart(s) : choose ? wonderOffer(s, me) : draftProgress(s, me)}</section>

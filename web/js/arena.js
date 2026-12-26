@@ -6,7 +6,7 @@ let ranking = "players",
   picked = null; // the chosen file. It stays when the page is drawn again.
 const meter = (percent) => `<span class="meter"><i><b style="width:${percent}%"></b></i>${percent}%</span>`;
 const rankingTabs = () =>
-  `<div class="ranking-tabs">${choices("ranking", { players: `${icon("profile")} Humans`, networks: `${icon("train")} Agents`, scores: `${icon("score")} Scores` }, ranking, "Leaderboard")}${ranking === "scores" ? "" : choices("counting", { every: "All games", ...(ranking === "players" ? { base: "Ranked: base", all: "Ranked: expansions" } : rankedModes) }, counting, "Which games count")}${ranking === "scores" ? choices("mix", rankedModes, mix, "Kind of game") : ""}</div>`;
+  `<div class="ranking-tabs">${choices("ranking", { players: `${icon("profile")} Humans`, networks: `${icon("train")} Agents`, scores: `${icon("score")} Scores` }, ranking, "Leaderboard")}${ranking === "scores" ? "" : choices("counting", { every: "All games", ...(ranking === "players" ? { base: "Ranked: base game", all: "Ranked: all expansions" } : rankedModes) }, counting, "Which games count")}${ranking === "scores" ? choices("mix", rankedModes, mix, "Kind of game") : ""}</div>`;
 
 function networkForm() {
   return `<form id="network-form"><label class="drop"><input class="sr" type="file" accept=".net,.bin"><b></b><span></span></label>

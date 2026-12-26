@@ -26,7 +26,7 @@ function gameNumbers(s) {
 // What strong bots do more, or less, than weak ones at the same table, whatever their strategy is. `slack` is how far
 // behind the bots a player can be before it is worth a tip. Most important first.
 const habitKinds = [
-  { key: "sold", label: "Cards sold for coins", better: -1, slack: 2, value: (h) => h.sold, tip: "A sold card gives 3 coins and nothing else. See first if it can go under your Wonder, and take resources in Age I so that you can afford more later." },
+  { key: "sold", label: "Cards discarded for coins", better: -1, slack: 2, value: (h) => h.sold, tip: "A discarded card gives 3 coins and nothing else. See first if it can go under your Wonder, and take resources in Age I so that you can afford more later." },
   { key: "age3", label: "Points in Age III", better: 1, slack: 3, value: (h) => h.ages[2], tip: "Guilds and the large blue, green and red cards decide Age III. Enter it with the resources and coins they cost." },
   { key: "age2", label: "Points in Age II", better: 1, slack: 3, value: (h) => h.ages[1], tip: "Take resources in Age I, so that you can build a card that scores on most turns of Age II." },
   { key: "chains", label: "Free cards through a chain", better: 1, slack: 1, value: (h) => h.chains, tip: "A card shows which later cards it makes free. Between two equal cards, take the one that unlocks something you want." },
@@ -131,7 +131,7 @@ function numbersTable(s, rows, numbers) {
   };
   const ages = numbers[0].ages.map((_, age) => line(`Points in Age ${names[age + 1]}`, (n) => n.ages[age], (v) => signed(v) || 0));
   return `<section class="numbers"><h3>All players in numbers</h3><div class="scroll"><table class="habits everyone"><thead><tr><th></th>${map(rows, (r) => `<th>${logName(s, r.seat)}</th>`)}</tr></thead><tbody>${ages.join("")}
- ${line("Cards built", (n) => n.cards)}${line("Built free through a chain", (n) => n.chains)}${line("Wonder stages built", (n) => n.stages)}${line("Cards sold for coins", (n) => n.sold, undefined, Math.min)}${line("Coins earned from the bank", (n) => n.income)}${line("Coins won or lost in trade", (n) => n.trade, (v) => signed(v) || 0)}${line("Military victories", (n) => n.won)}${line("Military defeats", (n) => n.lost, undefined, Math.min)}${line("Coins left at the end", (n) => n.coins)}</tbody></table></div></section>`;
+ ${line("Cards built", (n) => n.cards)}${line("Built free through a chain", (n) => n.chains)}${line("Wonder stages built", (n) => n.stages)}${line("Cards discarded for coins", (n) => n.sold, undefined, Math.min)}${line("Coins earned from the bank", (n) => n.income)}${line("Coins won or lost in trade", (n) => n.trade, (v) => signed(v) || 0)}${line("Military victories", (n) => n.won)}${line("Military defeats", (n) => n.lost, undefined, Math.min)}${line("Coins left at the end", (n) => n.coins)}</tbody></table></div></section>`;
 }
 
 // -- Your own turns -------------------------------------------------------------------------

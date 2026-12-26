@@ -49,8 +49,8 @@ const agentBadge = '<b class="kind-badge agent">Agent</b>';
 // Players in order of rating, with their latest change and places.
 const medal = (place) => (place < 4 ? `<b class="place-medal place-medal-${place}">${place}</b>` : place);
 // Both leaderboards explain their rating in the same three steps.
-const ratingGuide = (steps) => `<section class="train"><h2>How the rating works</h2>
- <ol class="train-tiles">${map(steps, ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol></section>`;
+const ratingGuide = (facts) => `<section class="train rating-guide"><h2>How the rating works</h2>
+ <dl>${map(facts, ([title, text]) => `<div><dt>${title}</dt><dd>${text}</dd></div>`)}</dl></section>`;
 // Where someone stands and what comes next: a few facts in one bar, the same on both leaderboards.
 const standing = (facts) => `<dl class="standing">${map(facts, ([label, value, note]) => `<div><dt>${label}</dt><dd><b>${value}</b>${note ? `<small>${note}</small>` : ""}</dd></div>`)}</dl>`;
 function myStanding(rows) {
@@ -66,10 +66,11 @@ function myStanding(rows) {
 }
 const humanGuide = () => ratingGuide([
    counting !== "every"
-     ? ["Ranked games only", `These ratings count ranked games with ${rankedModes[counting].toLowerCase()}. They all have the same rules: ${rankedText}.`]
-     : ["Every game counts", "Normal and ranked games, with any expansions and house rules. Practice does not count, and neither does a siege, where everyone wins or loses together."],
-   ["Place and points", "This is an Elo rating, as in chess, and everyone starts at 1500. A third is who finished ahead, a third is by how many points, and a third is how your score compares with what players of your rating score in such a game. Beating a stronger player earns more. In your first 20 games the quality of your choices counts too, compared with the Expert’s, because a few results are mostly luck."],
-   ["Bots are the scale", `Bots have fixed ratings: ${champion().name} ${champion().rating[counting]}, Hard 1640, Medium 1450 and Easy 980. A stronger Expert gets a higher number, and yours stays. See Scores.`],
+     ? ["What counts", `Ranked games with ${rankedModes[counting].toLowerCase()}. They all have the same rules: ${rankedText}.`]
+     : ["What counts", "Every normal and ranked game. Practice does not count, and neither does a siege, because everyone wins or loses together."],
+   ["Up or down", "Everyone starts at 1500. Do better than your rating predicts and it goes up. Beating a stronger player earns more."],
+   ["What is compared", "Who finishes ahead, by how many points, and how good your score is for someone with your rating. Each is one third. In your first 20 games the quality of your choices counts too, because a few results are mostly luck."],
+   ["Bots", `Their ratings are fixed: Expert ${champion().rating[counting]}, Hard 1640, Medium 1450 and Easy 980.`],
  ]);
 // People have places here. An agent's account stays in the list to compare with, and has its place under Agents.
 function leaderboard(all) {

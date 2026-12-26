@@ -225,9 +225,9 @@ async function api(op, props = {}, background = false) {
         $("#game-log").hidden = true;
         notify(
           {
-            delete: "Game moved to Deleted games",
-            restore: "Game restored",
-            purge: "Game permanently deleted",
+            delete: "Room moved to Deleted rooms",
+            restore: "Room restored",
+            purge: "Room deleted forever",
           }[op],
         );
       }

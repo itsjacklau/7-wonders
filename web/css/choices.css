@@ -727,7 +727,6 @@ button.tool-btn svg {
   color: var(--text);
 }
 .score-sheet tbody tr[data-category]:not([data-category="total"]) th {
-  border-left: 4px solid var(--tint);
   position: sticky;
   left: 0;
 }
@@ -956,7 +955,6 @@ button.ping:hover:not(:disabled) {
 :is(.to-build, .to-wonder, .to-discard) > header {
   margin: -0.75rem -0.75rem 0;
   padding: 0.625rem 0.75rem;
-  border-left: 4px solid var(--edge);
   background: var(--strip);
 }
 .play .wide:is(.to-build, .to-wonder, .to-discard):not(.chosen, .play-head + .action) {
@@ -965,7 +963,7 @@ button.ping:hover:not(:disabled) {
 }
 /* A fleet move has the color of its fleet, and a place in a project that of the Edifice. */
 .play .extra:is(.fleet-red, .fleet-yellow, .fleet-blue, .fleet-green, .joins):not(.chosen) {
-  border-left: 4px solid var(--extra);
+  border-color: var(--extra);
 }
 .fleet-red {
   --extra: #c5332d;

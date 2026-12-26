@@ -2,6 +2,17 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.52.0",
+    date: "2026-12-26T14:36:11-05:00",
+    title: "Clearer words and a quieter design",
+    notes: [
+      "A finished game shows its name and its own ID, such as ABCDE/2: the code of the room and the number of the game.",
+      "How the rating works is shorter and easier to read.",
+      "The same things have the same name everywhere: you discard a card for 3 coins, and ranked games are Ranked: base game or Ranked: all expansions.",
+      "Boxes no longer have a thick colored edge.",
+    ],
+  },
+  {
     version: "1.51.0",
     date: "2026-12-26T14:07:43-05:00",
     title: "The full report of every game",

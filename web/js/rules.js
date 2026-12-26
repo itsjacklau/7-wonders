@@ -49,8 +49,8 @@ const videos = {
 // Two questions after each video: the question, its answers with the right one first, and why.
 const quizzes = {
   turn: [
-    ["Your neighbor needs a card that you cannot pay for. How do you keep it from them?", ["Sell it or put it under your Wonder", "Pass it on and hope", "Keep it for the next turn"], "A card that you sell or put under your Wonder never reaches your neighbor."],
-    ["You sell a card. How many coins do you take?", ["3", "1", "The cost of the card"], "It is always 3 coins, whatever the card."],
+    ["Your neighbor needs a card that you cannot pay for. How do you keep it from them?", ["Discard it or put it under your Wonder", "Pass it on and hope", "Keep it for the next turn"], "A card that you discard or put under your Wonder never reaches your neighbor."],
+    ["You discard a card. How many coins do you take?", ["3", "1", "The cost of the card"], "It is always 3 coins, whatever the card."],
   ],
   paying: [
     ["Your city makes one ore, and you built Barracks with it. What does the next card that needs one ore cost you?", ["Nothing", "2 coins", "You must wait for more ore"], "Resources are never used up. Your ore works every turn."],

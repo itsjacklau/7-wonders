@@ -2,9 +2,9 @@
 // Whether a game counts, in the same words and colors everywhere.
 // What a game does to the ratings.
 const countsText = (s) =>
-  s.variants?.includes("siege") ? "A siege does not change your rating, because everyone wins or loses together." : s.ranked ? `This game counts for two ratings: All games and Ranked, ${rankedModes[s.ranked].toLowerCase()}.` : "This game counts for your rating under All games.";
+  s.variants?.includes("siege") ? "A siege does not change your rating, because everyone wins or loses together." : s.ranked ? `This game counts for two ratings: All games and Ranked: ${rankedModes[s.ranked].toLowerCase()}.` : "This game counts for your rating under All games.";
 const rankedModes = { base: "Base game", all: "All expansions" };
-const rankedBadge = (mode) => `<span class="kind-badge ${mode ? "ranked" : ""}">${mode ? "Ranked · " + rankedModes[mode] : "Normal"}</span>`;
+const rankedBadge = (mode) => `<span class="kind-badge ${mode ? "ranked" : ""}">${mode ? "Ranked: " + rankedModes[mode].toLowerCase() : "Normal"}</span>`;
 // Partners sit side by side: seats 0-1, 2-3 and 4-5.
 const mateOf = (s, i) => (s.teams ? i ^ 1 : null);
 // The points and coins that decide a place: a player's own, or both partners' together.
@@ -343,7 +343,7 @@ function tradeBoard(s, rows) {
   const row = (t) => `<tr class="${myColumn(s.cities[t.seat])}"><th scope="row">${avatar(s.players[t.seat].avatar ?? t.seat)}<span>${name(t.seat)}</span></th>
  <td>${bar("paid", t.paid, "Paid to " + partners(t, t.to))}<small>${partners(t, t.to)}</small></td>
  <td>${bar("earned", t.earned, "Earned from " + partners(t, t.from))}<small>${partners(t, t.from)}</small></td>
- <td>${bar("earned", t.bank, "Earned from the bank")}<small>${t.sold ? `${count(t.sold, "card")} sold` : ""}</small></td>
+ <td>${bar("earned", t.bank, "Earned from the bank")}<small>${t.sold ? `${count(t.sold, "card")} discarded` : ""}</small></td>
  <td class="net">${signed(net(t))}</td></tr>`;
   const story = net(best) > 0
     ? `<b>${name(best.seat)}</b> gained the most in trade: ${count(net(best), "coin")} more than they paid${worth(net(best))}. <b>${name(worst.seat)}</b> lost the most: ${count(-net(worst), "coin")}${worth(-net(worst))}.`
@@ -362,6 +362,8 @@ function ratingBoard(s, rows) {
     return `<li>${avatar(p.avatar ?? c.seat)}<span><b>${esc(p.name)}</b><small>${p.bot ? `${levels[p.strategy || "adaptive"]}, fixed` : `Before ${before}`}</small></span><strong>${after}</strong>${p.bot ? "" : `<em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`}</li>`;
   })}</ul><p>You gain when you do better than your rating predicts against this table. Losing to an Expert bot costs little, and beating one earns a lot.</p></section>`;
 }
+// What a finished game is called: the code of its room and its number there. It is also the end of its address.
+const gameId = (g) => `Game ${g.code}/${g.round}`;
 // The report of an earlier game in a room. The replay rebuilds the cities, and the server adds what a replay leaves out.
 function pastGame(r) {
   const cities = replayFrames(r).at(-1).cities.map((c, i) => ({ ...r.cities[i], ...c, coins: r.cities[i].coins, debt: r.cities[i].debt }));
@@ -373,7 +375,7 @@ function showReport(r) {
   screen("finished");
   visit(address());
   document.title = `Game ${r.round} · ${r.title} · 7 Wonders`;
-  main.innerHTML = `<div class="topline"><div><h1>${esc(r.title)} · Game ${r.round}</h1><div>${new Date(r.ended * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</div></div>${pageLink("history", "My games", 'class="button"')}</div>${standings(state)}`;
+  main.innerHTML = `<div class="topline"><div><h1>${esc(r.title)} · Game ${r.round}</h1><div>${new Date(r.ended * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · ${gameId(r)}</div></div>${pageLink("history", "My games", 'class="button"')}</div>${standings(state)}`;
 }
 // The games of one room, to go from one report to the next. The newest ten: My games lists them all.
 const gameLinks = (code, rounds, now) =>

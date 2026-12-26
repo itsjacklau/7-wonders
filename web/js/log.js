@@ -97,7 +97,7 @@ function logMove(s, e, m) {
 function logChange(s, e, d) {
   const sold = e.trades.filter(([, to, k]) => to === d.seat && k);
   const moved = e.moves.find((m) => m.seat === d.seat);
-  // The 3 coins for a sold card are already on its line.
+  // The 3 coins for a discarded card are already on its line.
   const income = (d.income || 0) - (moved?.kind === "discard" && !moved.sail ? 3 : 0);
   // A penalty and a returned token already have their own line.
   const returned = [...(d.returned || [])];

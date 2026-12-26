@@ -993,7 +993,6 @@ summary:hover {
 .chapter .note {
   padding: 0.625rem 0.875rem;
   background: var(--accent-soft);
-  border-left: 3px solid var(--accent);
   border-radius: var(--r-s);
 }
 .uses {

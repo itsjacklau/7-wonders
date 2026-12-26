@@ -195,7 +195,7 @@ function storyOf(s) {
   const facts = [
     !s.siege && !s.teams && lead && ["Turning point", `${logName(s, winner)} took the lead for good`, when(lead) + (what(lead, winner) ? ` · ${what(lead, winner)}` : "")],
     best && ["Best move", `${logName(s, best.i)} gained ${count(best.gain, "point")}`, `${when(best.e)} · ${what(best.e, best.i)}`],
-    !s.siege && !s.teams && ["Margin", gap ? count(gap, "point") : "Decided by coins", gap <= 3 ? "As close as it gets" : gap <= 10 ? "A fair fight" : "A clear win"],
+    !s.siege && !s.teams && ["Margin", gap ? count(gap, "point") : "Decided by coins", `Ahead of ${s.players[rows[1].seat].name}`],
   ].filter(Boolean);
   return { facts, steps, rows };
 }

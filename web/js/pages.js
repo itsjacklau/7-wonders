@@ -120,7 +120,7 @@ function recordRow(r) {
   const id = r.code + "," + r.round;
   const siege = r.variants?.includes("siege");
   const actions = (r.review && !siege ? pageLink("report", "Open report", 'class="button"', "report:" + id, roomPath(r.code, r.round)) : r.scores.every((p) => p.breakdown) ? btn("Scores", "savedScores:" + id) : "") + (r.review ? btn("Watch replay", "replay:" + id) + btn("Game log", "review:" + id) : "");
-  return `<div class="record"><header><div><b>${esc(r.title)} · Game ${r.round}</b> ${r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked)}<small>${new Date(r.ended * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small></div>${rating}</header>
+  return `<div class="record"><header><div><b>${esc(r.title)} · Game ${r.round}</b> ${r.solo ? '<span class="kind-badge">Practice</span>' : rankedBadge(r.ranked)}<small>${new Date(r.ended * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${gameId(r)}</small></div>${rating}</header>
  <div class="record-foot">${r.scores[0].team == null ? `<ol class="record-scores">${map(r.scores, (p, i) => `<li class="${p.name === hub.name ? "me" : ""}"><small>${ordinal(places[i])}</small> ${esc(p.name)} <b>${p.vp}</b></li>`)}</ol>` : teamLine(r.scores)}${actions ? `<div class="actions">${actions}</div>` : ""}</div></div>`;
 }
 // Places by points, then coins. Equal players share one.

@@ -314,7 +314,7 @@ assert.deepEqual([...othersAround({ me: 4, cities: Array(6).fill({}) })], [5, 0,
   };
   const numbers = gameNumbers(game);
   assert.deepEqual({ ...numbers[0], ages: [...numbers[0].ages] }, { ages: [29], cards: 1, chains: 1, sold: 0, income: 4, won: 1, lost: 1, stages: 1, trade: 6, coins: 3 });
-  assert.match(tradeBoard(game), /From the bank[^]*?Ann[^]*?Earned from Ben 6"><b>6<[^]*?Earned from the bank"><b>4<[^]*?Ben[^]*?Earned from the bank"><b>0<[^]*?1 card sold/);
+  assert.match(tradeBoard(game), /From the bank[^]*?Ann[^]*?Earned from Ben 6"><b>6<[^]*?Earned from the bank"><b>4<[^]*?Ben[^]*?Earned from the bank"><b>0<[^]*?1 card discarded/);
   const [rows] = scoreRows(game);
   assert.match(resultLine(game, rows, 0), /<b>You<\/b> finished <b>1st<\/b> with <b>30 points<\/b>, 10 points ahead of Ben/);
   assert.match(resultLine(game, rows, 2), /<b>Cleo<\/b> finished <b>3rd<\/b> with <b>16 points<\/b>, 14 points behind you/);
@@ -326,7 +326,7 @@ assert.deepEqual([...othersAround({ me: 4, cities: Array(6).fill({}) })], [5, 0,
   // A game that ended after Age I says nothing about the later ones, and house rules have no bots to compare with.
   assert.deepEqual([...habitsOf((h) => h.value(game.habits[0]), null)].map((h) => h.key + h.mark), ["sold", "chains", "trade"]);
   const short = inShort(game, rows, 1, habitsOf((h) => h.value({ ...game.habits[1], sold: 9 }), "base"));
-  assert.match(short, /Where the gap came from<\/small><span>Military <b>−12<[^]*Work on this next<\/small><span><b>Cards sold for coins: 9\.<\/b> The Expert bot: 1 on average/);
+  assert.match(short, /Where the gap came from<\/small><span>Military <b>−12<[^]*Work on this next<\/small><span><b>Cards discarded for coins: 9\.<\/b> The Expert bot: 1 on average/);
   // Cleo lost, but had more science than the winner.
   const learned = { ...game, cities: game.cities.map((c, i) => (i === 2 ? made(29, -9) : c)) };
   assert.match(inShort(learned, scoreRows(learned)[0], 2, []), /Went well<\/small><span>[^<]*Science <b>\+20<\/b> against you/);
@@ -334,7 +334,7 @@ assert.deepEqual([...othersAround({ me: 4, cities: Array(6).fill({}) })], [5, 0,
   const played = (n, sold) => Array(n).fill({ sold, chains: 2, trade: 5, ages: [5, 15, 30], expansions: ["base"].slice(1) });
   assert.match(howYouPlay(played(2, 9)), /mostly luck/);
   assert.doesNotMatch(howYouPlay(played(2, 9)), /Work on this/);
-  assert.match(howYouPlay([...played(3, 1), ...played(3, 9)]), /last 6 games[^]*Work on this next: cards sold for coins[^]*Newer half[^]*<td>5<\/td><td>1<\/td><td>1<\/td>/);
+  assert.match(howYouPlay([...played(3, 1), ...played(3, 9)]), /last 6 games[^]*Work on this next: cards discarded for coins[^]*Newer half[^]*<td>5<\/td><td>1<\/td><td>1<\/td>/);
   // The winner first, then anyone you choose.
   const against = (seat, rival) => gapBoard(game, scoreRows(game)[0], seat, rival).match(/against ([^<]*)<[^]*aria-pressed="true"[^]*?<small>(.*?)<[^]*?<p><b>(.*?)</).slice(2).join(" | ");
   assert.deepEqual([against(0), against(0, 2), against(2), against(2, 1), against(2, 2)], ["20 points | 10 points ahead", "16 points | 14 points ahead", "30 points | 14 points behind", "20 points | 4 points behind", "30 points | 14 points behind"]);

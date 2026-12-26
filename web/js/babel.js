@@ -58,7 +58,7 @@ function towerPanel(s) {
  <p>${s.watching ? "" : `You laid ${count(mine, "tile")}, worth ${towerPoints[mine]} VP. ${mine < 3 && t.mine.length ? `The next one adds ${towerPoints[mine + 1] - towerPoints[mine]}.` : ""}`}</p>
  <h3>How to lay a tile</h3>
  <p>Select a card in your hand and choose <b>Discard to lay a tile</b>, instead of building it or taking 3 coins. From the next turn the tile changes the rules for <b>everyone</b>, until a newer tile covers it. ${count(t.spaces, "tile")} can be visible at once.</p>
- ${factRow("Laid", s.cities.map((c, i) => `${logName(s, i)} ${c.tiles_laid}`).join(" · "))}
+ ${s.cities.some((c) => c.tiles_laid) ? factRow("Laid", s.cities.map((c, i) => `${logName(s, i)} ${c.tiles_laid}`).join(" · ")) : ""}
  ${t.mine.length ? `<h3>Your tiles</h3><ul class="tile-list">${map(t.mine, (n) => `<li>${tileLine(n)}</li>`)}</ul>` : ""}
  ${laid.length ? `<h3>On the tower, newest first</h3><ul class="tile-list">${laid.reverse().join("")}</ul>` : ""}</div>`);
 }

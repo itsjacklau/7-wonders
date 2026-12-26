@@ -361,7 +361,7 @@ function decisionNote(s) {
     discard_build: `${cause} lets you build one discarded card for free.`,
     leader_build: `${cause} lets you recruit one more Leader now. You pay its cost.${tooDear.length ? ` You cannot afford ${tooDear.map(esc).join(", ")}.` : ""}`,
     entomb_leader: `${cause} makes you bury one of your Leaders. You lose its effect and score twice its cost.`,
-    loss: "Press a coin to take 1 debt instead.",
+    loss: "Select a coin to take 1 debt instead.",
     victory: `${cause} makes you return one victory token.`,
     penalty: `${esc(project?.name || "The project")} failed and you have no pawn on it, so you must lose ${s.actions[0].tokens ? "two victory tokens" : "one of these cards"}.`,
     tile: "Keep one tile and pass the rest to the right. Later you can discard a card to lay a tile, which changes the rules for everyone.",
@@ -579,7 +579,7 @@ function turnHead(s) {
   const side = (draft ? tiles || s.draft_direction === "right" : s.age === 2) ? "right" : "left";
   const next = s.players[seatOn(s, side)];
   const title = done
-    ? "Game over"
+    ? `${esc(s.title)} · Game ${s.round}`
     : draft
       ? tiles
         ? "Tile draft"
@@ -600,7 +600,7 @@ function turnHead(s) {
   return `<div class="turn-head">${done ? "" : `<span class="age-seal age-${draft ? 0 : s.age}" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : names[s.age]}</span>`}
  <div><h2>${title}${done ? "" : ` <span class="step">${step}</span>`}</h2>
  ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === s.last_age ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="discards" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
- ${s.solo ? "" : `<small><span class="room-title">${esc(s.title)} · </span>Room ${s.code}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · ${ordinal(s.round)} game here` : ""}</small>`}</div></div>`;
+ ${done ? `<small>${gameId(s)}</small>` : s.solo ? "" : `<small><span class="room-title">${esc(s.title)} · </span>Room ${s.code}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · Game ${s.round}` : ""}</small>`}</div></div>`;
 }
 // The others as they sit around the table, from your left neighbor to your right one.
 const othersAround = (s) => s.cities.slice(1).map((_, k) => (s.me + 1 + k) % s.cities.length);
@@ -693,7 +693,7 @@ const reasonList = (s, move) => {
 const percent = (part) => Math.round(100 * part) + "%";
 // What a move does with its card, in one word.
 const moveWord = (kind, decision) =>
-  decision === "draft" ? "Keep" : { tower: "Lay", discard: "Sell", wonder: "Bury", free: "Build", build: ["recruit", "leader_build"].includes(decision) ? "Recruit" : "Build" }[kind] || "Choose";
+  decision === "draft" ? "Keep" : { tower: "Lay", discard: "Discard", wonder: "Bury", free: "Build", build: ["recruit", "leader_build"].includes(decision) ? "Recruit" : "Build" }[kind] || "Choose";
 // The trained network's view of a practice game: your chance to win and the moves it would make.
 function coachPanel(s) {
   modal(`<div class="coach"><h2>${icon("sun")}Coach</h2>

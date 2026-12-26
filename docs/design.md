@@ -13,6 +13,8 @@ How every screen looks, and why. Change the look in one place, `web/css/theme.cs
 7. **The Wonder is in the middle.** Resources, yellow, red, green and blue cards stand above it. Black cards and Leaders are on its left and guilds on its right, with the same space on both sides.
 8. **A price looks like a price.** Put *Costs* before what someone pays and keep it apart from what they get. A symbol alone does not say which of the two it is.
 9. **What lights up works everywhere.** When a box changes under the pointer, a click on any part of it does the same thing.
+10. **One name for one thing.** The button, the rules and the report use the same word, and it is the publisher's where there is one: *discard*, not *sell*.
+11. **No decoration.** No thick colored edge on one side of a box, and numbers in circles only for steps that are done in that order.
 
 ## Text sizes
 
