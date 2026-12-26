@@ -9,7 +9,7 @@ const sideNames = { free: "Player’s choice", A: "Day", B: "Night" };
 const paces = {
   off: "No timer",
   blitz: "Fast",
-  normal: "Normal",
+  normal: "Medium",
   casual: "Slow",
   days: "Over days",
 };

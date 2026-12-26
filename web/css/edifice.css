@@ -487,7 +487,7 @@ button.my-city:hover:not(:disabled) {
     gap: 0.25rem 0.625rem;
     font-size: var(--text-sm);
   }
-  .my-city .stage-count {
+  .my-city :is(.stage-count, .more) {
     margin-left: auto;
   }
 }

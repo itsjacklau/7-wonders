@@ -16,7 +16,7 @@ function directory() {
     heading(
       "lobby",
       '<span id="counts"><span id="online"></span><span id="in-lobby"></span></span>',
-      btn(icon("plus") + " Create game", "nav:create", "primary"),
+      btn(icon("plus") + " Create game", "nav:create"),
     ) +
     `
  <section class="lobby-play" aria-label="Play now">
@@ -120,7 +120,7 @@ function roomRow(r, games = "") {
     ? r.manage?.reopen ? btn("Reopen", "reopenRoom:" + r.code) : ""
     : (r.status === "finished" && !r.mine)
     ? ""
-    : btn(label, "open:" + r.code, r.status === "finished" || (r.status === "playing" && !r.mine) ? "" : "primary", !r.mine && r.status === "full");
+    : btn(label, "open:" + r.code, r.turn ? "primary" : "", !r.mine && r.status === "full");
   const actions = trashed
     ? btn("Restore", "restoreRoom:" + r.code, "admin-only")
     : open + roomMore(r);

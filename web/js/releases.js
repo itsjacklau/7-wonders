@@ -2,6 +2,17 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.57.0",
+    date: "2026-12-26T17:39:32-05:00",
+    title: "Clearer buttons and names",
+    notes: [
+      "The lobby has one filled button, Play now. In a list of rooms, only a game that waits for your turn has one.",
+      "My games shows a new player where to start.",
+      "The middle turn timer is called Medium. Normal now only means a game where you choose the rules.",
+      "On a phone, the link to your points lines up with your stages.",
+    ],
+  },
+  {
     version: "1.56.0",
     date: "2026-12-26T16:33:23-05:00",
     title: "Every finished game in one place",

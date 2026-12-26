@@ -101,7 +101,7 @@ function records() {
   main.innerHTML +=
     `<div id="how-you-play">${lately ? howYouPlay(lately) : ""}</div>` +
     "<h3>Your games</h3>" +
-    (map(games.slice(0, 10), gamesOfRoom) || '<div class="empty">No games yet.</div>') +
+    (map(games.slice(0, 10), gamesOfRoom) || `<div class="empty"><p>No games yet. Your scores and reports will be here.</p>${btn("Play against bots", "nav:lobby", "primary")}</div>`) +
     folded("Older games", games.slice(10), gamesOfRoom) +
     folded("Unfinished games", unfinished) +
     folded("Rooms of other players", others) +
