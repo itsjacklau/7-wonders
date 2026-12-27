@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.68.0",
+    date: "2026-12-27T13:39:20-05:00",
+    title: "A clearer Get the app page",
+    notes: [
+      "Get the app now shows two choices next to each other: play online with the account you have, or play offline with a copy of your own.",
+      "Each browser’s way to install has its own line.",
+      "On a phone, the buttons for the devices no longer run off the screen.",
+    ],
+  },
+  {
     version: "1.67.0",
     date: "2026-12-27T10:48:05-05:00",
     title: "Apps for Windows and Mac",
