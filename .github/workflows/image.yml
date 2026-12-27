@@ -24,6 +24,7 @@ jobs:
           - {os: macos-latest, name: 7-wonders-mac, targets: aarch64-apple-darwin x86_64-apple-darwin}
           - {os: ubuntu-latest, name: 7-wonders-linux-x86_64, targets: x86_64-unknown-linux-musl}
           - {os: ubuntu-24.04-arm, name: 7-wonders-linux-arm64, targets: aarch64-unknown-linux-musl}
+          - {os: ubuntu-latest, name: 7-wonders-windows, targets: x86_64-pc-windows-gnu}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -41,25 +42,52 @@ jobs:
           rustup target add $TARGETS
           for target in $TARGETS; do cargo build --release --locked --manifest-path rust/Cargo.toml --target "$target"; done
           lipo -create -output seven-wonders rust/target/*-apple-darwin/release/seven-wonders
-      - name: Build for any Linux
+      - name: Build for any Linux, or for Windows
         if: runner.os == 'Linux'
         run: |
           builder="$(sed -n 's/^FROM --platform=$BUILDPLATFORM \(.*\) AS build$/\1/p' deploy/Dockerfile)"
           docker run --rm -v "$PWD:/app" -w /app "$builder" cargo zigbuild --release --locked --manifest-path rust/Cargo.toml --target "$TARGETS"
-          cp "rust/target/$TARGETS/release/seven-wonders" seven-wonders
+          cp "rust/target/$TARGETS/release/seven-wonders" seven-wonders || cp "rust/target/$TARGETS/release/seven-wonders.exe" seven-wonders
       - run: deploy/package.sh seven-wonders "$NAME"
-      - name: Start it as a player would
+      - name: Play a game with it
+        if: matrix.name != '7-wonders-windows'
         run: |
-          mkdir try && tar -C try -xzf "$NAME.tar.gz" && cd try/7-wonders
-          ./seven-wonders & sleep 5
-          curl -fsS http://127.0.0.1:4173/healthz && curl -fsS http://127.0.0.1:4173/ | grep -q '<title>7 Wonders'
+          mkdir try && tar -C try -xzf "$NAME.tar.gz"
+          python3 tests/program_smoke.py try/7-wonders/seven-wonders
       - name: Add it to the release
         run: |
-          gh release upload "v$(sed -n 's/.*version: "\([0-9.]*\)".*/\1/p' web/js/releases.js | head -1)" "$NAME.tar.gz" --clobber
+          gh release upload "v$(sed -n 's/.*version: "\([0-9.]*\)".*/\1/p' web/js/releases.js | head -1)" "$NAME".* --clobber
+
+  # Windows gets the file that people download, and plays with it.
+  windows:
+    needs: programs
+    runs-on: windows-latest
+    permissions:
+      contents: write # a draft is hidden from everyone else
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Play a game with it
+        run: |
+          gh release download "v$(sed -n 's/.*version: "\([0-9.]*\)".*/\1/p' web/js/releases.js | head -1)" --pattern 7-wonders-windows.zip
+          mkdir try && python -m zipfile -e 7-wonders-windows.zip try
+          python tests/program_smoke.py try/7-wonders/seven-wonders.exe
+      - name: Open the file for a double-click
+        shell: cmd
+        run: |
+          start "" /d try\7-wonders cmd /c "Play on this PC.cmd"
+          ping -n 8 127.0.0.1 >nul
+          curl -fsS http://127.0.0.1:4173/healthz
 
   # A release stays a draft until its downloads are there, so that the link to the newest one always works.
   release:
-    needs: programs
+    needs: [programs, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

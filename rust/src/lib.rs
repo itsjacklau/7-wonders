@@ -27,6 +27,7 @@ pub mod rooms;
 pub mod score;
 pub mod search;
 pub mod server;
+pub mod system;
 pub mod table;
 pub mod text;
 pub mod trade;

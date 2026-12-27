@@ -10,13 +10,13 @@ use crate::lobby::{list, people, text};
 use crate::ratings::truthy;
 use crate::rng::Rng;
 use crate::room::Room;
+use crate::system;
 use crate::table::Table;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use sha2::Sha256;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
-use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -175,7 +175,7 @@ fn modified(path: &Path) -> Result<f64> {
 }
 
 pub(crate) fn make_folder(path: &Path) -> Result<()> {
-    Ok(fs::DirBuilder::new().recursive(true).mode(0o700).create(path)?)
+    Ok(system::make_folder(path)?)
 }
 
 pub(crate) fn read_json(path: &Path) -> Result<Value> {
@@ -451,7 +451,7 @@ impl Server {
         for code in codes {
             let path = self.save_path(&code);
             let info = fs::metadata(&path)?;
-            let stamp = (info.ino(), info.mtime(), info.mtime_nsec(), info.size());
+            let stamp = system::stamp(&info);
             let room = match known.get(&code) {
                 Some((then, room)) if *then == stamp => room.clone(),
                 _ => Arc::new(read_json(&path)?),
@@ -859,12 +859,8 @@ impl Server {
 
     /// This program again, for slow work. The games at the table come first.
     pub(crate) fn beside(&self, nice: u8, job: &str, path: &Path) -> Command {
-        let mut command = Command::new("nice");
-        command
-            .args(["-n", &nice.to_string()])
-            .arg(&self.config.program)
-            .arg(job)
-            .arg(path);
+        let mut command = system::behind(nice, &self.config.program);
+        command.arg(job).arg(path);
         command
     }
 

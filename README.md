@@ -28,7 +28,9 @@ cd 7-wonders
 ./seven-wonders --tailscale    # everyone on your Tailscale network, over HTTPS
 ```
 
-On Linux, use `7-wonders-linux-x86_64.tar.gz` or `7-wonders-linux-arm64.tar.gz`. On Windows, use Docker.
+On Linux, use `7-wonders-linux-x86_64.tar.gz` or `7-wonders-linux-arm64.tar.gz` in the same way.
+
+On Windows 10 or 11, download [7-wonders-windows.zip](https://github.com/itsjacklau/7-wonders/releases/latest/download/7-wonders-windows.zip), select **Extract All** and open **Play on this PC**. Windows may say that it protected your PC, because the program is not signed. Select **More info**, then **Run anyway**. **Host on Wi-Fi** lets everyone on your network play. Allow it on private networks when Windows asks.
 
 From the source code, `python3 -m seven_wonders` takes the same options and needs only Python 3.11 or later.
 

@@ -8,6 +8,7 @@ use crate::arena;
 use crate::error::{check, Error, Result};
 use crate::ratings::truthy;
 use crate::rooms::{guarded, lock, room_code, Server, HOLD};
+use crate::system;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use percent_encoding::percent_decode_str;
@@ -18,7 +19,6 @@ use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::net::{IpAddr, TcpListener, TcpStream};
-use std::os::unix::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -103,7 +103,7 @@ pub fn build_id(web: &Path, program: &Path) -> io::Result<String> {
                     continue;
                 }
                 files(&file.path(), found)?;
-            } else if !file.file_name().as_bytes().starts_with(b".") {
+            } else if !file.file_name().as_encoded_bytes().starts_with(b".") {
                 found.push(file.path());
             }
         }
@@ -114,7 +114,12 @@ pub fn build_id(web: &Path, program: &Path) -> io::Result<String> {
     all.sort();
     let mut total = Sha256::new_with_prefix(fs::read(program)?);
     for path in all {
-        total.update(path.strip_prefix(web).expect("a file in it").as_os_str().as_bytes());
+        total.update(
+            path.strip_prefix(web)
+                .expect("a file in it")
+                .as_os_str()
+                .as_encoded_bytes(),
+        );
         total.update(fs::read(&path)?);
     }
     Ok(hex(&total.finalize())[..12].into())
@@ -593,10 +598,7 @@ impl Site {
 
     fn health(&self, request: &Request) -> Answer {
         let data = &self.rooms.config.data;
-        let folder = std::ffi::CString::new(data.as_os_str().as_bytes()).expect("a path");
-        // SAFETY: the text ends with a zero and lives longer than the call.
-        let writable = unsafe { libc::access(folder.as_ptr(), libc::W_OK | libc::X_OK) } == 0;
-        let ready = writable && accounts::with(data, |db| db.agents()).is_ok();
+        let ready = system::writable(data) && accounts::with(data, |db| db.agents()).is_ok();
         let (status, health) = match ready {
             true => (200, json!({ "status": "ok", "build": self.rooms.config.build })),
             false => (503, json!({ "status": "unavailable" })),
@@ -670,9 +672,12 @@ impl Site {
             return Answer::error(404);
         };
         let name = Path::new(name.as_ref());
-        let inside = name.components().all(|part| matches!(part, Component::Normal(_)));
+        // Look before opening anything. On Windows a name can be the address of another computer.
+        if !name.components().all(|part| matches!(part, Component::Normal(_))) {
+            return Answer::error(404);
+        }
         let opened = File::open(self.web.join(name)).and_then(|file| Ok((file.metadata()?, file)));
-        let Some((info, mut file)) = opened.ok().filter(|(info, _)| inside && info.is_file()) else {
+        let Some((info, mut file)) = opened.ok().filter(|(info, _)| info.is_file()) else {
             return Answer::error(404);
         };
         let (kind, size) = (kind_of(name), info.len());

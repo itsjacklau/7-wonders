@@ -8,9 +8,9 @@ use seven_wonders::rng::Rng;
 use seven_wonders::room::Room;
 use seven_wonders::rooms::{Config, Server};
 use seven_wonders::server::{build_id, Site};
+use seven_wonders::system;
 use std::error::Error;
 use std::net::{Ipv4Addr, TcpListener, UdpSocket};
-use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
@@ -68,7 +68,7 @@ fn run(mut args: Vec<String>) -> Done {
 
 /// The folder with `web`: the current one, or one that holds this program.
 fn root() -> Result<PathBuf, Box<dyn Error>> {
-    let (here, program) = (std::env::current_dir()?, std::env::current_exe()?.canonicalize()?);
+    let (here, program) = (std::env::current_dir()?, system::full(&std::env::current_exe()?)?);
     let mut folders = [here.as_path()].into_iter().chain(program.ancestors().skip(1));
     let found = folders.find(|folder| folder.join("web/index.html").is_file());
     Ok(found
@@ -155,12 +155,12 @@ fn serve(mut args: Vec<String>) -> Done {
     let port = port.map_or(Ok(if shared { 4174 } else { 4173 }), |port| port.parse())?;
     let root = root()?;
     let data = data.map_or_else(|| root.join(if shared { "data/family" } else { "data" }), PathBuf::from);
-    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&data)?;
+    system::make_folder(&data)?;
     let setting = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
     let expert_bot = std::env::var("EXPERT_BOT").unwrap_or("everyone".into());
     let (web, program) = (root.join("web"), std::env::current_exe()?);
     let rooms = Arc::new(Server::new(Config {
-        data: data.canonicalize()?,
+        data: system::full(&data)?,
         coach: setting("COACH").unwrap_or(expert_bot.clone()),
         expert_bot,
         owner: setting("OWNER").unwrap_or_default().trim().into(),
@@ -190,8 +190,7 @@ fn serve(mut args: Vec<String>) -> Done {
         println!("Use a trusted home network. Press Control-C to stop.");
     }
     if open {
-        let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-        Command::new(opener).arg(format!("http://{address}:{port}/")).spawn()?;
+        system::open(&format!("http://{address}:{port}/"))?;
     }
     rooms.start_work();
     Arc::new(Site::new(rooms, web, port)).serve(listener);

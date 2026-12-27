@@ -67,7 +67,7 @@ It prints the address, such as `https://my-mac.tail1234.ts.net/`. Share your com
 
 ## On your home network
 
-1. [Download the program](../README.md#run-it-yourself) and run `./seven-wonders --lan` in its folder. On a Mac you can double-click **Host on Wi-Fi.command** instead. Keep the Terminal window open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
+1. [Download the program](../README.md#run-it-yourself) and run `./seven-wonders --lan` in its folder. On a Mac you can double-click **Host on Wi-Fi.command** instead, and on Windows **Host on Wi-Fi**. Keep the window with the text open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
 2. Use the Wi-Fi address printed in Terminal, typically `http://192.168.x.x:4174/`. Everyone, including the host, should open this same address. A localhost address refers to the device opening it.
 3. Each person chooses **Sign up** once and creates a local username and a unique password of 8–128 characters. Later use **Log in**. No email, internet connection or external game account is needed. Use separate devices or separate browser profiles for different players.
 4. The host selects **Create game**, and the others select **Join** in the lobby or type the five-character code. [Playing](playing.md) explains the rest.
@@ -79,7 +79,7 @@ This way uses plain HTTP and open sign-up. Keep it on a network that you trust, 
 
 To get a new version, download it again into the same place. Accounts and games are in `7-wonders/data` and stay.
 
-To try the game alone, run `./seven-wonders --open` or double-click **Play on this Mac.command**. It keeps separate accounts and games.
+To try the game alone, run `./seven-wonders --open`, or double-click **Play on this Mac.command** or **Play on this PC**. It keeps separate accounts and games.
 
 ## Online
 

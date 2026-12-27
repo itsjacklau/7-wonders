@@ -2,6 +2,15 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.65.0",
+    date: "2026-12-27T09:59:35-05:00",
+    title: "Run it on Windows",
+    notes: [
+      "To run the game yourself, there is now a program for Windows too, beside the ones for Mac and Linux.",
+      "Extract it and open Play on this PC. The game opens in your browser.",
+    ],
+  },
+  {
     version: "1.64.0",
     date: "2026-12-27T09:27:39-05:00",
     title: "Play against the Master",
