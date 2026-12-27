@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.67.0",
+    date: "2026-12-27T10:48:05-05:00",
+    title: "Apps for Windows and Mac",
+    notes: [
+      "Your own copy of the game is now a real app for Windows and Mac, with a window and an icon. Before, it was a program that opened a browser.",
+      "On Windows an installer puts it in the Start menu. On a Mac you drag it to Applications.",
+      "Both can let people on your Wi-Fi join.",
+    ],
+  },
+  {
     version: "1.66.0",
     date: "2026-12-27T10:20:10-05:00",
     title: "Get the app",

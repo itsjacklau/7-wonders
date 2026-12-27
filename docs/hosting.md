@@ -67,19 +67,19 @@ It prints the address, such as `https://my-mac.tail1234.ts.net/`. Share your com
 
 ## On your home network
 
-1. [Download the program](../README.md#run-it-yourself) and run `./seven-wonders --lan` in its folder. On a Mac you can double-click **Host on Wi-Fi.command** instead, and on Windows **Host on Wi-Fi**. Keep the window with the text open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
-2. Use the Wi-Fi address printed in Terminal, typically `http://192.168.x.x:4174/`. Everyone, including the host, should open this same address. A localhost address refers to the device opening it.
+1. [Install the app](../README.md#run-it-yourself). On Windows open **7 Wonders on Wi-Fi**, and on a Mac select **Let People on This Wi-Fi Join** in its menu. Without the app, run `./seven-wonders --lan` in the folder of the program and keep that window open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
+2. Use the address that it shows, typically `http://192.168.x.x:4174/`. Everyone, including the host, should open this same address. A localhost address refers to the device opening it.
 3. Each person chooses **Sign up** once and creates a local username and a unique password of 8–128 characters. Later use **Log in**. No email, internet connection or external game account is needed. Use separate devices or separate browser profiles for different players.
 4. The host selects **Create game**, and the others select **Join** in the lobby or type the five-character code. [Playing](playing.md) explains the rest.
-5. Press Control-C in the server window to stop. The next launch restores saved games and accounts.
+5. Close the app to stop, or press Control-C in the window of the program. The next launch restores saved games and accounts.
 
 With Docker, download [compose.yaml](../deploy/compose.yaml) and run `docker compose up -d`. In the `deploy` folder of the source code, `docker compose up -d --build` builds the game from your own files. It opens at <http://127.0.0.1:4174> on that computer. To let others in, add `GAME_BIND=192.168.1.40` to `.env`, with the computer's own address.
 
 This way uses plain HTTP and open sign-up. Keep it on a network that you trust, choose passwords that you use nowhere else, and do not forward the port to the internet.
 
-To get a new version, download it again into the same place. Accounts and games are in `7-wonders/data` and stay.
+To get a new version, install or download it again in the same place. Accounts and games stay. The app keeps them in `%LOCALAPPDATA%\7 Wonders\data` on Windows and in `~/Library/Application Support/7 Wonders` on a Mac, and the program in `7-wonders/data`.
 
-To try the game alone, run `./seven-wonders --open`, or double-click **Play on this Mac.command** or **Play on this PC**. It keeps separate accounts and games.
+To try the game alone with the program, run `./seven-wonders --open`. It keeps separate accounts and games.
 
 ## Online
 

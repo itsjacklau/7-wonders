@@ -49,6 +49,16 @@ jobs:
           docker run --rm -v "$PWD:/app" -w /app "$builder" cargo zigbuild --release --locked --manifest-path rust/Cargo.toml --target "$TARGETS"
           cp "rust/target/$TARGETS/release/seven-wonders" seven-wonders || cp "rust/target/$TARGETS/release/seven-wonders.exe" seven-wonders
       - run: deploy/package.sh seven-wonders "$NAME"
+      - name: Make the Mac app
+        if: runner.os == 'macOS'
+        run: |
+          deploy/mac/app.sh seven-wonders "$NAME"
+          mkdir disk && hdiutil attach -nobrowse -mountpoint disk "$NAME.dmg" && cp -R "disk/7 Wonders.app" . && hdiutil detach disk
+          codesign --verify --deep --strict "./7 Wonders.app"
+          open "7 Wonders.app" && sleep 15
+          curl -fsS http://127.0.0.1:47173/healthz
+          pkill -9 -x "7 Wonders" && sleep 3
+          ! pgrep -x seven-wonders
       - name: Play a game with it
         if: matrix.name != '7-wonders-windows'
         run: |
@@ -78,12 +88,15 @@ jobs:
           gh release download "v$(sed -n 's/.*version: "\([0-9.]*\)".*/\1/p' web/js/releases.js | head -1)" --pattern 7-wonders-windows.zip
           mkdir try && python -m zipfile -e 7-wonders-windows.zip try
           python tests/program_smoke.py try/7-wonders/seven-wonders.exe
-      - name: Open the file for a double-click
-        shell: cmd
+      - name: Make the app and its installer
+        shell: pwsh
+        run: deploy/windows/app.ps1 try/7-wonders "$(python -c "import re; print(re.search(r'version: \"([0-9.]+)', open('web/js/releases.js', encoding='utf-8').read())[1])")"
+      - name: Install it and play
+        shell: pwsh
+        run: deploy/windows/try.ps1
+      - name: Add it to the release
         run: |
-          start "" /d try\7-wonders cmd /c "Play on this PC.cmd"
-          ping -n 8 127.0.0.1 >nul
-          curl -fsS http://127.0.0.1:4173/healthz
+          gh release upload "v$(sed -n 's/.*version: "\([0-9.]*\)".*/\1/p' web/js/releases.js | head -1)" 7-wonders-setup.exe --clobber
 
   # A release stays a draft until its downloads are there, so that the link to the newest one always works.
   release:

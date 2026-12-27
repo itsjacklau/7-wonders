@@ -18,12 +18,13 @@ use std::sync::Arc;
 const HELP: &str = "\
 Serve the game. Without options only this computer can open it.
 
-  seven-wonders [--lan] [--tailscale] [--port N] [--open] [--data FOLDER]
+  seven-wonders [--lan] [--tailscale] [--port N] [--open] [--attached] [--data FOLDER]
 
   --lan           let everyone on this network open it
   --tailscale     let your Tailscale network open it, over HTTPS
   --port N        use another port
   --open          open it in the browser
+  --attached      stop when the program that started this one stops
   --data FOLDER   the folder for accounts and saves
 
 Look after the accounts of a server:
@@ -142,10 +143,11 @@ fn serve(mut args: Vec<String>) -> Done {
         print!("{HELP}");
         return Ok(());
     }
-    let (lan, tailscale, open) = (
+    let (lan, tailscale, open, attached) = (
         flag(&mut args, "--lan"),
         flag(&mut args, "--tailscale"),
         flag(&mut args, "--open"),
+        flag(&mut args, "--attached"),
     );
     let (port, data) = (option(&mut args, "--port")?, option(&mut args, "--data")?);
     if let Some(unknown) = args.first() {
@@ -191,6 +193,13 @@ fn serve(mut args: Vec<String>) -> Done {
     }
     if open {
         system::open(&format!("http://{address}:{port}/"))?;
+    }
+    if attached {
+        // The other side of the input closes with that program, also when it crashes.
+        std::thread::spawn(|| {
+            let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+            std::process::exit(0);
+        });
     }
     rooms.start_work();
     Arc::new(Site::new(rooms, web, port)).serve(listener);

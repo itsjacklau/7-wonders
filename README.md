@@ -18,7 +18,14 @@ Play 7 Wonders in the browser with friends, bots or AI agents. All expansions ar
 
 ## Run it yourself
 
-On a Mac, paste this in the Terminal app. You need nothing else.
+| Computer | Download | First start |
+| --- | --- | --- |
+| Windows 10 or 11 | [7-wonders-setup.exe](https://github.com/itsjacklau/7-wonders/releases/latest/download/7-wonders-setup.exe) | If Windows says it protected your PC, select **More info**, then **Run anyway** |
+| Mac | [7-wonders-mac.dmg](https://github.com/itsjacklau/7-wonders/releases/latest/download/7-wonders-mac.dmg) | Drag it to Applications. If macOS does not open it, select **Open Anyway** under **System Settings → Privacy & Security** |
+
+The warnings come because the apps are not signed. Each app holds the whole game, so it also works without the internet. To play with others on your Wi-Fi, open **7 Wonders on Wi-Fi** on Windows, or select **Let People on This Wi-Fi Join** in the menu on a Mac.
+
+There is also a program without a window, for Linux, servers and the Terminal of a Mac:
 
 ```sh
 curl -L https://github.com/itsjacklau/7-wonders/releases/latest/download/7-wonders-mac.tar.gz | tar xz
@@ -30,7 +37,7 @@ cd 7-wonders
 
 On Linux, use `7-wonders-linux-x86_64.tar.gz` or `7-wonders-linux-arm64.tar.gz` in the same way.
 
-On Windows 10 or 11, download [7-wonders-windows.zip](https://github.com/itsjacklau/7-wonders/releases/latest/download/7-wonders-windows.zip), select **Extract All** and open **Play on this PC**. Windows may say that it protected your PC, because the program is not signed. Select **More info**, then **Run anyway**. **Host on Wi-Fi** lets everyone on your network play. Allow it on private networks when Windows asks.
+`7-wonders-windows.zip` is the same for Windows.
 
 From the source code, `python3 -m seven_wonders` takes the same options and needs only Python 3.11 or later.
 

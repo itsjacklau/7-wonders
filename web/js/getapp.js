@@ -25,14 +25,14 @@ const devices = {
   windows: {
     name: "Windows",
     steps: ["In Edge, open the menu <b>…</b>, then <b>More tools → Apps → Install this site as an app</b>.", chromeWay],
-    files: [["7-wonders-windows.zip", "Download for Windows"]],
-    start: "Select <b>Extract All</b> and open <b>Play on this PC</b>. If Windows says it protected your PC, select <b>More info</b>, then <b>Run anyway</b>.",
+    files: [["7-wonders-setup.exe", "Download for Windows"]],
+    start: "Open the file to install it. If Windows says it protected your PC, select <b>More info</b>, then <b>Run anyway</b>.",
   },
   mac: {
     name: "Mac",
     steps: ["In Safari, open <b>File → Add to Dock</b>.", chromeWay],
-    files: [["7-wonders-mac.tar.gz", "Download for Mac"]],
-    start: "Double-click the file to unpack it. Open <b>Play on this Mac</b>. If macOS stops it, go to <b>System Settings → Privacy & Security</b> and select <b>Open Anyway</b>.",
+    files: [["7-wonders-mac.dmg", "Download for Mac"]],
+    start: "Open the file and drag 7 Wonders to Applications. If macOS does not open it, go to <b>System Settings → Privacy & Security</b> and select <b>Open Anyway</b>.",
   },
   iphone: { name: "iPhone and iPad", steps: ["In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.", "Open 7 Wonders from your Home Screen and log in once."] },
   android: { name: "Android", steps: ["In Chrome, open the menu <b>⋮</b>.", "Tap <b>Add to Home screen</b>, then <b>Install</b>."] },
