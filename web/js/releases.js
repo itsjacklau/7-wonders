@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.66.0",
+    date: "2026-12-27T10:20:10-05:00",
+    title: "Get the app",
+    notes: [
+      "7 Wonders is now an app for Windows, Mac, Linux, iPhone and Android. It has an icon and a window of its own, with the same account and games.",
+      "Get the app in the menu installs it, or shows the steps for your device.",
+      "The same page has the program that runs your own copy of the game, also without the internet.",
+    ],
+  },
+  {
     version: "1.65.0",
     date: "2026-12-27T09:59:35-05:00",
     title: "Run it on Windows",

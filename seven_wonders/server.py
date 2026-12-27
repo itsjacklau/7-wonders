@@ -26,7 +26,7 @@ from seven_wonders.lobby import board_pools, check
 from seven_wonders.rooms import BUILD, ROOT
 
 WEB = ROOT / "web"
-MEDIA = ("/art/", "/pieces/", "/sounds/", "/rulebooks/", "/voices/", "/videos/", "/preview.jpg", "/logo.png", "/favicon.png", "/touch-icon.png")
+MEDIA = ("/art/", "/pieces/", "/sounds/", "/rulebooks/", "/voices/", "/videos/", "/preview.jpg", "/logo.png", "/favicon.png", "/touch-icon.png", "/app-icon")
 TEXT = {".js": "text/javascript", ".css": "text/css", ".json": "application/json"}
 # Inline styles place the art. Scripts only ever come from this server.
 POLICY = (
@@ -55,7 +55,7 @@ def asset(name):
 
 
 # Every page of the site has its own address. The page itself reads which one to show, see pagePaths in web/js/app.js.
-PAGES = re.compile(r"/(?:index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|credits|profile|room/[A-Za-z2-9]{5}(?:/\d{1,4})?)?/?")
+PAGES = re.compile(r"/(?:index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|get-the-app|credits|profile|room/[A-Za-z2-9]{5}(?:/\d{1,4})?)?/?")
 
 
 def page(site=""):

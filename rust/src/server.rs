@@ -24,7 +24,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 /// Files that rarely change. After a day a browser shows its copy and checks for a new one.
-const MEDIA: [&str; 10] = [
+const MEDIA: [&str; 11] = [
     "/art/",
     "/pieces/",
     "/sounds/",
@@ -35,6 +35,7 @@ const MEDIA: [&str; 10] = [
     "/logo.png",
     "/favicon.png",
     "/touch-icon.png",
+    "/app-icon",
 ];
 /// Inline styles place the art. Scripts only ever come from this server.
 const POLICY: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
@@ -62,7 +63,7 @@ const UPLOADS: usize = 4;
 /// Every page of the site has its own address. The page itself reads which one to show, see `pagePaths` in
 /// `web/js/app.js`.
 static PAGES: LazyLock<Regex> = LazyLock::new(|| {
-    let pages = r"index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|credits|profile|room/[A-Za-z2-9]{5}(?:/\d{1,4})?";
+    let pages = r"index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|get-the-app|credits|profile|room/[A-Za-z2-9]{5}(?:/\d{1,4})?";
     regex(&format!("^/(?:{pages})?/?$"))
 });
 static ASSETS: LazyLock<Regex> = LazyLock::new(|| regex(r"^(?:(?:css|js)/)?[\w-]+\.(?:js|css|json)$"));

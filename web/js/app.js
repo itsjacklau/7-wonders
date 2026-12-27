@@ -8,6 +8,7 @@ const titles = {
   library: "Rulebooks",
   rules: "How to play",
   train: "Train an AI",
+  app: "Get the app",
   sound: "Sound",
   credits: "Credits",
   logout: "Log out",
@@ -25,7 +26,7 @@ const panelError = (message) => {
   }
 };
 // Every page has its own address, so it can be opened, shared and reached with Back. The server knows them too: PAGES in server.py.
-const pagePaths = { lobby: "/", create: "/create", ranks: "/leaderboard", history: "/games", library: "/rulebooks", rules: "/how-to-play", train: "/train-an-ai", credits: "/credits", profile: "/profile" };
+const pagePaths = { lobby: "/", create: "/create", ranks: "/leaderboard", history: "/games", library: "/rulebooks", rules: "/how-to-play", train: "/train-an-ai", app: "/get-the-app", credits: "/credits", profile: "/profile" };
 const boardPaths = { players: "", networks: "/agents", scores: "/scores" }, countingPaths = { every: "", base: "/ranked-base", all: "/ranked-all" };
 const roomPath = (code, round) => "/room/" + code + (round ? "/" + round : "");
 const address = () => (state ? roomPath(state.code, state.past && state.round) : (pagePaths[page] || "/") + (page === "ranks" ? boardPaths[ranking] + (ranking === "scores" ? "" : countingPaths[counting]) : ""));
@@ -122,6 +123,7 @@ function go(key, how = "push") {
   else if (key === "lobby") directory();
   else if (key === "history" || key === "ranks" || key === "profile") records();
   else if (key === "train") showTraining();
+  else if (key === "app") showApp();
   else if (key === "credits") {
     main.innerHTML = heading(key, "") + creditsPage();
     creditsPictures();
@@ -537,6 +539,11 @@ document.addEventListener("click", async (e) => {
     case "trainWay":
       trainWay = arg;
       return redraw(el, showTraining);
+    case "device":
+      device = arg;
+      return redraw(el, showApp);
+    case "installApp":
+      return installApp();
     case "trainSystem":
       trainSystem = arg;
       return redraw(el, showTraining);

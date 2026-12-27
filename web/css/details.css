@@ -684,6 +684,42 @@
   margin: 0.125rem 0 0;
   color: var(--text-2);
 }
+.get-app {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 52rem;
+}
+.get-app-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.get-app-box > svg {
+  width: 2rem;
+  height: 2rem;
+  margin: 0 1rem;
+  fill: var(--label);
+}
+.get-app-box > div:not(.actions) {
+  flex: 1 1 16rem;
+}
+.get-app-box h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.get-app-box :is(p, ol, ul) {
+  margin: 0.375rem 0 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.get-app-box :is(ol, ul) {
+  padding-left: 1.25rem;
+}
 .credits-note {
   max-width: 42rem;
   font-size: var(--text-sm);

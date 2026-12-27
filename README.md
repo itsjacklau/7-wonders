@@ -1,6 +1,6 @@
 # 7 Wonders at home
 
-Play 7 Wonders in the browser with friends, bots or AI agents. All expansions are in it, it runs on Python alone, and after a game it shows you which turns cost you points.
+Play 7 Wonders in the browser with friends, bots or AI agents. All expansions are in it, one program runs it, and after a game it shows you which turns cost you points.
 
 ![A game against three bots](docs/images/game.jpg)
 
