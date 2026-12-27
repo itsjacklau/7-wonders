@@ -299,7 +299,7 @@ const teams = {
   teams: true,
   me: 0,
 };
-assert.match(standings({ ...teams, players: teams.cities }), /<h2>Dan and Cleo win<[^]*Won on coins · 5 to 3[^]*<b>You and Ben<\/b> finished <b>2nd<\/b> with <b>90 points<\/b>, as many as Dan and Cleo[^]*1\. Dan[^]*1\. Cleo[^]*2\. Ann[^]*2\. Ben[^]*>90<small>5 coins/);
+assert.match(standings({ ...teams, players: teams.cities }), /<h2>Dan and Cleo win<[^]*Won on coins · 5 to 3[^]*<b>You and Ben<\/b> finished <b>2nd<\/b> with <b>90 points<\/b>, as many as Dan and Cleo[^]*1\.<\/i> Dan[^]*1\.<\/i> Cleo[^]*2\.<\/i> Ann[^]*2\.<\/i> Ben[^]*>90<small>5 coins/);
 // The others stand in the order they sit, from your left neighbor to your right one.
 assert.deepEqual([...othersAround({ me: 4, cities: Array(6).fill({}) })], [5, 0, 1, 2, 3]);
 // The review counts from the public log and compares each player with the others.
