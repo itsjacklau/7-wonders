@@ -347,8 +347,19 @@
     font-size: clamp(0.6875rem, 11cqw, 0.8125rem);
   }
   .docked > .hand:has(> :nth-child(9)) .card-name {
-    font-size: 0.75rem;
-    hyphens: auto;
+    font-size: clamp(0.625rem, 16cqw, 0.75rem);
+  }
+  .docked > .hand:has(> :nth-child(9)) .gain-badge {
+    gap: 0.125rem;
+    padding-inline: 0.1875rem;
+    font-size: clamp(0.5625rem, 14cqw, 0.6875rem);
+  }
+  .docked > .hand:has(> :nth-child(9)) .gain-badge .piece {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .docked > .hand:has(> :nth-child(9)) .card-name.long {
+    font-size: clamp(0.5625rem, 14cqw, 0.75rem);
   }
   .docked > .hand .price-tag {
     flex: 1;
@@ -557,7 +568,6 @@
   .playing main > .my-city {
     order: 1;
     align-content: center;
-    min-height: 6rem;
   }
   .playing main > .my-board {
     order: 2;
@@ -780,5 +790,101 @@
   .score-sheet thead .my-column,
   .score-sheet [data-category="total"] .my-column:not(.row-best) {
     background: var(--surface);
+  }
+}
+/* The hand covers half of the screen. What you decide with comes first: your city, then the expansions. */
+@media (max-width: 660px), (max-height: 500px) and (pointer: coarse) {
+  .playing main.docked > .my-city {
+    order: 1;
+    margin-bottom: 0.375rem;
+  }
+  .playing main.docked > .expansions {
+    order: 2;
+  }
+  .playing main.docked > .tip {
+    order: 3;
+  }
+  .playing main.docked > .my-board {
+    order: 4;
+  }
+  .playing main.docked > .rivals {
+    order: 5;
+  }
+  .playing main.docked > :is(.ledger, .cities) {
+    order: 6;
+  }
+}
+@media (max-width: 660px) {
+  .playing .pips,
+  .playing main > :is(.my-city, .expansions) .long {
+    display: none;
+  }
+  .playing main > .bar.top {
+    min-height: 0;
+  }
+  /* Who and how much in one row, and below it what you make. */
+  .playing main > .my-city {
+    min-height: 4.75rem;
+    padding: 0.3125rem 0.625rem;
+  }
+  .playing .my-city .stats {
+    gap: 0.25rem 0.5rem;
+  }
+  .playing .my-city .stat > small {
+    display: none;
+  }
+  .playing .my-city .production {
+    flex: 1 0 calc(100% - 8rem);
+  }
+  .playing .my-city .bar-end {
+    flex: none;
+  }
+  /* One line each: the name, then the numbers. */
+  .playing main > .expansions {
+    gap: 0.25rem;
+  }
+  .playing .expansion:not(.mode) {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+    overflow: hidden;
+  }
+  .playing .expansion:is(.babel, .armada) {
+    flex: 1 1 auto;
+  }
+  .playing button.expansion-main {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+  }
+  .playing .expansion.armada small,
+  .playing .expansion.babel:has(.tiles) strong {
+    display: none;
+  }
+  .playing .expansion .project-pawns .portrait + .portrait {
+    margin-left: -0.75rem;
+  }
+  .playing .expansion .project-deal {
+    padding: 0;
+  }
+}
+@media (max-width: 380px) {
+  .playing .expansion.edifice small {
+    display: none;
+  }
+}
+/* On its side, the page scrolls, so the board and the other cities are as high as what they hold. */
+@media (min-width: 801px) and (max-height: 500px) and (pointer: coarse) {
+  .playing main.docked > .my-board {
+    container-type: inline-size;
+    flex: none;
+  }
+  .playing .docked > .my-board > .tableau {
+    --card-width: 5rem;
+  }
+  .playing main.docked > .cities .city-seat .city {
+    height: auto;
+    min-height: 3.625rem;
   }
 }

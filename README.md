@@ -81,7 +81,7 @@ Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [train
 | --- | --- |
 | [seven_wonders/](seven_wonders/) | The game server, in Python without any packages |
 | [seven_wonders/engine/](seven_wonders/engine/) | The rules, the cards as data, and the scripted bots |
-| [rust/](rust/) | The same server in Rust. It is faster, and its tests compare it with the Python one |
+| [rust/](rust/) | The same server in Rust. It is faster, the Docker image runs it, and its tests compare it with the Python one |
 | [web/](web/) | The website: plain JavaScript and CSS, with no build step |
 | [training/](training/) | The rules in C, the trainer, and environments for Gymnasium, PettingZoo and PyTorch |
 | [deploy/](deploy/) | Docker, Azure and the files to double-click on a Mac |

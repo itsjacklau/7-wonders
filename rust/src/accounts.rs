@@ -95,7 +95,7 @@ fn verifier(password: &str, salt: &[u8]) -> Vec<u8> {
     static TURN: Mutex<()> = Mutex::new(());
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     let mut key = vec![0; 64];
-    let cost = scrypt::Params::new(15, 8, 3, 64).expect("fixed numbers");
+    let cost = scrypt::Params::new(15, 8, 3).expect("fixed numbers");
     scrypt::scrypt(password.as_bytes(), salt, &cost, &mut key).expect("64 bytes");
     key
 }

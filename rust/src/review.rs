@@ -89,7 +89,7 @@ impl Style {
 fn playout(start: &Start, step: &Logged, style: Style, seed: u32, seat: usize) -> Result<i32, String> {
     let mut chance = Rng::new(seed);
     let tastes = ["adaptive", "adaptive", "greedy", "warlord", "merchant", "scholar"];
-    let of = |rng: &Rng| Bot::named(chance.choice(&tastes), rng.clone()).expect("a level");
+    let of = |rng: &Rng| Bot::named(*chance.choice(&tastes), rng.clone()).expect("a level");
     let mut bots: Vec<Bot> = start.seeds.iter().map(of).collect();
     let mut game = start.game.clone();
     game.step(read_moves(&game, step)?)?;

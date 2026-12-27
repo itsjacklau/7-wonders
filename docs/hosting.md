@@ -113,7 +113,7 @@ python3 -m seven_wonders.accounts admin NAME       # let someone close and delet
 python3 -m seven_wonders.accounts password NAME    # make a new password for someone who forgot theirs
 ```
 
-With Docker, put `docker compose exec game` in front, and add `-f compose.tailscale.yaml` after `compose` if you use that file. For another data folder, add `--data FOLDER`.
+With Docker, write `docker compose exec game seven-wonders accounts list`, and the same for `admin NAME` and `password NAME`. Add `-f compose.tailscale.yaml` after `compose` if you use that file. For another data folder, add `--data FOLDER`.
 
 ## Saves and backups
 

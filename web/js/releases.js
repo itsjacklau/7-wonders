@@ -2,6 +2,18 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.62.0",
+    date: "2026-12-27T05:43:24-05:00",
+    title: "More room on a phone",
+    notes: [
+      "Your coins, shields and resources stay in view above your cards, also with every expansion.",
+      "Edifice, the Tower of Babel and your shipyard take one line each or share one.",
+      "Long card names and the points on a card are no longer cut off.",
+      "With the phone on its side, your city comes before your neighbors, and the board no longer covers the tip.",
+      "The Docker image runs the server written in Rust. Accounts and games stay.",
+    ],
+  },
+  {
     version: "1.61.0",
     date: "2026-12-27T03:19:28-05:00",
     title: "A stronger Expert with expansions",

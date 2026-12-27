@@ -54,6 +54,7 @@ def main():
             assert b"7 Wonders" in index.read()
         assert compose("exec", "-T", "game", "id", "-u") == "10001"
         send("register", name="SmokeTest", password=secrets.token_hex(16))
+        assert compose("exec", "-T", "game", "seven-wonders", "accounts", "admin", "SmokeTest") == "SmokeTest is an admin."
         room = send(
             "create", title="Container test", capacity=3, mode="choice", sides="free"
         )

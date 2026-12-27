@@ -4,6 +4,9 @@
 !seven_wonders/**
 !web/
 !web/**
+!rust/
+!rust/**
+rust/target/
 **/__pycache__/
 **/*.py[cod]
 **/.DS_Store
