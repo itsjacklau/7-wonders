@@ -65,7 +65,7 @@ make train versus                                # build the trainer and the com
 ./versus my.net ../seven_wonders/expert.bin      # play 2,000 games against the Expert
 ```
 
-On an Apple M5, a network finished ahead of the Expert 12% of the time after 1 minute and 33% after 10. The Expert learned for 40. `./versus` compares any two networks, so use it to see whether a change helped.
+On an Apple M5, a network finished ahead of the Expert 12% of the time after 1 minute and 33% after 10. The first Expert learned for 40. `./versus` compares any two networks, so use it to see whether a change helped.
 
 `--threads` sets the processor cores to use, `--hidden` the size of a new network, and `--modules 0` trains on the base game only. Ctrl-C saves and stops.
 
@@ -191,7 +191,9 @@ The first Expert had two hidden layers of 256 and learned from 2.97 million game
 | `expert-all.bin` | The first Expert | 96 million | 15 hours |
 | `expert.bin` | The first Expert | 80 million | 9 hours |
 
-An early step of `expert-all.bin` also learned from 4,800 games with [searched moves](#look-ahead).
+Together that is more than 300 million games. An early step of `expert-all.bin` also learned from 4,800 games with [searched moves](#look-ahead).
+
+[How we trained the AI](https://www.thejacklau.com/projects/7-wonders/training) shows how each version compared with the one before, and which of 40 experiments helped. [How to win](https://www.thejacklau.com/projects/7-wonders/how-to-win) shows what the Expert's own games say about playing well.
 
 ### Does it know who is winning?
 
