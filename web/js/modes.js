@@ -27,7 +27,7 @@ const clash = { quick: ["edifice", "babel", "armada"], siege: ["cities", "babel"
 const tips = {
   turn: (s) =>
     s.age === 1 && s.turn === 1 &&
-    "<b>How a turn works.</b> Everyone picks one card at the same time, then passes the rest on. The label under a card shows its price, or in red what you still need. Select a card to see what it does.",
+    "<b>How a turn works.</b> Everyone picks one card, then passes the rest on. Under each card is its price, or in red what you still need.",
   second: (s) => s.turn === 2 && firstPick(s),
   third: (s) => s.turn === 3 && firstPick(s),
   ambition: (s) => s.ambition && `<b>You have a secret ambition.</b> ${esc(s.ambition.text)} by the end for ${s.ambition.points} points. Nobody else sees it.`,

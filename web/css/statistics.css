@@ -196,7 +196,7 @@
   color: var(--accent);
 }
 /* Who plays with an account: a person or an agent. */
-.who {
+fieldset.who {
   display: block;
   width: 100%;
   text-align: left;
@@ -205,29 +205,29 @@
   border: 0;
   min-width: 0;
 }
-.who legend {
+fieldset.who legend {
   padding: 0;
   margin-bottom: 0.375rem;
   font: var(--medium) var(--text-sm)/1.35 Figtree, sans-serif;
 }
-.who label {
+fieldset.who label {
   display: block;
   width: auto;
   position: relative;
   margin: 0;
 }
-.who > div {
+fieldset.who > div {
   display: grid;
   width: 100%;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
-.who input {
+fieldset.who input {
   position: absolute;
   opacity: 0;
 }
-.who span {
+fieldset.who span {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -238,11 +238,11 @@
   background: var(--surface);
   cursor: pointer;
 }
-.who :checked + span {
+fieldset.who :checked + span {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.who :focus-visible + span {
+fieldset.who :focus-visible + span {
   outline: 2px solid var(--label);
   outline-offset: 2px;
 }

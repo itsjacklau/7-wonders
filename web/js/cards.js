@@ -772,7 +772,7 @@ function card(n, cmd, playable = true, view = state, chosen = false) {
   );
   // The printed name is tiny at hand size, so repeat it over the illustration.
   const caption = cmd.startsWith("card:")
-    ? `${typeof gainBadge === "function" ? gainBadge(view, n) : ""}<span class="card-name${n.length > 18 ? " long" : ""}">${esc(n)}</span>`
+    ? `${typeof gainBadge === "function" ? gainBadge(view, n) : ""}<span class="card-name${n.length > 18 ? " long" : ""}" style="--longest:${Math.max(...n.split(/[ -]/).map((word) => word.length))}">${esc(n)}</span>`
     : "";
   const content = `<span class="front" aria-hidden="true">${cardFront(n, view)}${caption}</span>`;
   if (cmd === "info")

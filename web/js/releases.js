@@ -2,6 +2,17 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.62.1",
+    date: "2026-12-27T06:38:27-05:00",
+    title: "Tidier on an iPhone",
+    notes: [
+      "A tall pile of cards in your city no longer covers the buttons above it.",
+      "With the phone on its side, a question of the game comes first, and the expansions share one row.",
+      "Long names fit on every card, and the first tip is shorter.",
+      "The buttons of the game log, the summary after an Age and the final scores fit a small screen.",
+    ],
+  },
+  {
     version: "1.62.0",
     date: "2026-12-27T05:43:24-05:00",
     title: "More room on a phone",

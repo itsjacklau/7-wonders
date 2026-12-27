@@ -123,6 +123,7 @@ body.playing main {
   text-align: left;
   width: 100%;
   aspect-ratio: 100 / var(--strip);
+  min-height: 0; /* lower than other buttons, or a tall pile covers what is above it */
   border-radius: 0.3125rem 0.3125rem 0 0;
   box-shadow:
     0 -1px 3px #29180760,
