@@ -5,7 +5,8 @@ WORKDIR /app
 COPY seven_wonders/ seven_wonders/
 COPY web/ web/
 COPY rust/ rust/
-RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/app/rust/target \
+# "locked": the builds for both processors take turns, because they unpack the same libraries.
+RUN --mount=type=cache,sharing=locked,target=/usr/local/cargo/registry --mount=type=cache,target=/app/rust/target \
     case "$TARGETARCH" in amd64) cpu=x86_64 ;; arm64) cpu=aarch64 ;; *) echo "No build for $TARGETARCH"; exit 1 ;; esac \
     && cargo zigbuild --release --locked --manifest-path rust/Cargo.toml --target "$cpu-unknown-linux-musl" \
     && cp "rust/target/$cpu-unknown-linux-musl/release/seven-wonders" /seven-wonders
