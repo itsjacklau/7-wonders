@@ -65,6 +65,10 @@ The files in `seven_wonders/`:
 | [review.py](../seven_wonders/review.py) | Counts the habits of a finished game, finds the doubtful turns and plays them to the end in its own process |
 | [expert.py](../seven_wonders/expert.py) | Plays the trained networks, one for each kind of game, and gives the coach's advice. `champions.json` lists every Expert so far |
 
+## The Rust server
+
+`rust/` is the same server in Rust, with a file for most of the Python ones and `actions.rs`, `directory.rs` and `api.rs` for what `rooms.py` does. Both read and write the same saves and accounts. From the main folder, `cargo run --release --manifest-path rust/Cargo.toml` starts it with the options of the Python server, and `-- --help` lists them.Its tests send the same random requests to both servers and compare every answer and saved file: `cargo test --release --manifest-path rust/Cargo.toml`. `GAMES=200 FIRST=1000` tries others. A change to the rules or to an answer must therefore be made in both. Training, the tools and Docker use the Python version.
+
 ## The browser files
 
 `web/index.html` loads everything in order. The scripts share one page and no framework.

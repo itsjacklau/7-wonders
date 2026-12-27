@@ -19,6 +19,7 @@ jobs:
           - node tests/cards.mjs
           - node tests/replay.mjs
           - make -C training check
+          - cargo test --locked --release --manifest-path rust/Cargo.toml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

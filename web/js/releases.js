@@ -2,6 +2,14 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.60.0",
+    date: "2026-12-26T21:36:28-05:00",
+    title: "A faster server",
+    notes: [
+      "A built stage of Stonehenge keeps its description. It showed “Buried color tally” before.",
+    ],
+  },
+  {
     version: "1.59.0",
     date: "2026-12-26T18:27:38-05:00",
     title: "A stronger Expert in every kind of game",

@@ -4,6 +4,7 @@ Needs the Azure CLI, signed in with access to the web app.
 """
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -15,21 +16,42 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from seven_wonders.server import BUILD, ROOT  # noqa: E402
-
+ROOT = Path(__file__).resolve().parent.parent
+PROGRAM = ROOT / "rust/target/x86_64-unknown-linux-musl/release/seven-wonders"
 GROUP, APP = "your-resource-group", "your-app-name"
 SITE = f"https://{APP}.azurewebsites.net/"
 SAVES = f"https://{APP}.scm.azurewebsites.net/api/vfs/data/"
 FILES = ["seven_wonders", "web"]
-# The web app is set up to start this file.
-START = "from seven_wonders.server import main\n\nmain()\n"
+# The web app is set up to start this file. It starts the Rust program from a local disk, where programs may run.
+# With the app setting SERVER=python the Python server takes over.
+START = """import os, shutil, sys, tempfile
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+if os.environ.get("SERVER") == "python":
+    from seven_wonders.server import main
+
+    main()
+else:
+    program = shutil.copy("your-resource-group", tempfile.mkdtemp())
+    os.chmod(program, 0o755)
+    os.execv(program, [program, *sys.argv[1:]])
+"""
 
 
 def run(*command):
     return subprocess.run(
         command, cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True
     ).stdout.strip()
+
+
+def build_id():
+    """What /healthz tells about this version, the same as build_id in rust/src/server.rs."""
+    total = hashlib.sha256(PROGRAM.read_bytes())
+    for name in sorted(run("git", "ls-files", "web").split("\n"), key=lambda name: Path(name).parts):
+        path = Path(name)
+        if path.name[0] != ".":
+            total.update(path.relative_to("web").as_posix().encode() + (ROOT / path).read_bytes())
+    return total.hexdigest()[:12]
 
 
 def games_in_progress():
@@ -53,14 +75,14 @@ def games_in_progress():
     return sum(r["phase"] in ("setup", "playing") or bool(r.get("deal")) for r in rooms)
 
 
-def is_live():
+def is_live(build):
     try:
         with urlopen(SITE + "healthz", timeout=10) as response:
             health = json.load(response)
-        if not isinstance(health, dict) or health.get("status") != "ok" or health.get("build") != BUILD:
+        if not isinstance(health, dict) or health.get("status") != "ok" or health.get("build") != build:
             return False
         with urlopen(SITE, timeout=30) as page:
-            return f'data-build="{BUILD}"' in page.read().decode()
+            return f'data-build="{build}"' in page.read().decode()
     except HTTPError as error:
         error.close()
         return False
@@ -76,7 +98,10 @@ def main():
     args = parser.parse_args()
     if run("git", "status", "--porcelain", "--", *FILES):
         sys.exit("Commit your changes first. Only committed files are published.")
-    if is_live():
+    if not PROGRAM.is_file():
+        sys.exit("Build the server first: cargo build --release --target x86_64-unknown-linux-musl in the folder rust.")
+    build = build_id()
+    if is_live(build):
         return print(f"{SITE} already runs this version.")
     if not args.interrupt and (games := games_in_progress()):
         sys.exit(
@@ -88,6 +113,7 @@ def main():
         run("git", "archive", "--format=zip", "-o", package, "HEAD", *FILES)
         with zipfile.ZipFile(package, "a") as files:
             files.writestr("server.py", START)
+            files.write(PROGRAM, "your-resource-group", zipfile.ZIP_DEFLATED)
         # Status tracking can hang long after the site is up, so check the page instead.
         run(
             *f"az webapp deploy -g {GROUP} -n {APP} --type zip --clean true".split(),
@@ -96,7 +122,7 @@ def main():
         )
     start = time.monotonic()
     while time.monotonic() - start < 300:
-        if is_live():
+        if is_live(build):
             return print(f"Live after {time.monotonic() - start:.0f}s: {SITE}")
         time.sleep(3)
     sys.exit("Uploaded, but the site is not serving this version after five minutes.")

@@ -343,11 +343,10 @@ class FamilyRoom(unittest.TestCase):
 
     def test_cache_headers_health_and_compression(self):
         with mock.patch.object(deploy, "SITE", self.url + "/"):
-            self.assertTrue(deploy.is_live())
+            self.assertTrue(deploy.is_live(rooms.BUILD))
             with mock.patch.object(rooms.os, "access", return_value=False):
-                self.assertFalse(deploy.is_live())
-            with mock.patch.object(deploy, "BUILD", "stale"):
-                self.assertFalse(deploy.is_live())
+                self.assertFalse(deploy.is_live(rooms.BUILD))
+            self.assertFalse(deploy.is_live("stale"))
         with urlopen(self.url + "/healthz") as response:
             self.assertEqual(json.load(response), {"status": "ok", "build": rooms.BUILD})
             self.assertEqual(response.headers["Cache-Control"], "no-store")

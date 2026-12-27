@@ -8,6 +8,7 @@ from seven_wonders.engine.effects.library import Grant, Plunder
 from seven_wonders.engine.rules.actions import Action
 from seven_wonders.engine.rules.game import Game
 from seven_wonders.engine.rules.player import Player
+from seven_wonders.engine.text import effect_lines
 
 
 class Consistency(unittest.TestCase):
@@ -25,6 +26,11 @@ class Consistency(unittest.TestCase):
         ]
         self.game = Game(self.players, expansions=expansions)
         self.game.age = 1
+
+    def test_a_stage_keeps_its_words_when_it_is_built(self):
+        stage = load_content("base", "wonderpack").wonder("Stonehenge", "B").stages[1]
+        built = [effect.buried(self.card("Baths")) for effect in stage.effects]
+        self.assertEqual(effect_lines(built), effect_lines(stage.effects))
 
     def test_old_logs_get_their_points_back(self):
         rebuilt = 0

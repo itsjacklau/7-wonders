@@ -1,0 +1,32 @@
+//! The rules of 7 Wonders and its expansions and what players see of a game, move for move the same as in the Python server.
+
+pub mod accounts;
+pub mod actions;
+pub mod agents;
+pub mod api;
+pub mod arena;
+pub mod armada;
+pub mod babel;
+pub mod bots;
+pub mod cards;
+pub mod directory;
+pub mod edifice;
+pub mod error;
+pub mod expert;
+pub mod game;
+pub mod leader_values;
+pub mod lobby;
+pub mod offers;
+pub mod pay;
+pub mod player;
+pub mod ratings;
+pub mod review;
+pub mod rng;
+pub mod room;
+pub mod rooms;
+pub mod score;
+pub mod server;
+pub mod table;
+pub mod text;
+pub mod trade;
+pub mod variants;

@@ -8,6 +8,7 @@ end-game coin/VP-per-card) and purple guild scoring.
 from __future__ import annotations
 
 from collections import Counter
+from copy import copy
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, Optional, Tuple
 
@@ -295,7 +296,9 @@ class BuriedColorTally(Effect):
     color: Optional[Color] = None  # set when the stage is built (see :meth:`buried`)
 
     def buried(self, card: 'Card') -> 'Effect':
-        return BuriedColorTally(self.vp_each, self.scope, card.color)
+        effect = copy(self)  # with its words
+        effect.color = card.color
+        return effect
 
     def victory_points(self, ctx: Context) -> int:
         if not ctx.final or self.color is None:
