@@ -66,7 +66,9 @@ The files in `seven_wonders/`:
 
 ## The Rust server
 
-`rust/` is the same server in Rust, with a file for most of the Python ones and `actions.rs`, `directory.rs` and `api.rs` for what `rooms.py` does. Both read and write the same saves and accounts. From the main folder, `cargo run --release --manifest-path rust/Cargo.toml` starts it with the options of the Python server, and `-- --help` lists them.Its tests send the same random requests to both servers and compare every answer and saved file. `GAMES=200 FIRST=1000` tries others. A change to the rules or to an answer must therefore be made in both. Training and the tools use the Python version. The downloads, Docker and `deploy/azure.py` use this one.
+`rust/` is the same server in Rust, with a file for most of the Python ones and `actions.rs`, `directory.rs` and `api.rs` for what `rooms.py` does. Both read and write the same saves and accounts. From the main folder, `cargo run --release --manifest-path rust/Cargo.toml` starts it with the options of the Python server, and `-- --help` lists them.`search.rs` and `search.c` play the Master bot with the search of `training/src/`. They play the game so far again in the C rules, check that both tables are the same, and look ahead there. So building the server needs a C compiler too. The Python server has no Master: there that level plays like the Expert.
+
+Its tests send the same random requests to both servers and compare every answer and saved file. `GAMES=200 FIRST=1000` tries others. A change to the rules or to an answer must therefore be made in both. Training and the tools use the Python version. The downloads, Docker and `deploy/azure.py` use this one.
 
 ## The browser files
 
@@ -103,7 +105,7 @@ Use the words of the printed rulebook in code and on screen: *military conflict*
 
 | In the code | On screen |
 | --- | --- |
-| `adaptive`, `greedy`, `random`, `neural` | Hard, Medium, Easy, Expert |
+| `adaptive`, `greedy`, `random`, `neural`, `search` | Hard, Medium, Easy, Expert, Master |
 | `pace` | Turn timer |
 | `capacity` | Players |
 | `sides` A and B | Day and Night |

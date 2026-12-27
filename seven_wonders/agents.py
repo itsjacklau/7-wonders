@@ -24,7 +24,7 @@ GUIDE = WEB / "agent.md"
 WAIT = 25  # seconds a request waits for your turn unless it asks otherwise
 LONGEST = 55  # many agent tools give up after a minute
 AGES = ["", "I", "II", "III"]
-LEVELS = dict(easy="random", medium="greedy", hard="adaptive", expert="neural")
+LEVELS = dict(easy="random", medium="greedy", hard="adaptive", expert="neural", master="search")
 SIDES = {"A": "Day", "B": "Night"}
 GOODS = {"bricks": "clay", "linen": "loom", "paper": "papyrus"}  # the names printed on the boards
 

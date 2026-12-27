@@ -1,6 +1,6 @@
 /* Does the network know who is winning? Plays games against itself and compares its value for every seat,
    and the points so far, with who wins in the end. Then fits the chance to win that the coach shows.
-   ./judge FILE [games] */
+   ./judge FILE [games] [base|three|all|some]     with a kind, only the games that this network plays on the site */
 #define main train_main
 #include "train.c"
 #undef main
@@ -19,6 +19,14 @@ static void count_age(Verdict *t, const float *value, const int *points, const f
   t->asked++, t->value_right += out[by_value] == best, t->points_right += out[by_points] == best;
 }
 
+/* Which network plays these games on the site, see kind_of in expert.py. */
+enum { BASE, THREE, ALL, SOME };
+static const char *const KIND[] = {"base", "three", "all", "some"};
+static int kind_of(const Game *g) {
+  if (!g->modules) return g->n == 3 ? THREE : BASE;
+  return g->modules & ARMADA && __builtin_popcount(g->modules) >= 5 ? ALL : SOME;
+}
+
 /* One seat at one decision: the value, ln(players - 1), and whether it won. */
 typedef struct { float value, rivals, won; } Case;
 
@@ -34,11 +42,11 @@ static void fit_chance(const Case *c, long n, double *k) {
       }
     }
     for (int i = 0; i < 3; i++)
-      for (int r = 0; r < 3; r++) if (r != i) {
+      for (int r = 0; r < 3; r++) if (r != i && m[i][i] > 0) {
         const double f = m[r][i] / m[i][i];
         for (int j = i; j < 4; j++) m[r][j] -= f * m[i][j];
       }
-    for (int i = 0; i < 3; i++) k[i] += m[i][3] / m[i][i];
+    for (int i = 0; i < 3; i++) if (m[i][i] > 0) k[i] += m[i][3] / m[i][i];
   }
 }
 
@@ -50,8 +58,11 @@ int main(int argc, char **argv) {
   static float x[INPUTS], parts[PARTS];
   static uint16_t part[2 * PARTS];
   Net net;
-  if (argc < 2 || !net_load(&net, argv[1])) return fprintf(stderr, "usage: judge FILE [games]\n"), 1;
+  if (argc < 2 || !net_load(&net, argv[1])) return fprintf(stderr, "usage: judge FILE [games] [base|three|all|some]\n"), 1;
   const int games = argc > 2 ? atoi(argv[2]) : 3000;
+  int kind = -1;
+  for (int k = 0; argc > 3 && k < 4; k++) if (!strcmp(argv[3], KIND[k])) kind = k;
+  if (argc > 3 && kind < 0) return fprintf(stderr, "the kinds are base, three, all and some\n"), 1;
   float *h = malloc(sizeof(float) * (size_t)(2 * net.hidden));
   uint64_t rng = 7;
   Verdict tally[4] = {{0}};
@@ -63,7 +74,7 @@ int main(int argc, char **argv) {
   for (int k = 0; k < games; k++) {
     float at[4][SEATS], out[SEATS];
     int then[4][SEATS], full[4] = {0};
-    do set_table(&g, 127, &rng); while (g.options & TEAMS);
+    do set_table(&g, 127, -1, &rng); while (g.options & TEAMS || (kind >= 0 && kind_of(&g) != kind));
     const long first = count_cases;
     int turn = 0;
     if (k == games / 2) fitted = count_cases;
@@ -86,7 +97,8 @@ int main(int argc, char **argv) {
         int best = 0;
         for (int j = 1; j < count; j++) if (move_score(parts, option[j]) > move_score(parts, option[best])) best = j;
         move[i] = all[best], judged++;
-        if (turn < LONGEST) cases[count_cases++] = (Case){value[i], logf((float)g.n - 1), (float)i};
+        /* With three players there are always two rivals, so the constant counts them. */
+        if (turn < LONGEST) cases[count_cases++] = (Case){value[i], kind == THREE ? 0 : logf((float)g.n - 1), (float)i};
       }
       /* The first moment of each Age when everyone chooses at once. */
       if (judged == g.n && g.age >= 1 && g.age <= 3 && !full[g.age]) {

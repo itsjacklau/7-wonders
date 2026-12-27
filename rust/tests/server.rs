@@ -83,7 +83,7 @@ fn talk(port: u16, sent: &[u8]) -> Vec<u8> {
 /// The status, the headers that matter and the body, unpacked.
 fn answer(all: &[u8], port: u16) -> Value {
     let end = all.windows(4).position(|w| w == b"\r\n\r\n").expect("an answer");
-    let head = String::from_utf8_lossy(&all[..end]).replace(&port.to_string(), "PORT");
+    let head = String::from_utf8_lossy(&all[..end]).replace(&format!(":{port}"), ":PORT");
     let mut lines = head.split("\r\n");
     let status = lines.next().unwrap().split(' ').nth(1).unwrap().to_string();
     let mut headers: Vec<String> = lines
@@ -98,7 +98,7 @@ fn answer(all: &[u8], port: u16) -> Value {
     }
     // Each server has its own port.
     if let Ok(text) = std::str::from_utf8(&body) {
-        body = text.replace(&port.to_string(), "PORT").into();
+        body = text.replace(&format!(":{port}"), ":PORT").into();
     }
     let value = serde_json::from_slice::<Value>(&body).ok().filter(|v| v.is_object());
     // An error page has its own words, and gzip or JSON with other spaces another size.

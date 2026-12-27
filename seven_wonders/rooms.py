@@ -539,8 +539,8 @@ def directory(user, stats, since=0):
 
 
 def is_the_expert(score):
-    """Not another network that plays as a bot."""
-    return score.get("uid") is None and score.get("strategy") == "neural" and "network" not in score
+    """Also when it looks ahead, and not another network that plays as a bot."""
+    return score.get("uid") is None and score.get("strategy") in ("neural", "search") and "network" not in score
 
 
 JUDGED = 10  # choices before their average says something
@@ -686,8 +686,8 @@ def choices_checked(code, room, number, seat):
 
 def strategy(q, user):
     level = q.get("strategy", "adaptive")
-    check(level in ("random", "greedy", "adaptive", "neural", *CHARACTERS))
-    check(level != "neural" or may_use_expert(user), "The Expert bot is not open to everyone on this server. Choose another level.")
+    check(level in ("random", "greedy", "adaptive", "neural", "search", *CHARACTERS))
+    check(level not in ("neural", "search") or may_use_expert(user), "This bot is not open to everyone on this server. Choose another level.")
     return level
 
 

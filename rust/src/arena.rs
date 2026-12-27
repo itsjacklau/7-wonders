@@ -771,7 +771,12 @@ fn play(players: &[(&str, Option<Arc<Network>>)], expansions: &[&str], seed: u32
         .filter_map(|(i, p)| Some((i, p.1.clone()?)))
         .collect();
     while !table.game.done() {
-        let moves: Moves = table.game.acting().into_iter().map(|i| (i, table.choose(i))).collect();
+        let moves: Moves = table
+            .game
+            .acting()
+            .into_iter()
+            .map(|i| (i, table.choose(i, false)))
+            .collect();
         table.step(moves)?;
     }
     Ok(table)

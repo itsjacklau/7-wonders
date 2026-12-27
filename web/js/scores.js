@@ -354,13 +354,13 @@ function tradeBoard(s, rows) {
 // How this game moved everyone's place on the leaderboard. Bots have a fixed rating.
 function ratingBoard(s, rows) {
   if (!s.ratings?.some(Boolean)) return "";
-  const levels = { neural: "Expert bot", adaptive: "Hard bot", greedy: "Medium bot", random: "Easy bot", warlord: "Warlord bot", merchant: "Merchant bot", scholar: "Scholar bot" };
+  const levels = { search: "Master bot", neural: "Expert bot", adaptive: "Hard bot", greedy: "Medium bot", random: "Easy bot", warlord: "Warlord bot", merchant: "Merchant bot", scholar: "Scholar bot" };
   return `<section class="rating-board"><h3>Ratings after this game</h3><ul>${map(rows.filter((c) => s.ratings[c.seat]), (c) => {
     const [before, after] = s.ratings[c.seat],
       p = s.players[c.seat],
       change = after - before;
     return `<li>${avatar(p.avatar ?? c.seat)}<span><b>${esc(p.name)}</b><small>${p.bot ? `${levels[p.strategy || "adaptive"]}, fixed` : `Before ${before}`}</small></span><strong>${after}</strong>${p.bot ? "" : `<em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`}</li>`;
-  })}</ul><p>You gain when you do better than your rating predicts against this table. Losing to an Expert bot costs little, and beating one earns a lot.</p></section>`;
+  })}</ul><p>You gain when you do better than your rating predicts against this table. Losing to a Master or Expert bot costs little, and beating one earns a lot.</p></section>`;
 }
 // What a finished game is called: the code of its room and its number there. It is also the end of its address.
 const gameId = (g) => `Game ${g.code}/${g.round}`;

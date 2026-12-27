@@ -35,7 +35,7 @@ def rated_as(score):
     return "agent " + score["name"]
 
 
-BOT_RATINGS = {"bot " + level: rating for level, rating in arena.BOT_RATINGS.items()}
+BOTS = {"bot " + level for level in (*arena.BOT_RATINGS, "search")}
 
 
 @lru_cache
@@ -90,7 +90,7 @@ def elo(results):
         order = places(scores)
         reach = 0.8 * max(1, sum(p["vp"] for p in scores) / len(scores))
         for key in keys:
-            if key in BOT_RATINGS:
+            if key in BOTS:
                 ratings[key] = arena.bot_rating(key.removeprefix("bot "), result.get("expansions", []), result["ended"])
             else:
                 ratings.setdefault(key, 1500)
@@ -100,7 +100,7 @@ def elo(results):
         points = [sum(p["vp"] for p in side) / len(side) for side in teams]
         changes = []
         for i, key in enumerate(keys):
-            if key in BOT_RATINGS:
+            if key in BOTS:
                 changes.append(0)
                 continue
             surplus = 0

@@ -21,8 +21,8 @@ use std::process::Stdio;
 /// Choices before their average says something.
 const JUDGED: usize = 10;
 const REACTIONS: [&str; 6] = ["👏", "🔥", "😮", "😂", "🤝", "🏆"];
-const STRATEGIES: [&str; 7] = [
-    "random", "greedy", "adaptive", "neural", "warlord", "merchant", "scholar",
+const STRATEGIES: [&str; 8] = [
+    "random", "greedy", "adaptive", "neural", "search", "warlord", "merchant", "scholar",
 ];
 const GAME_NOT_KEPT: &str = "Only the replay of this game was kept, so its turns cannot be played again.";
 const HOST_ONLY: [&str; 8] = [
@@ -505,8 +505,8 @@ impl Server {
         let level = or(q, "strategy", json!("adaptive"));
         allow(STRATEGIES.iter().any(|s| level == *s))?;
         check(
-            level != "neural" || self.may_use_expert(user),
-            "The Expert bot is not open to everyone on this server. Choose another level.",
+            !(level == "neural" || level == "search") || self.may_use_expert(user),
+            "This bot is not open to everyone on this server. Choose another level.",
         )?;
         Ok(level)
     }

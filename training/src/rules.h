@@ -61,6 +61,7 @@ typedef struct {
   /* what all of that adds up to, see refresh() */
   uint8_t stale;
   uint8_t own, own_slot[SLOTS], own_many[SLOTS], sells, sell_slot[SLOTS], sell_many[SLOTS]; /* many: equal ones in a row */
+  uint8_t own_count[7], sell_count[7], own_shared[7], sell_shared[7]; /* counts per good, then masks of goods sharing its slots */
   uint8_t shields, science[3], wild, last, olympia, naval, nero, redirect, bank, set_bonus, copy_science, majority, copy_guild, repeat_guild;
   uint8_t cheap[10], leader_off, leader_off_near, far[2], far_first, fleet_income, fleet_discount, fleet_power, free_builds, harbor, freeze, tile_coins;
   uint8_t income_color[COLORS], income_chain, income_trade, color[COLORS], price[2][7], chooses_war;
@@ -70,6 +71,10 @@ typedef struct {
 
 typedef struct { uint8_t routine, a, b, c; uint16_t at; } Frame;
 typedef struct { const Fx *fx; uint8_t seat, plunder; } Pending; /* without fx: everyone else loses plunder coins */
+
+/* What each seat knows of the hands of this Age. whose: which hand each seat has now. card: what was in a hand when the seat
+   passed it on, without the cards built in sight since then. gone: what the seat played face down, sold: whether it was sold. old: the discard pile from the Ages before. */
+typedef struct { uint8_t whose[SEATS], count[SEATS][SEATS], card[SEATS][SEATS][HAND], hidden[SEATS], gone[SEATS][HAND], sold[SEATS][HAND], old[CARDS]; } Memory;
 
 typedef struct {
   uint8_t n, modules, options, age, turn, last_turn, ask, asked; /* asked: seats that must move, one bit each */
@@ -93,6 +98,7 @@ typedef struct {
   uint8_t pending; Pending pend[96];
   uint8_t collecting, payouts; struct { const Fx *fx; uint8_t seat; } payout[96];
   uint8_t hands, deck[3][SEATS * HAND], start_tile[SEATS][3];
+  Memory memory;
   uint64_t rng;
 } Game;
 

@@ -135,7 +135,7 @@ def deserted(room):
 
 
 def expert_bot(player):
-    return bool(player["bot"]) and player.get("strategy") == "neural"
+    return bool(player["bot"]) and player.get("strategy") in ("neural", "search")
 
 
 class Table(Session):

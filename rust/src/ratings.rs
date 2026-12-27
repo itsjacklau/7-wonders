@@ -36,6 +36,8 @@ const BOTS: [(&str, f64); 6] = [
     ("greedy", 1450.0),
     ("random", 980.0),
 ];
+/// How much stronger the Expert is when it looks ahead, in the base game, with some and with all expansions.
+const AHEAD: [(&str, f64); 3] = [("base", 33.0), ("some", 31.0), ("all", 43.0)];
 const NEW: f64 = 1500.0;
 /// What the quality of the choices counts in someone's first game, and after how many games only results count.
 const CHOICES: f64 = 0.4;
@@ -85,7 +87,7 @@ fn seconds(time: &str) -> Option<f64> {
 /// The rating of a level of bot with these expansions. `when` is the time of an older game, which had the Expert of
 /// that time.
 pub fn bot_rating(level: &str, expansions: usize, when: Option<f64>) -> Option<f64> {
-    if level != "neural" {
+    if !matches!(level, "neural" | "search") {
         return BOTS.iter().find(|b| b.0 == level).map(|b| b.1);
     }
     let known = champions();
@@ -95,7 +97,11 @@ pub fn bot_rating(level: &str, expansions: usize, when: Option<f64>) -> Option<f
         n if n == MODULES.len() => "all",
         _ => "some",
     };
-    Some(then.unwrap_or(&known[0]).rating[kind])
+    let more = AHEAD
+        .iter()
+        .find(|a| level == "search" && a.0 == kind)
+        .map_or(0.0, |a| a.1);
+    Some(then.unwrap_or(&known[0]).rating[kind] + more)
 }
 
 /// How often someone with this many points more wins, for each time that they lose.

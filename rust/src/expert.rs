@@ -11,7 +11,7 @@ use crate::trade::Payment;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-const MODULES: [&str; 7] = [
+pub(crate) const MODULES: [&str; 7] = [
     "leaders",
     "cities",
     "wonderpack",
@@ -43,7 +43,7 @@ const COLORS: [Color; 9] = [
 ];
 const OLYMPIA: [&str; 3] = ["first-color", "first", "last"];
 const STATES: [State; 3] = [State::Open, State::Built, State::Failed];
-const DECISIONS: [&str; 19] = [
+pub(crate) const DECISIONS: [&str; 19] = [
     "draft",
     "tile",
     "recruit",
@@ -66,27 +66,27 @@ const DECISIONS: [&str; 19] = [
 ];
 const STAGES_SEEN: usize = 8;
 
-const BUILD: usize = 0;
-const FREE: usize = 1;
-const STAGE: usize = 2;
-const SELL: usize = 3;
-const LAY: usize = 4;
-const SKIP: usize = 5;
-const PICK: usize = 6;
-const JOIN: usize = 1;
-const SAIL: usize = 2;
-const FREEZE: usize = 4;
+pub(crate) const BUILD: usize = 0;
+pub(crate) const FREE: usize = 1;
+pub(crate) const STAGE: usize = 2;
+pub(crate) const SELL: usize = 3;
+pub(crate) const LAY: usize = 4;
+pub(crate) const SKIP: usize = 5;
+pub(crate) const PICK: usize = 6;
+pub(crate) const JOIN: usize = 1;
+pub(crate) const SAIL: usize = 2;
+pub(crate) const FREEZE: usize = 4;
 
 /// The place of every card, board, island and project in the networks' lists.
-struct Lists {
-    cards: HashMap<String, usize>,
-    boards: HashMap<String, usize>,
-    islands: HashMap<String, usize>,
-    projects: HashMap<String, usize>,
-    colors: Vec<Color>,
+pub(crate) struct Lists {
+    pub(crate) cards: HashMap<String, usize>,
+    pub(crate) boards: HashMap<String, usize>,
+    pub(crate) islands: HashMap<String, usize>,
+    pub(crate) projects: HashMap<String, usize>,
+    pub(crate) colors: Vec<Color>,
 }
 
-fn lists() -> &'static Lists {
+pub(crate) fn lists() -> &'static Lists {
     static LISTS: OnceLock<Lists> = OnceLock::new();
     fn order<'a>(names: impl Iterator<Item = &'a String>) -> HashMap<String, usize> {
         let mut places = HashMap::new();
@@ -117,17 +117,17 @@ fn lists() -> &'static Lists {
 
 /// A move as the C rules write it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-struct Move {
-    kind: usize,
+pub(crate) struct Move {
+    pub(crate) kind: usize,
     /// The card, or the answer.
-    card: i32,
-    option: usize,
-    flags: usize,
+    pub(crate) card: i32,
+    pub(crate) option: usize,
+    pub(crate) flags: usize,
 }
 
 /// All coins, and those for the left and the right neighbor.
 #[derive(Clone, Copy, Default)]
-struct Paid {
+pub(crate) struct Paid {
     total: i32,
     left: i32,
     right: i32,
@@ -141,7 +141,7 @@ fn paid(pay: &Payment, bank: i32) -> Paid {
     }
 }
 
-fn question(game: &Game) -> &'static str {
+pub(crate) fn question(game: &Game) -> &'static str {
     match game.decision {
         Decision::Choice => game.question,
         decision => decision.name(),
@@ -152,7 +152,7 @@ fn number(name: &str) -> i32 {
     name.replace('+', "").parse().expect("a number")
 }
 
-fn pick_code(ask: &str, name: &str) -> i32 {
+pub(crate) fn pick_code(ask: &str, name: &str) -> i32 {
     let place = |list: &HashMap<String, usize>| list[name] as i32;
     match ask {
         "fleet" => Track::ALL.iter().position(|t| t.name() == name).expect("a fleet") as i32,
@@ -166,7 +166,7 @@ fn pick_code(ask: &str, name: &str) -> i32 {
 
 /// Every legal move of a seat once, at its cheapest price.
 #[derive(Default)]
-struct Moves(Vec<(Move, Action, Paid)>);
+pub(crate) struct Moves(pub(crate) Vec<(Move, Action, Paid)>);
 
 impl Moves {
     fn add(&mut self, kind: usize, card: i32, option: usize, flags: usize, action: Action, paid: Paid) {
@@ -183,7 +183,7 @@ impl Moves {
     }
 }
 
-fn legal_moves(game: &Game, seat: usize, hand: &[Arc<Card>]) -> Moves {
+pub(crate) fn legal_moves(game: &Game, seat: usize, hand: &[Arc<Card>]) -> Moves {
     let (ask, mut moves) = (question(game), Moves::default());
     let builds = game.decision.is_turn() || matches!(game.decision, Decision::DiscardBuild | Decision::LeaderBuild);
     if !builds {

@@ -38,7 +38,7 @@ SHARE = dict(base=0.8, three=0.2)  # of the base games, because every number of 
 def ahead(new, old, mix, deals, players):
     """How often a seat of the new network finishes ahead, in percent, and how far that can be off."""
     first = secrets.randbelow(1 << 29) + (1 << 30)  # deals that no training run or earlier test chose
-    text = subprocess.run(["./panel", new, old, str(mix), str(deals), str(first), "4", *map(str, players)], cwd=ROOT / "training", check=True, capture_output=True, text=True).stdout
+    text = subprocess.run(["./panel", new, old, str(mix), str(deals), str(first), "4", "0", *map(str, players)], cwd=ROOT / "training", check=True, capture_output=True, text=True).stdout
     return [float(x) for x in re.search(r"ahead ([\d.]+)% \+-([\d.]+)", text).groups()]
 
 

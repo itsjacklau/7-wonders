@@ -86,15 +86,19 @@ int net_load(Net *net, const char *path) {
 }
 
 static void add(float *restrict to, const float *restrict from, float times, int n) { for (int i = 0; i < n; i++) to[i] += times * from[i]; }
-/* to += rows[at[0]] * times[0] + rows[at[1]] * times[1] + ..., four at a time, which saves reading and writing to */
+/* to += rows[at[0]] * times[0] + rows[at[1]] * times[1] + ..., 64 columns at a time, so that their sums stay in registers */
 static void add_rows(float *restrict to, const float *restrict rows, const uint16_t *at, const float *times, int count, int n) {
-  int k = 0;
-  for (; k + 4 <= count; k += 4) {
-    const float *a = rows + at[k] * n, *b = rows + at[k + 1] * n, *c = rows + at[k + 2] * n, *d = rows + at[k + 3] * n;
-    const float ta = times[k], tb = times[k + 1], tc = times[k + 2], td = times[k + 3];
-    for (int i = 0; i < n; i++) to[i] += ta * a[i] + tb * b[i] + tc * c[i] + td * d[i];
+  int i = 0;
+  for (; i + 64 <= n; i += 64) {
+    float sum[64];
+    memcpy(sum, to + i, sizeof sum);
+    for (int k = 0; k < count; k++) {
+      const float *row = rows + at[k] * n + i, t = times[k];
+      for (int j = 0; j < 64; j++) sum[j] += t * row[j];
+    }
+    memcpy(to + i, sum, sizeof sum);
   }
-  for (; k < count; k++) add(to, rows + at[k] * n, times[k], n);
+  for (int k = 0; i < n && k < count; k++) add(to + i, rows + at[k] * n + i, times[k], n - i);
 }
 static float dot(const float *a, const float *b, int n) {
   float sum = 0;
@@ -102,6 +106,12 @@ static float dot(const float *a, const float *b, int n) {
   return sum;
 }
 static void relu(float *x, int n) { for (int i = 0; i < n; i++) x[i] = x[i] > 0 ? x[i] : 0; }
+static void relu_grad(float *restrict down, const float *restrict h, float *restrict bias, int n) {
+  for (int k = 0; k < n; k++) {
+    down[k] *= h[k] > 0;
+    bias[k] += down[k];
+  }
+}
 
 int distinct_parts(const Parts *option, int count, uint16_t *part) {
   uint8_t seen[PARTS] = {0};
@@ -112,24 +122,42 @@ int distinct_parts(const Parts *option, int count, uint16_t *part) {
   return n;
 }
 
-void net_run(const Net *net, const Row *row, int rows, float *h, float *out, float *value) {
+void net_add(const Net *net, const float *from, const uint16_t *at, const float *is, int inputs, float *to) {
+  if (to != from) memcpy(to, from, (size_t)net->hidden * sizeof(float));
+  add_rows(to, net->w1, at, is, inputs, net->hidden);
+}
+
+void net_rest(const Net *net, const Row *row, int rows, float *h, float *h2, float *out, float *value) {
   const int n = net->hidden;
-  float *h1 = h, *h2 = h + rows * n;
-  for (int i = 0; i < rows; i++) {
-    memcpy(h1 + i * n, net->b1, (size_t)n * sizeof(float)), memcpy(h2 + i * n, net->b2, (size_t)n * sizeof(float));
-    add_rows(h1 + i * n, net->w1, row[i].at, row[i].is, row[i].inputs, n);
-  }
-  relu(h1, rows * n);
-  product(0, 0, rows, n, n, h1, n, net->w2, n, h2, n), relu(h2, rows * n);
+  for (int i = 0; i < rows; i++) memcpy(h2 + i * n, net->b2, (size_t)n * sizeof(float));
+  relu(h, rows * n);
+  product(0, 0, rows, n, n, h, n, net->w2, n, h2, n), relu(h2, rows * n);
   for (int i = 0; i < rows; i++) {
     float *mine = out + i * PARTS;
     mine[NO_PART] = 0;
     for (int k = 0; k < row[i].parts; k++) mine[row[i].part[k]] = net->bp[row[i].part[k]] + dot(h2 + i * n, net->wp + row[i].part[k] * n, n);
-    value[i] = net->bv[0] + dot(h2 + i * n, net->wv, n);
+    if (value) value[i] = net->bv[0] + dot(h2 + i * n, net->wv, n);
   }
 }
 
-void net_learn(const Net *net, const Row *row, int rows, const float *h, const float *dp, const float *dv, float *work, Net *grad) {
+void net_run(const Net *net, const Row *row, int rows, float *h, float *out, float *value) {
+  for (int i = 0; i < rows; i++) net_add(net, net->b1, row[i].at, row[i].is, row[i].inputs, h + i * net->hidden);
+  net_rest(net, row, rows, h, h + rows * net->hidden, out, value);
+}
+
+void net_batch(const Net *net, const Row *row, int rows, float *h, float *out, float *value, const Inputs *in) {
+  const int n = net->hidden, width = in->count;
+  memset(in->x, 0, sizeof(float) * (size_t)rows * width);
+  for (int i = 0; i < rows; i++) {
+    float *x = in->x + i * width;
+    memcpy(h + i * n, net->b1, sizeof(float) * (size_t)n);
+    for (int k = 0; k < row[i].inputs; k++) x[in->col[row[i].at[k]]] = row[i].is[k];
+  }
+  product(0, 0, rows, n, width, in->x, width, in->w1, n, h, n);
+  net_rest(net, row, rows, h, h + rows * n, out, value);
+}
+
+void net_learn(const Net *net, const Row *row, int rows, const float *h, const float *dp, const float *dv, float *work, Net *grad, const Inputs *in) {
   const int n = net->hidden;
   const float *h1 = h, *h2 = h + rows * n;
   float *d1 = work, *d2 = work + rows * n;
@@ -142,17 +170,12 @@ void net_learn(const Net *net, const Row *row, int rows, const float *h, const f
       add(down, net->wp + part * n, d, n), add(grad->wp + part * n, h2 + i * n, d, n), grad->bp[part] += d;
     }
     add(down, net->wv, dv[i], n), add(grad->wv, h2 + i * n, dv[i], n), grad->bv[0] += dv[i];
-    for (int k = 0; k < n; k++) down[k] = h2[i * n + k] > 0 ? down[k] : 0;
-    add(grad->b2, down, 1, n);
+    relu_grad(down, h2 + i * n, grad->b2, n);
   }
   product(1, 0, n, n, rows, h1, n, d2, n, grad->w2, n);
   product(0, 1, rows, n, n, d2, n, net->w2, n, d1, n);
-  for (int i = 0; i < rows; i++) {
-    float *down = d1 + i * n;
-    for (int k = 0; k < n; k++) down[k] = h1[i * n + k] > 0 ? down[k] : 0;
-    for (int k = 0; k < row[i].inputs; k++) add(grad->w1 + row[i].at[k] * n, down, row[i].is[k], n);
-    add(grad->b1, down, 1, n);
-  }
+  for (int i = 0; i < rows; i++) relu_grad(d1 + i * n, h1 + i * n, grad->b1, n);
+  product(1, 0, in->count, n, rows, in->x, in->count, d1, n, grad->w1, n);
 }
 
 /* ---- what a seat sees. expert.py reads the online game in exactly this order. ---- */

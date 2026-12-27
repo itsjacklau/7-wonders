@@ -771,3 +771,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 660px) {
+  .champion > .champion-call button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

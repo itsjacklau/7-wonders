@@ -25,6 +25,7 @@ pub mod rng;
 pub mod room;
 pub mod rooms;
 pub mod score;
+pub mod search;
 pub mod server;
 pub mod table;
 pub mod text;

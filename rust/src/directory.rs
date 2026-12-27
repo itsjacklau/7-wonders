@@ -107,9 +107,11 @@ fn ranking(results: &[Value], social: &Social) -> (Vec<Value>, Moved) {
     (leaders.into_iter().map(show).collect(), moved)
 }
 
-/// The built-in Expert, and not another network that plays as a bot.
+/// The built-in Expert, also when it looks ahead, and not another network that plays as a bot.
 fn is_the_expert(score: &Value) -> bool {
-    score["uid"].is_null() && score["strategy"] == "neural" && score.get("network").is_none()
+    score["uid"].is_null()
+        && (score["strategy"] == "neural" || score["strategy"] == "search")
+        && score.get("network").is_none()
 }
 
 impl Server {

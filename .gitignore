@@ -25,4 +25,5 @@ __pycache__/
 /training/duel
 /training/versus
 /training/panel
+/training/libplay.*
 /training/libsevenwonders.*

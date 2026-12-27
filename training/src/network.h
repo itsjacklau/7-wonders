@@ -33,8 +33,16 @@ typedef struct { const float *is; const uint16_t *at, *part; int inputs, parts; 
 int distinct_parts(const Parts *option, int count, uint16_t *part);
 /* h: rows * hidden * 2 of working space. out: rows * PARTS, of which only each row's own parts are written. */
 void net_run(const Net *net, const Row *row, int rows, float *h, float *out, float *value);
-/* Adds to grad the slope of a loss whose slopes at the outputs are dp and dv, after net_run on the same rows. */
-void net_learn(const Net *net, const Row *row, int rows, const float *h, const float *dp, const float *dv, float *work, Net *grad);
+/* The same in two steps, for a search. to = from + the first layer's weights for these inputs. */
+void net_add(const Net *net, const float *from, const uint16_t *at, const float *is, int inputs, float *to);
+/* The rest, from those sums in h, which it changes. Without a value it skips that. */
+void net_rest(const Net *net, const Row *row, int rows, float *h, float *h2, float *out, float *value);
+
+/* For learning, x has one column per input in use. w1 and grad->w1 have the matching rows in the same order. */
+typedef struct { int count, col[INPUTS]; float *x, *w1; } Inputs;
+void net_batch(const Net *net, const Row *row, int rows, float *h, float *out, float *value, const Inputs *in);
+/* Adds the slopes to grad, using x and h from net_batch. */
+void net_learn(const Net *net, const Row *row, int rows, const float *h, const float *dp, const float *dv, float *work, Net *grad, const Inputs *in);
 
 /* total: every seat's score now, which all the seats of a table share. */
 void look(Game *g, int seat, const int *total, const Move *move, const Price *price, int count, float *x);

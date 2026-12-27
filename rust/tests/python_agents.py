@@ -15,10 +15,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from python_rooms import EXPANSIONS, START, Dice, new_world, restart
 from seven_wonders import agents, lobby, rooms
 
+# Not the Master: it looks ahead only in Rust.
+LEVELS = [*(level for level in agents.LEVELS if level != "master"), "best"]
+
 
 def new_table(rng):
     modules = rng.choice([[], [m for m in EXPANSIONS if rng.random() < 0.4], list(EXPANSIONS), "cities, leaders", ["moon"], None])
-    q = dict(name=rng.choice(["Claude", "Robo 2", "x", " Zoë "]), players=rng.choice([3, 3, 4, "4", 5, 7, 9]), bots=rng.choice([0, 1, 2, 2, 3, "2", 8]), level=rng.choice([*agents.LEVELS, "best"]), expansions=modules, teams=rng.choice([False, True, "true"]), format=rng.choice(["text", "structured"]))
+    q = dict(name=rng.choice(["Claude", "Robo 2", "x", " Zoë "]), players=rng.choice([3, 3, 4, "4", 5, 7, 9]), bots=rng.choice([0, 1, 2, 2, 3, "2", 8]), level=rng.choice(LEVELS), expansions=modules, teams=rng.choice([False, True, "true"]), format=rng.choice(["text", "structured"]))
     if q["teams"] and rng.random() < 0.9:
         q.update(players=rng.choice([4, 6]), expansions=["armada", *rng.choice([[], ["leaders"], ["babel", "edifice"]])])
     return {k: v for k, v in q.items() if k == "name" or rng.random() < 0.8}

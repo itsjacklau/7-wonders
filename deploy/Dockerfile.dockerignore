@@ -6,6 +6,9 @@
 !web/**
 !rust/
 !rust/**
+!training/
+!training/src/
+!training/src/**
 rust/target/
 **/__pycache__/
 **/*.py[cod]

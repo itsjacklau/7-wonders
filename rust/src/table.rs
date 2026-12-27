@@ -14,12 +14,14 @@ use crate::player::{Player, Step as Price, Track, PLENTY};
 use crate::ratings::truthy;
 use crate::rng::Rng;
 use crate::room::{read_moves, write_move, Room, Seat};
+use crate::search::Record;
 use crate::text::{card_info, effect_lines, plural, resource, sorted, stage_info};
 use crate::trade::{Payment, Seller};
 use crate::variants::{AMBITION_POINTS, DECREES};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
 
 /// What the page says about cards whose printed words are short.
 const TRADE_HELP: [(&str, &str); 4] = [
@@ -197,6 +199,9 @@ pub(crate) fn judged(decision: Decision) -> bool {
     matches!(decision, Decision::Play | Decision::LastCard | Decision::Recruit)
 }
 
+/// How long people wait at most for bots that look ahead, when everybody chose before the bots had thought.
+const PATIENCE: Duration = Duration::from_millis(700);
+
 /// What a seat's turn needs, worked out while people still choose.
 enum Ahead {
     Move(Action),
@@ -218,6 +223,8 @@ pub struct Table {
     pub timeouts: BTreeMap<String, Vec<usize>>,
     pub covered: BTreeMap<String, Vec<usize>>,
     ahead: HashMap<usize, Ahead>,
+    /// For the bots that look ahead.
+    record: Option<Record>,
 }
 
 impl Table {
@@ -225,7 +232,7 @@ impl Table {
     pub fn open(room: &Room) -> Result<Table, String> {
         let (game, seeds) = room.deal();
         let bot = |(seat, rng): (&Seat, Rng)| {
-            let level = if seat.strategy == "neural" {
+            let level = if matches!(seat.strategy.as_str(), "neural" | "search") {
                 "adaptive"
             } else {
                 &seat.strategy
@@ -234,6 +241,7 @@ impl Table {
         };
         let mut table = Table {
             opening: game.players.iter().map(|p| p.coins).collect(),
+            record: Record::of(&game, room.expert, room.bonus),
             game,
             log: vec![],
             journal: vec![],
@@ -274,11 +282,19 @@ impl Table {
 
     // -- who moves
 
-    /// The move of a bot in this seat.
-    pub(crate) fn choose(&mut self, i: usize) -> Action {
+    /// The move of a bot in this seat. In a hurry it does not look ahead.
+    pub(crate) fn choose(&mut self, i: usize, hurry: bool) -> Action {
         if self.seats[i].bot && self.seats[i].strategy == "neural" {
             let other = self.networks.get(&i).map(Arc::as_ref);
             return expert::choose(&self.game, i, self.game.options(i), other);
+        }
+        if self.seats[i].bot && self.seats[i].strategy == "search" {
+            let found = self
+                .record
+                .as_ref()
+                .filter(|_| !hurry)
+                .and_then(|record| record.choose(&self.game, i));
+            return found.unwrap_or_else(|| expert::choose(&self.game, i, self.game.options(i), None));
         }
         self.bots[i].choose(&self.game, i)
     }
@@ -302,7 +318,7 @@ impl Table {
             return false;
         };
         let found = if self.seats[i].bot {
-            Ahead::Move(self.choose(i))
+            Ahead::Move(self.choose(i, false))
         } else {
             Ahead::Advice(expert::advice(&self.game, i, self.game.options(i)))
         };
@@ -312,6 +328,7 @@ impl Table {
 
     /// Play on until a person must choose, with the choices that wait in the room.
     pub fn resolve(&mut self, room: &mut Value) -> Result<(), String> {
+        let started = Instant::now();
         while !self.game.done() {
             let acting = self.game.acting();
             let people = room["players"].as_array().expect("players");
@@ -334,7 +351,7 @@ impl Table {
                     Some(k) => self.game.offers(i).into_iter().nth(k).ok_or("no such option")?.action,
                     None => match self.ahead.remove(&i) {
                         Some(Ahead::Move(action)) => action,
-                        _ => self.choose(i),
+                        _ => self.choose(i, started.elapsed() > PATIENCE),
                     },
                 };
                 moves.insert(i, action);
@@ -390,6 +407,8 @@ impl Table {
         let before = g.players.clone();
         let told: Vec<Value> = moves.iter().flat_map(|(&i, a)| self.public_moves(i, a)).collect();
         let saved: Map<String, Value> = moves.iter().map(|(i, a)| (i.to_string(), write_move(a))).collect();
+        let record = self.record.as_mut();
+        record.into_iter().for_each(|record| record.note(&self.game, &moves));
         self.game.step(moves)?;
         self.log.push(json!({ "decision": kind.name(), "moves": saved }));
 

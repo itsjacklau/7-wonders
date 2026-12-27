@@ -289,10 +289,10 @@ async function networkPanel(id) {
 const champion = () => hub.champions.at(-1);
 function championRecord() {
   const { played, won } = hub.against_champion;
-  return !played ? "Nobody has played it yet. Be the first." : won ? `People won ${won} of ${count(played, "game")} against it.` : `Nobody has won in ${count(played, "game")} against it. Be the first.`;
+  return !played ? "Nobody has played it yet. Be the first." : won ? `People won ${won} of ${count(played, "game")} against ${champion().name}.` : `Nobody has won in ${count(played, "game")} against ${champion().name}. Be the first.`;
 }
 // One quiet line in the lobby, for people who know the game.
-const championCall = () => hub.expert_bot && hub.records.length ? `<div class="champion-call">${icon("ranks")}<p><b>${champion().name} is the strongest bot so far.</b> ${championRecord()}</p>${btn("Play it", "playChampion")}</div>` : "";
+const championCall = () => hub.expert_bot && hub.records.length ? `<div class="champion-call">${icon("ranks")}<p><b>The Master is the strongest bot so far.</b> It is ${champion().name}, and it looks ahead. ${championRecord()}</p>${btn("Play it", "playChampion")}</div>` : "";
 function championBoard() {
   const now = champion(), before = hub.champions.at(-2), kinds = { base: "Base game", all: "All expansions", some: "Other mixes" };
   const day = (c) => new Date(c.since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -302,7 +302,7 @@ function championBoard() {
   };
   const shown = hub.champions.slice(-5), older = hub.champions.length - shown.length;
   const step = (c, i) => `<li${c === now ? ' aria-current="true"' : ""} title="${esc(c.about)}"><b>${c.name}</b><strong>${c.rating[counting]}</strong><small>${day(c)}${i && c.rating[counting] > shown[i - 1].rating[counting] ? ` · +${c.rating[counting] - shown[i - 1].rating[counting]}` : ""}</small></li>`;
-  return `<section class="champion"><div class="champion-call">${icon("ranks")}<div><h2>${now.name}</h2><p>The strongest bot here. Trained by ${esc(now.by)}. ${championRecord()}</p></div>${hub.expert_bot ? btn("Play it", "playChampion") : ""}</div>
+  return `<section class="champion"><div class="champion-call">${icon("ranks")}<div><h2>${now.name}</h2><p>The strongest network here, trained by ${esc(now.by)}. The Master plays with it and looks ahead. ${championRecord()}</p></div>${hub.expert_bot ? btn("Play the Master", "playChampion") : ""}</div>
  <div class="champion-facts">${before ? `<div><h3>Who finishes ahead, out of 100 times</h3><p class="duel-key"><span>${now.name}</span><span>${before.name}</span></p><ul>${map(Object.entries(kinds).filter(([k]) => counting === "every" || k === counting), duel)}</ul></div>` : ""}
  <div><h3>Champions so far</h3><ol class="champion-steps" tabindex="0">${older ? `<li><small>${older} earlier</small></li>` : ""}${map(shown, step)}</ol>
  <p>A higher number is stronger. A new champion must first win clearly in thousands of games.</p></div></div></section>`;
@@ -310,14 +310,14 @@ function championBoard() {
 function playNetwork(id) {
   const n = id === "champion" ? champion() : arena.networks.find((n) => n.id === id);
   if (!n) return;
-  modal(`<form id="network-game" class="ask"><h2>Play against ${esc(n.name)}</h2><p>It takes every other seat. No timer, not ranked.</p>
+  modal(`<form id="network-game" class="ask"><h2>Play against ${id === "champion" ? "the strongest bot" : esc(n.name)}</h2><p>${id === "champion" ? `The Master is ${n.name} with a look ahead: before each turn it plays its best moves to the end, up to 32 times each. ` : ""}It takes every other seat. No timer, not ranked.</p>
  <div class="practice-options"><select name="capacity" aria-label="Players">${map([3, 4, 5, 6, 7], (k) => `<option value="${k}">${k} players</option>`)}</select>
  <select name="all" aria-label="Expansions"><option value="">Base game</option><option value="1">All expansions</option></select></div>
  <div class="error" role="alert"></div><div class="actions">${btn("Cancel", "closePanel")}<button class="primary">Play</button></div></form>`);
   $("#network-game").onsubmit = (e) => {
     e.preventDefault();
     const { capacity, all } = e.target.elements;
-    api("practice", { ...(id === "champion" ? { strategy: "neural" } : { network: id }), capacity: +capacity.value, expansions: all.value ? Object.keys(expand).slice(1) : [] });
+    api("practice", { ...(id === "champion" ? { strategy: "search" } : { network: id }), capacity: +capacity.value, expansions: all.value ? Object.keys(expand).slice(1) : [] });
   };
 }
 // An AI agent plays by itself, so its owner gets a message to send it. The pass in it is shown only once.

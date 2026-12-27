@@ -11,7 +11,7 @@ Play 7 Wonders in the browser with friends, bots or AI agents. All expansions ar
 - **Play the whole game.** 3 to 7 players, the second edition base game, and Leaders, Cities, Armada, Edifice, Tower of Babel, the Wonder Pack and the promo cards in any combination. The game checks every rule and shows what each move costs.
 - **Play your way.** Live or over several days, alone or in teams, on a computer or a phone. House rules add secret ambitions, decrees and a siege that the table fights together.
 - **Learn from every game.** Replay it step by step, see where the points between you and the winner came from, and let the server play your doubtful turns to the end with another card.
-- **Meet a trained opponent.** Bots go from Easy to Expert. The Expert is a neural network that learned by playing itself, and it coaches you in practice games.
+- **Meet a trained opponent.** Bots go from Easy to Master. The Expert is a neural network that learned by playing itself, and it coaches you in practice games. The Master is the same network, and it plays its best moves to the end before each turn.
 - **Bring your own AI.** Claude, ChatGPT or your own program can [take a seat](docs/ai-agents.md). A network you trained can [climb the leaderboard](#train-an-ai).
 
 ![The review of a finished game](docs/images/review.jpg)
@@ -85,7 +85,7 @@ Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [train
 | --- | --- |
 | [seven_wonders/](seven_wonders/) | The game server in Python, without any packages. Training and the tests use it |
 | [seven_wonders/engine/](seven_wonders/engine/) | The rules, the cards as data, and the scripted bots |
-| [rust/](rust/) | The same server in Rust. It is faster, so the downloads and the Docker image run it. Its tests compare it with the Python one |
+| [rust/](rust/) | The same server in Rust, and the Master bot. It is faster, so the downloads and the Docker image run it. Its tests compare it with the Python one |
 | [web/](web/) | The website: plain JavaScript and CSS, with no build step |
 | [training/](training/) | The rules in C, the trainer, and environments for Gymnasium, PettingZoo and PyTorch |
 | [deploy/](deploy/) | Docker, Azure and the files to double-click on a Mac |

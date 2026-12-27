@@ -197,6 +197,13 @@ def play(job):
                     sights.append((view[:], pieces[:6 * count]))
                 if sights[0] != sights[1]:
                     return f"{spot}, ask {ask}, seat {i}: an imagined game looks different", seen
+                # Imagined from the real table or from an imagined one, it must be the same game. So it depends on nothing hidden.
+                again = ctypes.create_string_buffer(game.raw, len(game))
+                for table in (again, other):
+                    lib.imagine(table, i, ctypes.c_uint64(seed + at))
+                if again.raw != other.raw:
+                    where = [k for k, (a, b) in enumerate(zip(again.raw, other.raw)) if a != b]
+                    return f"{spot}, ask {ask}, seat {i}: the imagined game depends on hidden cards, at bytes {where[:8]} of {len(game)}", seen
             seen.update((ask, k[0], k[3]) for k in options)
             seen.add(("ask", ask))
             if chosen[i][0] in (BUILD, FREE):
@@ -244,7 +251,7 @@ class NativeRules(unittest.TestCase):
         with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
             results = list(pool.map(play, [(self.path, self.weights, seed) for seed in (*range(GAMES), 499)], chunksize=4))  # Stevie builds a stage in game 499
         wrong = [r for r, _ in results if r]
-        self.assertEqual(wrong[:8], [], f"{len(wrong)} of {GAMES} games differ")
+        self.assertEqual(wrong[:8], [], "\n".join(wrong) + f"{len(wrong)} of {GAMES} games differ")
         if GAMES >= 160:
             seen = set().union(*(s for _, s in results))
             self.assertEqual({k for k in range(19)} - {s[1] for s in seen if s[0] == "ask"} - {3}, set(), "a kind of decision never came up")

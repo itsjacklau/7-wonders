@@ -271,11 +271,12 @@ function draftProgress(s, me) {
       `<li class="${p === picking ? "now" : p.wonder ? "done" : ""}">${avatar(p.avatar)}<span><b>${p === me ? "You" : esc(p.name)}</b>${p.wonder ? esc(cityName(p.wonder)) : p === picking ? "Choosing now" : "Waiting"}</span></li>`,
   )}</ol>${me.wonder ? compareBoards(s, me.wonder) : ""}`;
 }
-const botLevels = { random: "Easy", greedy: "Medium", adaptive: "Hard", warlord: "Warlord", merchant: "Merchant", scholar: "Scholar", neural: "Expert" };
+const trainedLevels = ["neural", "search"]; // the levels that EXPERT_BOT can keep to its owner
+const botLevels = { random: "Easy", greedy: "Medium", adaptive: "Hard", warlord: "Warlord", merchant: "Merchant", scholar: "Scholar", neural: "Expert", search: "Master" };
 function botControl(p, i, host) {
   const level = p.strategy || "adaptive";
   if (!host) return esc(botLevels[level]) + " bot";
-  return `<select aria-label="Difficulty for ${esc(p.name)}" data-bot="${i}">${map(Object.entries(botLevels).filter(([id]) => id !== "neural" || state.expert_bot || level === id), ([id, label]) => `<option value="${id}" ${level === id ? "selected" : ""}>${label} bot</option>`)}</select>`;
+  return `<select aria-label="Difficulty for ${esc(p.name)}" data-bot="${i}">${map(Object.entries(botLevels).filter(([id]) => !trainedLevels.includes(id) || state.expert_bot || level === id), ([id, label]) => `<option value="${id}" ${level === id ? "selected" : ""}>${label} bot</option>`)}</select>`;
 }
 document.addEventListener("change", (e) => {
   const seat = e.target.dataset.bot;

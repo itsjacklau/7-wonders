@@ -23,11 +23,12 @@ const WAIT: f64 = 25.0;
 /// Many agent tools give up after a minute.
 const LONGEST: f64 = 55.0;
 const AGES: [&str; 4] = ["", "I", "II", "III"];
-const LEVELS: [(&str, &str); 4] = [
+const LEVELS: [(&str, &str); 5] = [
     ("easy", "random"),
     ("medium", "greedy"),
     ("hard", "adaptive"),
     ("expert", "neural"),
+    ("master", "search"),
 ];
 const FREEZE: &str = ". Also use Esteban: nobody passes, and everyone plays their next card from the same hand";
 const TWO_SIDES: [&str; 2] = ["left", "right"];

@@ -49,6 +49,11 @@ static void slot(uint8_t *list, uint8_t *many, uint8_t *count, int from, int mak
   else list[*count] = (uint8_t)makes, many[(*count)++] = (uint8_t)times;
 }
 
+static void stock(const uint8_t *slot, const uint8_t *many, int n, uint8_t *count, uint8_t *shared) {
+  for (int k = 0; k < n; k++)
+    EACH(r, slot[k]) count[r] += many[k], shared[r] |= slot[k] ^ (1 << r);
+}
+
 static void add_fx(Seat *p, const Fx *f, int silent) {
   p->shields = (uint8_t)(p->shields + f->shields);
   if (f->science) p->science[f->science - 1]++;
@@ -74,7 +79,13 @@ static void add_fx(Seat *p, const Fx *f, int silent) {
         for (int m = f->trade_goods; m; m &= m - 1) p->price[side][__builtin_ctz(m)] = 1;
 }
 
-static void refresh(const Game *g, Seat *p) {
+static void count_card(Seat *p, const Card *c) {
+  p->color[c->color]++;
+  for (int w = 0; w < 4; w++) p->chains[w] |= c->opens[w];
+}
+
+/* Keep city() small enough to inline. */
+static __attribute__((noinline)) void refresh(const Game *g, Seat *p) {
   memset(&p->own, 0, sizeof *p - offsetof(Seat, own));
   memset(p->price, 2, sizeof p->price);
   const Fx *extra[24];
@@ -90,8 +101,7 @@ static void refresh(const Game *g, Seat *p) {
     const Card *c = &CARD[p->card[k]];
     const Fx *f = &c->fx;
     const int silent = c->silent && TILE_ON(4);
-    p->color[c->color]++;
-    for (int w = 0; w < 4; w++) p->chains[w] |= c->opens[w];
+    count_card(p, c);
     if (f->slots) {
       const int sells = c->color <= GREY, single = f->slots == 1 && !(f->makes[0] & (f->makes[0] - 1));
       const int off = c->color == BROWN ? TILE_ON(3) && !single : silent, times = c->color == BROWN && single && TILE_ON(20) ? 12 : 1;
@@ -125,6 +135,8 @@ static void refresh(const Game *g, Seat *p) {
         p->price[side][r] = (uint8_t)(price > 0 ? price : 0);
       }
   }
+  stock(p->own_slot, p->own_many, p->own, p->own_count, p->own_shared);
+  stock(p->sell_slot, p->sell_many, p->sells, p->sell_count, p->sell_shared);
   p->stale = 0;
 }
 static Seat *city(Game *g, int i) {
@@ -139,7 +151,16 @@ static int led_by(const Seat *p, int c) {
   return in(p->has, c);
 }
 
-static void add_card(Seat *p, int c) { p->card[p->cards++] = (uint8_t)c, put(p->has, c), p->stale = 1; }
+/* Only production and trade depend on the order of the effects and the visible tiles. */
+static void update_city(Seat *p, const Fx *f) {
+  if (f->slots || f->private_slot || f->trade_side || f->far_side) p->stale = 1;
+  else if (!p->stale) add_fx(p, f, 0);
+}
+static void add_card(Seat *p, int c) {
+  p->card[p->cards++] = (uint8_t)c, put(p->has, c);
+  update_city(p, &CARD[c].fx);
+  if (!p->stale) count_card(p, &CARD[c]);
+}
 static void remove_card(Seat *p, int c) {
   drop(p->card, &p->cards, c);
   p->has[c >> 6] &= ~(1ull << (c & 63)), p->stale = 1;
@@ -151,166 +172,138 @@ int naval_strength(Game *g, int i) {
 }
 
 /* ---- buying resources ---- */
-enum { OWN, LEFT, RIGHT, BANK, FAR_LEFT, FAR_RIGHT, GOODS = 6 * SLOTS };
+enum { OWN, LEFT, RIGHT, BANK, FAR_LEFT, FAR_RIGHT, GOODS = 5 * SLOTS + 3 };
+typedef struct { uint8_t slot, side, cost, fixed; } Offer;
 typedef struct {
-  int units, slots, waivers, best, left, right, free, far[2];
-  uint8_t unit[12], limit[2], got[2], wharf[2];
-  uint8_t side[GOODS], makes[GOODS], many[GOODS], cut[GOODS];
-  const uint8_t (*price)[7];
+  int units, slots, goods, all;
+  Price best;
+  uint8_t count[7], limit[2], got[2], wharf[2];
+  uint8_t unit[12], many[GOODS];
+  Offer offer[7][GOODS];
 } Search;
 
-static void offer(Search *s, int side, const uint8_t *makes, const uint8_t *many, int count) {
-  for (int k = 0; k < count; k++) s->side[s->slots] = (uint8_t)side, s->makes[s->slots] = makes[k], s->many[s->slots] = many[k], s->cut[s->slots++] = 0;
-}
-
-/* Whether the goods on offer cover the units: for each set of resources, enough slots make one of them. */
-static int covered(const Search *s) {
-  uint8_t need[7] = {0}, kind[7];
-  int kinds = 0;
-  for (int k = 0; k < s->units; k++)
-    if (!need[s->unit[k]]++) kind[kinds++] = s->unit[k];
-  for (int set = 1; set < 1 << kinds; set++) {
-    int makes = 0, want = -s->waivers, got[6] = {0};
-    EACH(k, set) makes |= 1 << kind[k], want += need[kind[k]];
-    for (int j = 0; j < s->slots; j++)
-      if (s->makes[j] & makes) got[s->side[j]] += s->many[j];
-    for (int far = 0; far < 2; far++)
-      if (got[FAR_LEFT + far] > s->limit[far]) got[FAR_LEFT + far] = s->limit[far];
-    if (want > got[0] + got[1] + got[2] + got[3] + got[4] + got[5]) return 0;
+static void offer(Search *s, const Seat *p, int side, int makes, int many, int cut) {
+  const int j = s->slots++, goods = makes & s->goods;
+  s->many[j] = (uint8_t)many;
+  EACH(r, goods) {
+    int cost = side == OWN ? 0 : side >= BANK ? 1 : p->price[side - 1][r];
+    if (cut && cost) cost--;
+    s->offer[r][s->count[r]++] = (Offer){(uint8_t)j, (uint8_t)side, (uint8_t)cost, goods == (1 << r)};
   }
-  return 1;
 }
 
-/* The cheapest way (cheapest_payment in trade.py). */
-static void buy(Search *s, int i, int total, int l, int r, int waived) {
-  if (total >= s->best) return;
+/* Each part of the bill can only grow, even after the wharfs' discounts.
+   On ties keep the first purchase, or for payment_options the least to the left, then right. */
+static void buy(Search *s, int i, int first, int total, int left, int right, int used) {
+  const int dl = s->wharf[0] && left, dr = s->wharf[1] && right;
+  const int cost = total - dl - dr, l = left - dl, r = right - dr;
+  if (cost > s->best.cost || (cost == s->best.cost && (!s->all || l > s->best.left || (l == s->best.left && r >= s->best.right)))) return;
   if (i == s->units) {
-    s->best = total, s->left = l, s->right = r;
+    const int free = s->all ? (!l && used >> LEFT & 1) + (!r && used >> RIGHT & 1) : 0;
+    s->best = (Price){(int16_t)cost, (int8_t)l, (int8_t)r, {(int8_t)s->got[0], (int8_t)s->got[1]}, (int8_t)free};
     return;
   }
-  const int good = s->unit[i];
-  if (waived < s->waivers) buy(s, i + 1, total, l, r, waived + 1);
-  uint8_t tried[GOODS / 6];
-  int tries = 0;
-  for (int j = 0; j < s->slots; j++) {
-    if (!s->many[j] || !(s->makes[j] >> good & 1)) continue;
-    int k = 0;
-    while (k < tries && (s->makes[tried[k]] != s->makes[j] || s->side[tried[k]] != s->side[j])) k++;
-    if (k < tries) continue;
-    tried[tries++] = (uint8_t)j;
-    const int side = s->side[j], add = side == OWN ? 0 : side == BANK ? 1 : s->price[side - 1][good];
-    if (total + add >= s->best) continue;
-    s->many[j]--;
-    buy(s, i + 1, total + add, l + (side == LEFT ? add : 0), r + (side == RIGHT ? add : 0), waived);
-    s->many[j]++;
-  }
-}
-
-/* The first of all ways to split a purchase (payment_options in trade.py): the lowest total, then the least to the left. */
-static void split(Search *s, int i, int total, int l, int r, int waived, int used) {
-  if (total - s->wharf[0] - s->wharf[1] > s->best || (s->best == 0 && !s->left && !s->right)) return;
-  if (i == s->units) {
-    const int dl = s->wharf[0] && l, dr = s->wharf[1] && r;
-    total -= dl + dr, l -= dl, r -= dr;
-    if (total > s->best || (total == s->best && (l > s->left || (l == s->left && r >= s->right)))) return;
-    s->best = total, s->left = l, s->right = r, s->far[0] = s->got[0], s->far[1] = s->got[1];
-    s->free = (!l && used >> LEFT & 1) + (!r && used >> RIGHT & 1);
-    return;
-  }
-  const int good = s->unit[i];
-  if (waived < s->waivers) split(s, i + 1, total, l, r, waived + 1, used);
-  uint8_t tried[GOODS / 6];
-  int tries = 0;
-  for (int j = 0; j < s->slots; j++) {
-    if (!s->many[j] || !(s->makes[j] >> good & 1)) continue;
-    int k = 0;
-    while (k < tries && (s->makes[tried[k]] != s->makes[j] || s->side[tried[k]] != s->side[j] || s->cut[tried[k]] != s->cut[j])) k++;
-    if (k < tries) continue;
-    tried[tries++] = (uint8_t)j;
-    const int side = s->side[j], far = side - FAR_LEFT;
+  const int good = s->unit[i], repeat = i + 1 < s->units && s->unit[i + 1] == good;
+  for (int k = first; k < s->count[good]; k++) {
+    const Offer o = s->offer[good][k];
+    if (!s->many[o.slot]) continue;
+    const int far = o.side - FAR_LEFT;
     if (far >= 0 && s->got[far] >= s->limit[far]) continue;
-    int add = side == OWN ? 0 : side >= BANK ? 1 : s->price[side - 1][good];
-    if (s->cut[j] && add) add--;
-    s->many[j]--;
+    s->many[o.slot]--;
     if (far >= 0) s->got[far]++;
-    split(s, i + 1, total + add, l + (side == LEFT ? add : 0), r + (side == RIGHT ? add : 0), waived, used | 1 << side);
+    /* The first way to buy repeated units uses the offers in order. */
+    buy(s, i + 1, repeat ? k : 0, total + o.cost, left + (o.side == LEFT ? o.cost : 0),
+        right + (o.side == RIGHT ? o.cost : 0), used | 1 << o.side);
     if (far >= 0) s->got[far]--;
-    s->many[j]++;
+    s->many[o.slot]++;
+    if (!s->best.cost || (o.side == OWN && o.fixed)) break;
   }
 }
 
-/* What the units cost in trade. all: always look at every split, as a naval construction does. */
+static void purchase(Search *s, const uint8_t *needs, const uint8_t *count) {
+  int supply[7] = {0};
+  EACH(r, s->goods) {
+    for (int k = 0; k < s->count[r]; k++) supply[r] += s->many[s->offer[r][k].slot];
+    if (supply[r] < count[r]) return;
+  }
+  for (int k = 0; k < s->units; k++) {
+    int at = k;
+    if (!s->all) /* the scarcest first, keeping the printed order of equals */
+      for (; at && supply[s->unit[at - 1]] > supply[needs[k]]; at--) s->unit[at] = s->unit[at - 1];
+    s->unit[at] = needs[k];
+  }
+  buy(s, 0, 0, 0, 0, 0, 0);
+}
+
+/* What the units cost in trade. all: compare equal splits, as a naval construction does. */
 static Price trade(Game *g, int i, const uint8_t *needs, int units, int waivers, int all) {
   const Price none = {0, 0, 0, {0, 0}, 0}, never = {-1, 0, 0, {0, 0}, 0};
-  if (!units) return none;
-  const Seat *p = city(g, i), *near[2] = {city(g, L(i)), city(g, R(i))};
-  const int cache = in(p->has, C_SMUGGLERS_CACHE), wharf[2] = {in(p->has, C_WEST_CLANDESTINE_WHARF), in(p->has, C_EAST_CLANDESTINE_WHARF)};
-  const int cities = cache || wharf[0] || wharf[1], far = p->far[0] || p->far[1], every = all || cities || far;
   if (units <= waivers) return none;
+  const Seat *p = city(g, i), *near[2] = {city(g, L(i)), city(g, R(i))};
+  const int cache = in(p->has, C_SMUGGLERS_CACHE), west = in(p->has, C_WEST_CLANDESTINE_WHARF), east = in(p->has, C_EAST_CLANDESTINE_WHARF);
+  const int cities = cache || west || east, far = p->far[0] + p->far[1], harbor = p->harbor;
+  const int extra = p->bank + waivers + far + harbor, free_trade = all && (TILE_ON(9) || TILE_ON(11));
+  uint8_t count[7] = {0};
+  int goods = 0, own_shared = 0, missing = 0, sell_shared = 0;
+  for (int k = 0; k < units; k++) {
+    const int r = needs[k];
+    goods |= 1 << r, own_shared |= p->own_shared[r];
+    const int shortfall = ++count[r] - p->own_count[r];
+    if (shortfall <= 0) continue;
+    if (shortfall > near[0]->sell_count[r] + near[1]->sell_count[r] + extra) return never;
+    missing |= 1 << r, sell_shared |= near[0]->sell_shared[r] | near[1]->sell_shared[r];
+  }
+  if (!(goods & own_shared) && !missing) return none;
+  if (!(goods & own_shared) && !(missing & sell_shared) && !cities && !extra && !free_trade) {
+    int left = 0, right = 0;
+    EACH(r, missing) {
+      const int buy = count[r] - p->own_count[r], a = p->price[0][r], b = p->price[1][r];
+      const int from_left = near[0]->sell_count[r], from_right = near[1]->sell_count[r];
+      /* On a tie ordinary builds take the left first, naval ones pay the left as little as possible. */
+      const int left_first = a < b || (a == b && !all);
+      const int take = left_first ? (buy < from_left ? buy : from_left) : (buy > from_right ? buy - from_right : 0);
+      left += a * take, right += b * (buy - take);
+    }
+    return (Price){(int16_t)(left + right), (int8_t)left, (int8_t)right, {0, 0}, 0};
+  }
+
   Search s;
-  s.units = units, s.slots = 0, s.waivers = waivers, s.best = 999, s.left = s.right = s.free = 0, s.price = p->price;
-  memset(s.far, 0, sizeof s.far), memset(s.got, 0, 2), memset(s.limit, 0, 2);
-  s.wharf[0] = (uint8_t)wharf[0], s.wharf[1] = (uint8_t)wharf[1];
-  offer(&s, OWN, p->own_slot, p->own_many, p->own);
+  memset(&s, 0, offsetof(Search, unit));
+  s.units = units, s.goods = goods, s.all = all || cities || far, s.best.cost = 999;
+  s.wharf[0] = (uint8_t)west, s.wharf[1] = (uint8_t)east;
+  if (waivers) offer(&s, p, OWN, 127, waivers, 0);
   const int own = s.slots;
-  offer(&s, LEFT, near[0]->sell_slot, near[0]->sell_many, near[0]->sells);
-  if (cache && near[0]->board->start) s.cut[own] = 1;
-  const int right = s.slots;
-  offer(&s, RIGHT, near[1]->sell_slot, near[1]->sell_many, near[1]->sells);
-  if (cache && near[1]->board->start) s.cut[right] = 1;
-  if (p->bank) s.side[s.slots] = BANK, s.makes[s.slots] = 127, s.many[s.slots] = p->bank, s.cut[s.slots++] = 0;
+  for (int k = 0; k < p->own; k++) offer(&s, p, OWN, p->own_slot[k], p->own_many[k], 0);
+  const int any = s.slots;
+  if (harbor) offer(&s, p, OWN, 127, 0, 0);
+  for (int side = 0; side < 2; side++) {
+    const Seat *q = near[side];
+    for (int k = 0; k < q->sells; k++) offer(&s, p, LEFT + side, q->sell_slot[k], q->sell_many[k], cache && !k && q->board->start);
+  }
+  if (p->bank) offer(&s, p, BANK, 127, p->bank, 0);
   for (int k = 0; k < 2 && far; k++) {
     const int side = p->far_first ^ k;
     if (!p->far[side]) continue;
     const Seat *q = city(g, (i + (side ? g->n - 2 : 2)) % g->n);
     s.limit[side] = p->far[side];
-    offer(&s, FAR_LEFT + side, q->sell_slot, q->sell_many, q->sells);
+    for (int j = 0; j < q->sells; j++) offer(&s, p, FAR_LEFT + side, q->sell_slot[j], q->sell_many[j], 0);
   }
-  /* Catan's harbor swaps two equal resources for any one, so each such pair is one more way to pay. */
-  uint8_t pair[SLOTS * SLOTS / 2][2];
-  int pairs = 0, any = s.slots;
-  if (p->harbor) {
-    for (int a = 0; a < p->sells; a++)
-      for (int b = a; b < p->sells; b++)
-        if ((p->sell_slot[a] & p->sell_slot[b]) && (a != b || p->sell_many[a] > 1)) pair[pairs][0] = p->sell_slot[a], pair[pairs++][1] = p->sell_slot[b];
-    if (pairs) { /* the harbor's own slot comes after the city's, where it is worth nothing at first */
-      for (int j = s.slots++; j > own; j--) s.side[j] = s.side[j - 1], s.makes[j] = s.makes[j - 1], s.many[j] = s.many[j - 1], s.cut[j] = s.cut[j - 1];
-      s.side[own] = OWN, s.makes[own] = 127, s.many[own] = 0, s.cut[own] = 0, any = own;
-    }
-  }
-  Price best = never;
-  for (int way = -1; way < pairs; way++) {
-    int out[2] = {-1, -1};
-    if (way >= 0) {
-      for (int k = 0; k < 2; k++) {
-        out[k] = 0;
-        while (s.makes[out[k]] != pair[way][k] || !s.many[out[k]]) out[k]++;
-        s.many[out[k]]--;
+  purchase(&s, needs, count);
+  if (harbor) { /* Catan's harbor swaps two equal resources for any one. */
+    s.many[any] = 1;
+    for (int a = 0; a < p->sells && s.best.cost; a++)
+      for (int b = a; b < p->sells && s.best.cost; b++) {
+        if (!(p->sell_slot[a] & p->sell_slot[b]) || (a == b && p->sell_many[a] < 2)) continue;
+        int x = 0, y = 0;
+        while (p->own_slot[x] != p->sell_slot[a]) x++;
+        s.many[own + x]--;
+        while (p->own_slot[y] != p->sell_slot[b] || !s.many[own + y]) y++;
+        s.many[own + y]--;
+        purchase(&s, needs, count);
+        s.many[own + x]++, s.many[own + y]++;
       }
-      s.many[any] = 1;
-    }
-    s.best = best.cost < 0 ? 999 : best.cost, s.left = best.cost < 0 ? 99 : best.left, s.right = best.cost < 0 ? 99 : best.right;
-    const int before[3] = {s.best, s.left, s.right};
-    if (every) {
-      memcpy(s.unit, needs, (size_t)units);
-      if (covered(&s)) split(&s, 0, 0, 0, 0, 0, 0);
-    } else {
-      int supply[7] = {0}; /* the scarcest first, keeping the printed order of equals */
-      for (int j = 0; j < s.slots; j++)
-        if (s.many[j]) for (int m = s.makes[j]; m; m &= m - 1) supply[__builtin_ctz(m)] += s.many[j];
-      for (int k = 0; k < units; k++) {
-        int at = k;
-        for (; at && supply[s.unit[at - 1]] > supply[needs[k]]; at--) s.unit[at] = s.unit[at - 1];
-        s.unit[at] = needs[k];
-      }
-      if (covered(&s)) buy(&s, 0, 0, 0, 0, 0);
-    }
-    if (s.best != before[0] || s.left != before[1] || s.right != before[2])
-      best = (Price){(int16_t)s.best, (int8_t)s.left, (int8_t)s.right, {(int8_t)s.far[0], (int8_t)s.far[1]}, (int8_t)s.free};
-    if (way >= 0) s.many[out[0]]++, s.many[out[1]]++, s.many[any] = 0;
-    if (!best.cost && !best.left && !best.right) break;
   }
-  return best;
+  return s.best.cost == 999 ? never : s.best;
 }
 
 /* ---- prices ---- */
@@ -624,13 +617,14 @@ static void activate(Game *g, int i, const Fx *f, int source);
 
 static void settle_island(Game *g, int i, int k) {
   Seat *p = &g->seat[i];
-  p->isle[p->isles++] = (uint8_t)k, p->stale = 1;
+  p->isle[p->isles++] = (uint8_t)k, update_city(p, &ISLE[k].fx);
   activate(g, i, &ISLE[k].fx, OWN_STAGE);
 }
 static void reward(Game *g, int i, int age) {
   Seat *p = &g->seat[i];
-  p->reward[p->rewards++] = g->project[age - 1], p->stale = 1;
-  activate(g, i, &PROJECT[g->project[age - 1]].fx, OWN_STAGE);
+  const int k = g->project[age - 1];
+  p->reward[p->rewards++] = (uint8_t)k, update_city(p, &PROJECT[k].fx);
+  activate(g, i, &PROJECT[k].fx, OWN_STAGE);
 }
 static void take_pawn(Game *g, int i, int age) {
   g->seat[i].pawns[age - 1]++;
@@ -670,7 +664,7 @@ static void build_stage(Game *g, int i, int option, int under, const Price *pay)
   int s = 0, f = 0;
   const Stage *stage = stage_option(p, option, &s, &f);
   p->stage_slot[p->stages] = (uint8_t)s, p->stage_form[p->stages] = (uint8_t)f, p->under[p->stages++] = CARD[under].color;
-  p->built |= (uint8_t)(1 << s), p->stale = 1;
+  p->built |= (uint8_t)(1 << s), update_city(p, &stage->fx);
   if (led_by(p, C_OCTAVIA)) gain(g, i, 2), queue(g, i, 0, 1);
   if (city(g, i)->fleet_power & 16) p->wave[p->waves++] = 1;
   activate(g, i, &stage->fx, p->board->copy[s][0] ? COPIED_STAGE : OWN_STAGE);
@@ -883,11 +877,38 @@ static void pick(Game *g, int i, int value) { g->pick[i][g->picks[i]++] = (uint8
 static void nobody(Game *g) { g->asked = 0, memset(g->picks, 0, sizeof g->picks); }
 
 static void pass(Game *g, int left) {
-  uint8_t hand[SEATS][HAND], held[SEATS];
+  uint8_t hand[SEATS][HAND], held[SEATS], whose[SEATS];
+  memcpy(whose, g->memory.whose, SEATS);
   for (int i = 0; i < g->n; i++) memcpy(hand[i], g->seat[i].hand, HAND), held[i] = g->seat[i].held;
   for (int i = 0; i < g->n; i++) {
-    Seat *to = &g->seat[left ? L(i) : R(i)];
-    memcpy(to->hand, hand[i], HAND), to->held = held[i];
+    const int next = left ? L(i) : R(i);
+    Seat *to = &g->seat[next];
+    memcpy(to->hand, hand[i], HAND), to->held = held[i], g->memory.whose[next] = whose[i];
+  }
+}
+
+static void forget_card(uint8_t *card, uint8_t *count, int c) {
+  for (int k = 0; k < *count; k++) if (card[k] == c) { card[k] = card[--*count]; return; }
+}
+/* Everyone remembers the hand they pass on, and what others build from it later. */
+static void remember(Game *g) {
+  Memory *m = &g->memory;
+  if (g->ask == FROM_DISCARDS) { /* what somebody takes from the pile is no longer there for whoever sold it */
+    EACH(i, g->asked) if (g->answer[i].kind != SKIP) {
+      m->old[g->answer[i].card] -= m->old[g->answer[i].card] > 0;
+      for (int o = 0; o < g->n; o++) for (int k = 0; k < m->hidden[o]; k++) if (m->sold[o][k] && m->gone[o][k] == g->answer[i].card) {
+        m->gone[o][k] = m->gone[o][--m->hidden[o]], m->sold[o][k] = m->sold[o][m->hidden[o]];
+        break;
+      }
+    }
+    return;
+  }
+  EACH(i, g->asked) {
+    const int hand = m->whose[i], c = g->answer[i].card, kind = g->answer[i].kind, open = kind == BUILD || kind == FREE;
+    m->count[i][hand] = g->seat[i].held, memcpy(m->card[i][hand], g->seat[i].hand, HAND);
+    if (kind == SKIP) continue;
+    if (!open && m->hidden[i] < HAND) m->sold[i][m->hidden[i]] = kind != STAGE, m->gone[i][m->hidden[i]++] = (uint8_t)c;
+    for (int o = 0; o < g->n; o++) if (o == i || open) forget_card(m->card[o][hand], &m->count[o][hand], c);
   }
 }
 
@@ -1035,10 +1056,11 @@ static int powers(Game *g, Frame *f) {
         if (!g->picks[f->a]) continue;
         g->asked = (uint8_t)(1 << f->a), ask(g, COPY_LEADER);
         STOP(4);
-        ME->copied[ME->copies++] = g->answer[f->a].card, ME->stale = 1;
+        const Fx *copy = &CARD[g->answer[f->a].card].fx;
+        ME->copied[ME->copies++] = g->answer[f->a].card, update_city(ME, copy);
         lead(g, f->a, g->answer[f->a].card);
-        activate(g, f->a, &CARD[g->answer[f->a].card].fx, FROM_COPY);
-        if (CARD[g->answer[f->a].card].fx.stevie) {
+        activate(g, f->a, copy, FROM_COPY);
+        if (copy->stevie) {
           nobody(g), g->given = 0;
           for (int k = 0; k < stage_options(ME); k++) if (cash_price(g, ME, k) <= ME->coins) pick(g, f->a, k);
           g->asked = (uint8_t)(1 << f->a);
@@ -1198,8 +1220,9 @@ static void fail_project(Game *g) {
 static int play_age(Game *g, Frame *f) {
   BEGIN
   g->last_turn = g->hands - 2;
+  memset(&g->memory, 0, sizeof g->memory), memcpy(g->memory.old, g->discards, CARDS);
   for (int i = 0; i < g->n; i++) {
-    g->seat[i].free_used = 0, g->seat[i].held = g->hands;
+    g->memory.whose[i] = (uint8_t)i, g->seat[i].free_used = 0, g->seat[i].held = g->hands;
     memcpy(g->seat[i].hand, g->deck[g->age - 1] + i * g->hands, g->hands);
   }
   for (g->turn = 0; g->turn <= g->last_turn; g->turn++) {
@@ -1295,12 +1318,12 @@ static void run(Game *g) {
 }
 void take_turn(Game *g, const Move *move) {
   EACH(i, g->asked) g->answer[i] = move[i];
+  if (g->ask == PLAY || g->ask == LAST_CARD || g->ask == FROM_DISCARDS) remember(g);
   run(g);
 }
 
 /* ---- points ---- */
 static int points_of(Game *g, int i, const Fx *f, int under) {
-  const Seat *p = city(g, i);
   int sum = f->points;
   for (int k = 0; k < f->tallies; k++) {
     const Tally *t = &f->tally[k];
@@ -1309,6 +1332,7 @@ static int points_of(Game *g, int i, const Fx *f, int under) {
     sum += t->limit && v > t->limit ? t->limit : v;
   }
   if (!f->special) return sum;
+  const Seat *p = city(g, i);
   if (f->set_points) {
     int least = 99;
     EACH(c, f->set_colors) if (p->color[c] < least) least = p->color[c];
@@ -1481,17 +1505,26 @@ void score(Game *g, int i, int out[COLUMNS]) {
   for (int k = 0; k < TOTAL; k++) out[TOTAL] += out[k];
 }
 
-int final_place(Game *g, int seat) {
-  int points[SEATS], coins[SEATS], place = 0;
+static int standings(Game *g, int *points, int *place) {
+  int total[SEATS], coins[SEATS], all = 0;
   for (int i = 0; i < g->n; i++) {
     int out[COLUMNS];
     score(g, i, out);
-    points[i] = out[COLUMNS - 1], coins[i] = g->seat[i].coins;
+    total[i] = points[i] = out[COLUMNS - 1], coins[i] = g->seat[i].coins, all += points[i];
   }
   if (g->options & TEAMS)
-    for (int i = 0; i < g->n; i += 2) points[i] = points[i + 1] = points[i] + points[i + 1], coins[i] = coins[i + 1] = coins[i] + coins[i + 1];
-  for (int i = 0; i < g->n; i++) place += points[i] > points[seat] || (points[i] == points[seat] && coins[i] > coins[seat]);
-  return g->options & TEAMS ? place / 2 : place;
+    for (int i = 0; i < g->n; i += 2) total[i] = total[i + 1] = total[i] + total[i + 1], coins[i] = coins[i + 1] = coins[i] + coins[i + 1];
+  for (int i = 0; i < g->n; i++) {
+    int ahead = 0;
+    for (int j = 0; j < g->n; j++) ahead += total[j] > total[i] || (total[j] == total[i] && coins[j] > coins[i]);
+    place[i] = g->options & TEAMS ? ahead / 2 : ahead;
+  }
+  return all;
+}
+int final_place(Game *g, int seat) {
+  int points[SEATS], place[SEATS];
+  standings(g, points, place);
+  return place[seat];
 }
 
 /* ---- setting up ---- */
@@ -1594,59 +1627,112 @@ void shuffle_setup(Setup *s, int n, int modules, int options, uint64_t seed) {
 
 /* First place is worth 1 and last place -1, plus a little for every point of lead. Partners share both. */
 void results(Game *g, float *out) {
-  int points[SEATS], all = 0, place[SEATS];
-  const int team = g->options & TEAMS ? 2 : 1;
-  for (int i = 0; i < g->n; i++) {
-    int column[COLUMNS];
-    score(g, i, column), points[i] = column[COLUMNS - 1], all += points[i], place[i] = final_place(g, i);
-  }
+  int points[SEATS], place[SEATS];
+  const int team = g->options & TEAMS ? 2 : 1, all = standings(g, points, place);
   for (int i = 0; i < g->n; i++) {
     const int mine = points[i] + (team == 2 ? points[i ^ 1] : 0);
     out[i] = 1 - 2 * (float)place[i] / (float)(g->n / team - 1) + 0.02f * ((float)mine / (float)team - (float)(all - mine) / (float)(g->n - team));
   }
 }
 
-/* Another game that looks the same to this seat. A card counts as seen when it is in its hand or in a city. It does not
-   remember hands that it passed on, so it knows a little less than a good player. */
+/* Shuffles cards from the same order every time, so that nothing depends on where they really are. */
+static void mix(uint64_t *seed, uint8_t *card, int count) {
+  for (int a = 1; a < count; a++) for (int b = a; b && card[b] < card[b - 1]; b--) { const uint8_t c = card[b]; card[b] = card[b - 1], card[b - 1] = c; }
+  shuffle(seed, card, count);
+}
+
+/* Another game that looks the same to this seat. A card counts as seen when it is in its hand or in a city, and in the
+   discard pile for whoever builds from it. The seat also remembers the hands that it passed on. */
 void imagine(Game *g, int seat, uint64_t seed) {
   Setup s;
-  uint8_t pool[256];
-  int count = 0, dealt = 0, top;
+  uint8_t pool[256], again[2 * SEATS * HAND];
+  int count = 0, dealt = 0, top, twice = 0, hidden = 0, lost = 0;
   shuffle_setup(&s, g->n, g->modules, g->options, seed);
   g->rng = draw(&seed);
   for (int k = 0; k < g->depth; k++) dealt |= g->frame[k].routine == AGE;
   for (int a = dealt ? g->age : g->age ? g->age - 1 : 0; a < 3; a++) memcpy(g->deck[a], s.deck[a], sizeof s.deck[a]);
-  if (dealt && g->ask != FROM_DISCARDS) {
+  Memory *m = &g->memory;
+  const int open = g->ask == FROM_DISCARDS;
+  if (!open) { /* what was discarded or put under a Wonder in the Ages before */
+    int seen[CARDS] = {0}, old = 0;
+    if (!dealt) memcpy(m->old, g->discards, CARDS);
+    for (int c = 0; c < CARDS; c++) old += m->old[c], g->discards[c] = (uint8_t)(g->discards[c] - m->old[c]), m->old[c] = 0;
+    for (int i = 0; i < g->n; i++) for (int k = 0; k < g->seat[i].cards; k++) seen[g->seat[i].card[k]]++;
+    for (int a = 0; a < g->age - 1; a++) for (int k = 0; k < g->n * g->hands; k++) {
+      const uint8_t c = g->deck[a][k];
+      if (seen[c]) seen[c]--, again[twice++] = c;
+      else pool[count++] = c;
+    }
+    shuffle(&seed, pool, count);
+    while (count < old) pool[count++] = again[--twice];
+    while (old--) { const uint8_t c = pool[--count]; g->discards[c]++, m->old[c]++; }
+    count = twice = 0;
+  }
+  if (dealt) {
     /* This Age: whatever is not in sight goes back to the other hands, the discards and under the Wonders. */
     int seen[CARDS] = {0}, spare = 0, thrown = 0;
-    uint8_t rare[CARDS];
+    uint8_t rare[CARDS], rest[SEATS * HAND], own[CARDS] = {0};
     for (int k = 0; k < g->seat[seat].held; k++) seen[g->seat[seat].hand[k]]++;
     for (int i = 0; i < g->n; i++) for (int k = 0; k < g->seat[i].cards; k++) seen[g->seat[i].card[k]]++;
+    for (int k = 0; k < g->n; k++) for (int q = 0; k != m->whose[seat] && q < m->count[seat][k]; q++) seen[m->card[seat][k][q]]++;
+    for (int k = 0; k < m->hidden[seat]; k++) if (!open || !m->sold[seat][k]) seen[m->gone[seat][k]]++, own[m->gone[seat][k]] += m->sold[seat][k];
+    for (int c = 0; open && c < CARDS; c++) seen[c] += g->discards[c] - m->old[c];
     for (int c = 0; c < CARDS; c++) /* nobody knows which guilds and Cities cards were left out */
       if (CARD[c].age == g->age && !(CARD[c].need & ~g->modules) && (CARD[c].guild || CARD[c].color == BLACK) && !seen[c]) rare[spare++] = (uint8_t)c;
     shuffle(&seed, rare, spare);
     for (int k = 0; k < g->n * g->hands; k++) {
       const uint8_t c = g->deck[g->age - 1][k];
-      if (seen[c]) seen[c]--;
+      if (seen[c]) seen[c]--, again[twice++] = c;
       else pool[count++] = (CARD[c].guild || CARD[c].color == BLACK) && spare ? rare[--spare] : c;
     }
+    /* Some cards are also in the deck of the Age before. When the ones in sight came from there, the pool is short, so some go back. */
+    for (int c = 0; !open && c < CARDS; c++) {
+      const int now = g->discards[c] - m->old[c], keep = own[c] < now ? own[c] : now; /* it knows what it sold itself */
+      thrown += now - keep, g->discards[c] = (uint8_t)(m->old[c] + keep);
+    }
+    for (int i = 0; i < g->n; i++) hidden += i == seat || m->count[seat][m->whose[i]] ? 0 : g->seat[i].held;
+    shuffle(&seed, again, twice);
+    for (int k = 0; k < twice && count < hidden + thrown; k++) {
+      int before = 0;
+      for (int q = 0; g->age > 1 && q < g->n * g->hands; q++) before |= g->deck[g->age - 2][q] == again[k];
+      if (before) pool[count++] = again[k];
+    }
     shuffle(&seed, pool, count);
-    for (int i = 0; i < g->n; i++) for (int k = 0; i != seat && k < g->seat[i].held && count; k++) g->seat[i].hand[k] = pool[--count];
-    for (int c = 0; c < CARDS; c++) if (CARD[c].age == g->age) thrown += g->discards[c], g->discards[c] = 0;
+    for (int i = 0; i < g->n; i++) {
+      const int known = m->count[seat][m->whose[i]];
+      if (i == seat) continue;
+      if (known) { /* some of these cards, and the others are gone */
+        uint8_t hand[HAND];
+        memcpy(hand, m->card[seat][m->whose[i]], HAND), shuffle(&seed, hand, known);
+        for (int k = 0; k < known; k++) if (k < g->seat[i].held) g->seat[i].hand[k] = hand[k]; else rest[lost++] = hand[k];
+      } else for (int k = 0; k < g->seat[i].held && count; k++) g->seat[i].hand[k] = pool[--count];
+    }
+    while (lost) pool[count++] = rest[--lost];
+    shuffle(&seed, pool, count);
     while (thrown-- && count) g->discards[pool[--count]]++;
-  } else if (!dealt) { /* Leaders or tiles still go around */
+  } else { /* Leaders or tiles still go around */
     for (int i = 0; i < g->n; i++) for (int k = 0; i != seat && k < g->seat[i].held; k++) pool[count++] = g->seat[i].hand[k];
-    shuffle(&seed, pool, count);
+    mix(&seed, pool, count);
     for (int i = 0; i < g->n; i++) for (int k = 0; i != seat && k < g->seat[i].held; k++) g->seat[i].hand[k] = pool[--count];
   }
   count = 0;
+  if (g->modules & BABEL && g->ask != TILE && g->ask != DRAFT) { /* the tiles of the others */
+    uint32_t used = 0;
+    for (int k = 0; k < g->placed; k++) used |= 1u << g->tower[k];
+    for (int k = 0; k < g->tiles_down; k++) used |= 1u << g->laid[k];
+    for (int k = 0; k < g->seat[seat].tiles; k++) used |= 1u << g->seat[seat].tile[k];
+    for (int t = 1; t <= 24; t++) if (!(used >> t & 1)) pool[count++] = (uint8_t)t;
+    shuffle(&seed, pool, count);
+    for (int i = 0; i < g->n; i++) for (int k = 0; i != seat && k < g->seat[i].tiles; k++) g->seat[i].tile[k] = pool[--count];
+    count = 0;
+  }
   if (g->ask != GIVE_LEADER && g->ask != TAKE_LEADER) {
     for (int i = 0; i < g->n; i++) for (int k = 0; i != seat && k < g->seat[i].leaders; k++) pool[count++] = g->seat[i].leader[k];
     top = count;
     for (int k = 0; k < g->box; k++) pool[top++] = g->leader_box[k];
-    shuffle(&seed, pool, top), count = top;
+    mix(&seed, pool, top), count = top;
     for (int i = 0; i < g->n; i++) for (int k = 0; i != seat && k < g->seat[i].leaders; k++) g->seat[i].leader[k] = pool[--count];
     memcpy(g->leader_box, pool, g->box);
   }
-  for (int a = 0; a < 3; a++) shuffle(&seed, g->isle[a], g->isles[a]);
+  for (int a = 0; a < 3; a++) mix(&seed, g->isle[a], g->isles[a]);
 }

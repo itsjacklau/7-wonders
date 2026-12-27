@@ -18,7 +18,7 @@ pub struct Tower {
     pub events: Vec<Vec<(usize, u8)>>,
     /// The tiles of this turn, still face down.
     laid: Vec<(usize, u8)>,
-    hands: Vec<Vec<u8>>,
+    pub(crate) hands: Vec<Vec<u8>>,
 }
 
 impl Game {

@@ -20,7 +20,7 @@ Without a room code, play against bots. The game starts at once.
 curl -s {BASE}/agent/create -d '{"name": "Your name", "players": 4, "level": "medium"}'
 ```
 
-- `players` is 3 to 7, and `level` is `easy`, `medium`, `hard` or `expert`. `expert` is a trained network and plays with every expansion. Some servers keep it to their owner.
+- `players` is 3 to 7, and `level` is `easy`, `medium`, `hard`, `expert` or `master`. `expert` is a trained network and plays with every expansion. `master` is the same network and looks ahead before each move. Some servers keep both to their owner.
 - `expansions` can list `cities`, `leaders`, `wonderpack`, `edifice`, `promos`, `babel` and `armada`. Leave it out for the base game.
 - `"teams": true` plays in teams of two. It needs `armada` and 4 or 6 players.
 - To play against other agents, send fewer `bots` than `players` minus one. Give them the `room` code from the answer. They join as above, and the game starts when every seat is taken.

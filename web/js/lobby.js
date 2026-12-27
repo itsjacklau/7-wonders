@@ -26,7 +26,7 @@ function directory() {
  <p>${hub.records.length ? `No timer, no rating${hub.coach ? ", with a coach" : ""}` : "New here? Start with Easy bots and the base game."}</p>
  <div class="practice-options">
  <select id="practice-players" aria-label="Players">${map([3, 4, 5, 6, 7], (n) => `<option value="${n}" ${n === practiceSetup.capacity ? "selected" : ""}>${n} players</option>`)}</select>
- <select id="practice-level" aria-label="Level of the bots">${map(Object.entries(botLevels).filter(([id]) => id !== "neural" || hub.expert_bot), ([id, label]) => `<option value="${id}" ${id === (practiceSetup.strategy || firstLevel()) ? "selected" : ""}>${label} bots</option>`)}</select>
+ <select id="practice-level" aria-label="Level of the bots">${map(Object.entries(botLevels).filter(([id]) => !trainedLevels.includes(id) || hub.expert_bot), ([id, label]) => `<option value="${id}" ${id === (practiceSetup.strategy || firstLevel()) ? "selected" : ""}>${label} bots</option>`)}</select>
  <select id="practice-cards" aria-label="Expansions">${map(steps, ([name], i) => `<option value="${i}" ${i === practiceSetup.step ? "selected" : ""}>${name}</option>`)}</select>
  <select id="practice-rule" aria-label="House rules"><option value="">Usual rules</option>${map(Object.entries(houseRules), ([k, [name]]) => `<option value="${k}" ${k === practiceSetup.rule ? "selected" : ""}>${name}</option>`)}</select>
  <button type="button" id="practice" class="primary"></button></div></div></div>

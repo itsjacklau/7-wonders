@@ -44,14 +44,18 @@ ANCHOR = neural.champions()[-1]["rating"]["every"]
 # so these stay. A new Expert gets a higher number. Only an agent in the arena moves with it, because it keeps its games.
 BOT_RATINGS = dict(neural=ANCHOR, adaptive=1640, merchant=1650, scholar=1620, warlord=1640, greedy=1450, random=980)
 
+# How much stronger the Expert is when it looks ahead, measured with training/src/panel.c.
+AHEAD = dict(base=33, some=31, all=43)
+
 
 def bot_rating(level, expansions, when=None):
     """The rating of a bot in this kind of game. ``when`` is the time of an older game, which had the Expert of that time."""
-    if level != "neural":
+    if level not in ("neural", "search"):
         return BOT_RATINGS[level]
     known = neural.champions()
     then = next((c for c in reversed(known) if when is None or c["since"] <= when), known[0])
-    return then["rating"][kinds(expansions, 3)[0]]
+    kind = kinds(expansions, 3)[0]
+    return then["rating"][kind] + (AHEAD[kind] if level == "search" else 0)
 
 
 def weights(folder, number):

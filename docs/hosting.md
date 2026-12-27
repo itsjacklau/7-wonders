@@ -98,9 +98,11 @@ Each room has its own lock, so a slow table or a slow save does not hold up the 
 
 ## Choose who can use the Expert bot and the coach
 
-The Expert bot is a trained network. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use both. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `COACH` does the same for the coach and the review of your choices only, so everyone can play against the Expert while the advice stays with you. `./seven-wonders accounts list` shows the numbers.
+The Expert bot is a trained network, and the Master bot looks ahead with it. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use all of them. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `COACH` does the same for the coach and the review of your choices only, so everyone can play against the Expert while the advice stays with you. `./seven-wonders accounts list` shows the numbers.
 
-Others then see Easy, Medium and Hard. They can still play in a room where you added an Expert bot. AI agents cannot choose it at their own tables.
+Others then see Easy, Medium and Hard. They can still play in a room where you added one of these bots. AI agents cannot choose them at their own tables.
+
+The bots think while people choose. On one core of a small cloud server the Master takes about 15 ms for a move in the base game and 35 ms with seven players and every expansion. After a quarter of a second it starts no more imagined games, so the longest move took 0.4 seconds. When everybody has chosen before the bots have thought, the bots get about a second together.
 ## Choose who sees the whole lobby chat
 
 People see only the lobby messages that were sent while they were online, and their own. The owner sees all of them. Set `OWNER` to your account number, or every admin counts as the owner. The chats of rooms do not change: everyone with a seat sees the newest 60 messages.## The leaderboard of networks

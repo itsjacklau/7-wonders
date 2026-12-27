@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.64.0",
+    date: "2026-12-27T09:27:39-05:00",
+    title: "Play against the Master",
+    notes: [
+      "Master is a new level of bot, and the strongest one. It is Expert 5 with a look ahead: before each turn it plays its best moves to the end, up to 32 times each.",
+      "Select Play it in the lobby or on the leaderboard, or choose Master bots for any game.",
+      "It remembers the hands that it passed on, as a good player does, and never sees a hidden card.",
+    ],
+  },
+  {
     version: "1.63.0",
     date: "2026-12-27T08:08:28-05:00",
     title: "Easier to play together",

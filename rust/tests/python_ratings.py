@@ -13,7 +13,7 @@ from seven_wonders import ratings
 from seven_wonders.arena import bot_rating
 from seven_wonders.table import EXPANSIONS
 
-LEVELS = ["random", "greedy", "adaptive", "warlord", "merchant", "scholar", "neural"]
+LEVELS = ["random", "greedy", "adaptive", "warlord", "merchant", "scholar", "neural", "search"]
 START = 1798221600  # the evening before the first Expert
 
 
