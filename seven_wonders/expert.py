@@ -22,7 +22,7 @@ from seven_wonders.engine.rules.armada import SHIPYARDS, TRACKS
 FILES = {kind: Path(__file__).with_name(name) for kind, name in dict(some="expert.bin", base="expert-base.bin", all="expert-all.bin").items()}
 WEIGHTS = FILES["some"]
 # From a seat's value to its chance to win: training/judge fitted these on each network's games against itself.
-CHANCE = dict(some=(-0.073, 2.461, -1.250), base=(-0.142, 2.935, -1.407), all=(-0.232, 2.243, -1.152))
+CHANCE = dict(some=(-0.111, 2.590, -1.261), base=(-0.142, 2.935, -1.407), all=(-0.228, 2.286, -1.172))
 MODULES = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
 RESOURCES = ["wood", "stone", "bricks", "ore", "glass", "linen", "paper"]
 COLORS = ["brown", "grey", "blue", "yellow", "red", "green", "purple", "black", "white"]

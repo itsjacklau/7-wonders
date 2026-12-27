@@ -668,9 +668,9 @@ impl Champion {
     /// From a seat's value to its chance to win: `training/judge` fitted these on games of each network against itself.
     fn chance(self, value: f64, players: usize) -> f64 {
         let (start, worth, rivals) = match self {
-            Champion::Some => (-0.073, 2.461, -1.250),
+            Champion::Some => (-0.111, 2.590, -1.261),
             Champion::Base => (-0.142, 2.935, -1.407),
-            Champion::All => (-0.232, 2.243, -1.152),
+            Champion::All => (-0.228, 2.286, -1.172),
         };
         1.0 / (1.0 + (-(start + worth * value + rivals * ((players - 1) as f64).ln())).exp())
     }

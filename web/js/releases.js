@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.61.0",
+    date: "2026-12-27T03:19:28-05:00",
+    title: "A stronger Expert with expansions",
+    notes: [
+      "The Expert has two new networks. Against the one before, it finishes ahead in 51% of games with all expansions and 52% with some.",
+      "The base game keeps its network.",
+      "The coach, Hint and the review of a game use the new Expert too.",
+    ],
+  },
+  {
     version: "1.60.1",
     date: "2026-12-26T23:27:57-05:00",
     title: "Tidier on a phone",

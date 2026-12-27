@@ -104,7 +104,7 @@ There, open **Train an AI**, choose the file and give it a name. It appears unde
 
 ### Become the Expert
 
-The Expert bot is always the strongest network so far. It is three files, and each one plays the games in which it is the strongest: `expert-base.bin` the base game, `expert-all.bin` five or more expansions with Armada, and `expert.bin` all others and teams. A network that learned one kind of game is weak in the others. The one for all expansions finishes ahead of `expert.bin` in 54% of those games, and in only 21% of base games.
+The Expert bot is always the strongest network so far. It is three files, and each one plays the games in which it is the strongest: `expert-base.bin` the base game, `expert-all.bin` five or more expansions with Armada, and `expert.bin` all others and teams. A network that learned one kind of game is weak in the others. The one for all expansions finishes ahead of `expert.bin` in 52% of those games, and in only 19% of base games.
 
 ```sh
 python3 tools/crown.py my.net base       # or all, or some
@@ -176,9 +176,9 @@ The Expert that is online now won, as one player against Hard bots at tables of 
 
 | Games | Won |
 | --- | --- |
-| Every expansion | 99% of 400 |
-| A random mix of expansions | 90% of 400 |
-| Base game only | 74% of 400 |
+| Every expansion | 97% of 1,600 |
+| A random mix of expansions | 87% of 800 |
+| Base game only | 74% of 1,600 |
 
 It won all of 200 games with every expansion against Medium bots, and all of 200 against Easy bots. It chooses a move in about 2 milliseconds in plain Python.
 
@@ -187,8 +187,8 @@ The first Expert had two hidden layers of 256 and learned from 2.97 million game
 | Network | Started from | Games against itself | Time |
 | --- | --- | --- | --- |
 | `expert-base.bin` | Nothing | 128 million | 5 hours |
-| `expert-all.bin` | The first Expert | 63 million | 11 hours |
-| `expert.bin` | The first Expert | 35 million | 5 hours |
+| `expert-all.bin` | The first Expert | 96 million | 15 hours |
+| `expert.bin` | The first Expert | 80 million | 9 hours |
 
 An early step of `expert-all.bin` also learned from 4,800 games with [searched moves](#look-ahead).
 
@@ -198,9 +198,9 @@ The network also estimates how well each seat will do. `make judge && ./judge ..
 
 | Asked at the start of | Its favorite won | The leader on points won | A guess would win |
 | --- | --- | --- | --- |
-| Age I | 38% | 22% | 22% |
-| Age II | 50% | 29% | 22% |
-| Age III | 62% | 46% | 22% |
+| Age I | 37% | 21% | 22% |
+| Age II | 51% | 29% | 22% |
+| Age III | 63% | 47% | 22% |
 
 All seats play equally well here, so nobody could be right every time. The hidden cards still decide much.
 

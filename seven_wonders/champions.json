@@ -23,5 +23,14 @@
     "about": "New networks for every kind of game.",
     "ahead": { "base": 53.41, "all": 56.33, "some": 58.49 },
     "deals": { "base": 20000, "all": 8000, "some": 3000 }
+  },
+  {
+    "name": "Expert 4",
+    "by": "itsjacklau",
+    "since": "2026-12-27T02:53:51-05:00",
+    "rating": { "every": 2087, "base": 2079, "some": 2071, "all": 2115 },
+    "about": "New networks for games with expansions.",
+    "ahead": { "all": 50.82, "some": 51.55 },
+    "deals": { "all": 8000, "some": 3000 }
   }
 ]
