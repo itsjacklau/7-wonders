@@ -43,4 +43,10 @@ EOF
 codesign --force --sign - "$app/Resources/seven-wonders"
 codesign --force --sign - "$work/disk/7 Wonders.app"
 ln -s /Applications "$work/disk/Applications"
-hdiutil create -quiet -ov -volname "7 Wonders" -srcfolder "$work/disk" -format UDZO "$2.dmg"
+# macOS sometimes still reads the new files and says "Resource busy". Then a later try works.
+tries=1
+until hdiutil create -ov -volname "7 Wonders" -srcfolder "$work/disk" -format UDZO "$2.dmg"; do
+    [ $tries -lt 5 ] || exit 1
+    tries=$((tries + 1))
+    sleep 5
+done

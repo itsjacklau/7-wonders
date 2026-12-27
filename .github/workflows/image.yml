@@ -53,7 +53,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           deploy/mac/app.sh seven-wonders "$NAME"
-          mkdir disk && hdiutil attach -nobrowse -mountpoint disk "$NAME.dmg" && cp -R "disk/7 Wonders.app" . && hdiutil detach -force disk
+          mkdir disk && hdiutil attach -nobrowse -mountpoint disk "$NAME.dmg" && cp -R "disk/7 Wonders.app" . && hdiutil detach -force "$PWD/disk"
           codesign --verify --deep --strict "./7 Wonders.app"
           open "7 Wonders.app" && sleep 15
           curl -fsS http://127.0.0.1:47173/healthz
