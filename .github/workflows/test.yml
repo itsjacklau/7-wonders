@@ -9,6 +9,8 @@ permissions:
 
 jobs:
   test:
+    # The private repository has few free minutes, so its tests run with tools/check.py. A run by hand still works.
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:

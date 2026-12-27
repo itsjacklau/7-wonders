@@ -1,6 +1,6 @@
 """Publish the last commit to Azure and wait until the site serves it.
 
-Needs the Azure CLI, signed in with access to the web app.
+Needs Rust, uv and the Azure CLI, signed in with access to the web app.
 """
 
 import argparse
@@ -17,11 +17,12 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAM = ROOT / "rust/target/x86_64-unknown-linux-musl/release/seven-wonders"
+TARGET = "x86_64-unknown-linux-musl"
+PROGRAM = ROOT / f"rust/target/{TARGET}/release/seven-wonders"
 GROUP, APP = "your-resource-group", "your-app-name"
 SITE = f"https://{APP}.azurewebsites.net/"
 SAVES = f"https://{APP}.scm.azurewebsites.net/api/vfs/data/"
-FILES = ["seven_wonders", "web"]
+FILES = ["seven_wonders", "web", "rust"]
 # The web app is set up to start this file. It starts the Rust program from a local disk, where programs may run.
 # With the app setting SERVER=python the Python server takes over.
 START = """import os, shutil, sys, tempfile
@@ -32,7 +33,7 @@ if os.environ.get("SERVER") == "python":
 
     main()
 else:
-    program = shutil.copy("your-resource-group", tempfile.mkdtemp())
+    program = shutil.copy("seven-wonders", tempfile.mkdtemp())
     os.chmod(program, 0o755)
     os.execv(program, [program, *sys.argv[1:]])
 """
@@ -42,6 +43,13 @@ def run(*command):
     return subprocess.run(
         command, cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True
     ).stdout.strip()
+
+
+def build():
+    """Make the program for Linux. Zig, from the package of cargo-zigbuild, is the C compiler for it on any computer."""
+    run("rustup", "target", "add", TARGET)
+    tool = "uvx --from cargo-zigbuild==0.25.1 cargo-zigbuild zigbuild --locked --release --manifest-path rust/Cargo.toml"
+    run(*tool.split(), "--target", TARGET)
 
 
 def build_id():
@@ -98,10 +106,9 @@ def main():
     args = parser.parse_args()
     if run("git", "status", "--porcelain", "--", *FILES):
         sys.exit("Commit your changes first. Only committed files are published.")
-    if not PROGRAM.is_file():
-        sys.exit("Build the server first: cargo build --release --target x86_64-unknown-linux-musl in the folder rust.")
-    build = build_id()
-    if is_live(build):
+    build()
+    version = build_id()
+    if is_live(version):
         return print(f"{SITE} already runs this version.")
     if not args.interrupt and (games := games_in_progress()):
         sys.exit(
@@ -110,10 +117,10 @@ def main():
         )
     with tempfile.TemporaryDirectory() as folder:
         package = str(Path(folder) / "app.zip")
-        run("git", "archive", "--format=zip", "-o", package, "HEAD", *FILES)
+        run("git", "archive", "--format=zip", "-o", package, "HEAD", "seven_wonders", "web")
         with zipfile.ZipFile(package, "a") as files:
             files.writestr("server.py", START)
-            files.write(PROGRAM, "your-resource-group", zipfile.ZIP_DEFLATED)
+            files.write(PROGRAM, "seven-wonders", zipfile.ZIP_DEFLATED)
         # Status tracking can hang long after the site is up, so check the page instead.
         run(
             *f"az webapp deploy -g {GROUP} -n {APP} --type zip --clean true".split(),
@@ -122,7 +129,7 @@ def main():
         )
     start = time.monotonic()
     while time.monotonic() - start < 300:
-        if is_live(build):
+        if is_live(version):
             return print(f"Live after {time.monotonic() - start:.0f}s: {SITE}")
         time.sleep(3)
     sys.exit("Uploaded, but the site is not serving this version after five minutes.")

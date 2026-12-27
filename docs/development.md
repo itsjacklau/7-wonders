@@ -8,9 +8,7 @@ Before you change how something looks, read the [design playbook](design.md).
 
 ## Run the tests
 
-GitHub runs all of these for every pull request and every push to `main`.
-
-| Command | What it checks |
+`python3 tools/check.py` runs all of these on your computer, several at once, in about five minutes.| Command | What it checks |
 | --- | --- |
 | `python3 -S -m unittest discover -s tests` | Rules, scores, privacy, saves, reconnects, AI agents, and that the C rules match the Python rules |
 | `python3 -S tests/playthroughs.py` | 400 complete games over all seat counts and expansion mixes |
@@ -18,6 +16,7 @@ GitHub runs all of these for every pull request and every push to `main`.
 | `node tests/cards.mjs` | Card text, pictures and symbols, and the release list |
 | `node tests/replay.mjs` | Replays show the same cities as the games they came from |
 | `make -C training check` | The C rules, with memory and arithmetic checks |
+| `cargo test --release --manifest-path rust/Cargo.toml` | The [Rust server](#the-rust-server) gives the same answers as the Python one |
 
 Three more to run by hand:
 
@@ -67,7 +66,7 @@ The files in `seven_wonders/`:
 
 ## The Rust server
 
-`rust/` is the same server in Rust, with a file for most of the Python ones and `actions.rs`, `directory.rs` and `api.rs` for what `rooms.py` does. Both read and write the same saves and accounts. From the main folder, `cargo run --release --manifest-path rust/Cargo.toml` starts it with the options of the Python server, and `-- --help` lists them.Its tests send the same random requests to both servers and compare every answer and saved file: `cargo test --release --manifest-path rust/Cargo.toml`. `GAMES=200 FIRST=1000` tries others. A change to the rules or to an answer must therefore be made in both. Training, the tools and Docker use the Python version.
+`rust/` is the same server in Rust, with a file for most of the Python ones and `actions.rs`, `directory.rs` and `api.rs` for what `rooms.py` does. Both read and write the same saves and accounts. From the main folder, `cargo run --release --manifest-path rust/Cargo.toml` starts it with the options of the Python server, and `-- --help` lists them.Its tests send the same random requests to both servers and compare every answer and saved file. `GAMES=200 FIRST=1000` tries others. A change to the rules or to an answer must therefore be made in both. Training, the tools and Docker use the Python version.
 
 ## The browser files
 
