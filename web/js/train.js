@@ -81,7 +81,7 @@ function showTraining() {
     heading("train", "Teach a neural network to play 7 Wonders, and see how it does against everyone else’s", btn("Leaderboard", "ranking:networks")) +
     `<section class="train">
  <div class="train-start"><p>${trainWay === "own" ? "You get the game and a simple example. How you train is up to you." : "It takes about 15 minutes. You do not need to know anything about AI."}</p>${choices("trainWay", { own: "Your own method", ready: "Our trainer", agent: "An AI agent" }, trainWay, "How to start")}</div>
- <ol class="train-steps">${map(trainingSteps(), ([title, text, body, id], i) => `<li${id ? ` id="${id}"` : ""}><b class="step-number">${i + 1}</b><div><h3>${title}</h3><p>${text}</p></div><div>${body}</div></li>`)}</ol>
+ <ol class="train-steps">${map(trainingSteps(), ([title, text, body, id], i) => `<li${id ? ` id="${id}"` : ""}><b class="step-number">${i + 1}</b><div><h3 aria-level="2">${title}</h3><p>${text}</p></div><div>${body}</div></li>`)}</ol>
  <h2>The same for everyone</h2>
  <ul class="train-tiles">${map(fairness, ([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`)}</ul>
  ${trainWay === "own" ? "" : `<h2>What to expect</h2>

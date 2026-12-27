@@ -128,6 +128,121 @@ function go(key, how = "push") {
   }
   else library();
 }
+// An answer with the rooms and the records: the lobby and the pages around it. Returns what to do next, if anything.
+function showRooms(s, op) {
+  if (["delete", "restore"].includes(op)) {
+    dialog.close();
+    $("#game-log").hidden = true;
+    notify(
+      {
+        delete: "Room moved to Deleted rooms",
+        restore: "Room restored",
+      }[op],
+    );
+  }
+  if (["profile", "password", "ranks"].includes(op)) {
+    hub = s;
+    dialog.close();
+    navigation();
+    records();
+    if (op === "password") notify("Password changed.");
+    if (op === "profile") notify("Profile saved.");
+    if (op === "ranks")
+      notify(hub.ranks_since ? "Leaderboard reset." : "All games count again.");
+    return;
+  }
+  if (page === "boot" || page === "auth") {
+    remember.set("account", true);
+    hub = s;
+    return openAddress(location.pathname + location.hash);
+  } else {
+    if (hub.name !== s.name) {
+      hub = s;
+      go("lobby");
+    }
+    const changed =
+      JSON.stringify([s.rooms, s.records, s.leaders, s.ranked_leaders, s.deleted]) !==
+      JSON.stringify([hub.rooms, hub.records, hub.leaders, hub.ranked_leaders, hub.deleted]);
+    const before = unfinishedGame();
+    hub = s;
+    turnNews(s.rooms);
+    lastGame = "";
+    if (unfinishedGame() !== before) navigation();
+    if (page === "lobby") roomList();
+    else if (changed && ["history", "profile", "ranks"].includes(page))
+      recordsAgain();
+  }
+}
+// An answer with a room: the waiting room, the choice of a side, the table or the final scores.
+function showTable(s, op, props) {
+  if (
+    state?.step !== s.step ||
+    state?.phase !== s.phase ||
+    (state?.drafting == null) !== (s.drafting == null) ||
+    // Another player's pick must not close the Wonder you are reading about.
+    (s.drafting && !s.offer.includes(state?.offer[0])) ||
+    !["sync", "watch"].includes(op)
+  )
+    dialog.close();
+  const previous = state;
+  if (!s.can_freeze || previous?.step !== s.step) freezing = false;
+  if (s.pick >= s.actions?.length) {
+    s.pick -= s.actions.length;
+    freezing = true;
+  }
+  state = s;
+  if (previous?.phase !== s.phase)
+    screen(["lobby", "setup"].includes(s.phase) ? "table" : s.phase);
+  else if (op === "pick" && previous.step !== s.step) window.scrollTo(0, 0);
+  code = s.code;
+  // A link to the game that is still on the table leads to the room, and Back must not lead to that link again.
+  visit(roomPath(code), location.pathname === roomPath(code, s.round) ? "replace" : "push");
+  if (s.phase === "lobby" && previous?.drafting != null && s.drafting == null)
+    notify("Someone left, so the draft will start over.");
+  if (atTable() && previous?.code === s.code && previous.round === s.round)
+    announceAbsence(s, previous);
+  offset = s.now * 1000 - Date.now();
+  const peeking = peekTarget !== null;
+  hidePeek();
+  // Drawing the table again must not send keyboard players back to the top of the page.
+  const focused = main.contains(document.activeElement) && document.activeElement.dataset.cmd;
+  main.innerHTML =
+    s.phase === "lobby"
+      ? lobby(s)
+      : s.phase === "setup"
+        ? sideSetup(s)
+        : game(s, previous);
+  const again = focused && main.querySelector(`[data-cmd="${CSS.escape(focused)}"]`);
+  if (again) again.focus({ preventScroll: true });
+  else if (byKeyboard && !dialog.open && document.activeElement === document.body)
+    main.querySelector('.hand button, [data-cmd^="pick:"], .loss-tokens button')?.focus();
+  const myTurn =
+    s.phase === "lobby"
+      ? !!s.drafting?.includes(s.me)
+      : s.phase === "setup"
+        ? !s.players[s.me].side
+        : s.actions.length > 0 && s.pick == null;
+  if (myTurn && s.pace === "days" && previous?.code === s.code && previous.step !== s.step) tellTurn(s.title);
+  document.title = (myTurn ? "● Your turn · " : "") + "7 Wonders";
+  if (s.cities) sayTurn(s, myTurn);
+  if (op === "ping") notify("Pinged " + s.players[props.seat].name);
+  showPing(s);
+  if (playing) updateMusic();
+  if (s.cities) {
+    if (!$("#game-log").hidden) renderLog(s);
+    fitHand();
+    effects(s, previous);
+    ageRecap(s, previous);
+    keepPeek(peeking);
+    document.fonts.ready.then(fitHand);
+  }
+  if (s.deadline) {
+    main
+      .querySelector("h2")
+      .insertAdjacentHTML("beforeend", ' <span id="clock"></span>');
+    tick();
+  }
+}
 const clientProtocol = 2;
 const offlineMessage = "Connection lost. Reconnecting…";
 async function post(data, signal) {
@@ -146,6 +261,8 @@ async function post(data, signal) {
 }
 // Seconds the server holds a refresh until something changes at the table.
 const holdFor = 20;
+// The step of a choice that may have been lost with the connection.
+let unsent = null;
 let serial = 0,
   polling = false,
   held;
@@ -187,7 +304,10 @@ async function api(op, props = {}, background = false) {
       fail = false;
       for (const box of document.querySelectorAll(".error"))
         if (box.textContent === offlineMessage) box.textContent = "";
-      notify("Reconnected");
+      // The table shows whether a choice arrived before the connection broke.
+      const lost = unsent === state?.step && (s.unchanged || (s.step === unsent && s.pick == null));
+      notify(lost ? "Reconnected. Your choice was not sent, so choose again." : "Reconnected");
+      unsent = null;
     }
     if (s.accountChanged) return location.reload();
     if (s.signedOut) {
@@ -221,47 +341,7 @@ async function api(op, props = {}, background = false) {
       return;
     }
     if (s.rooms) {
-      if (["delete", "restore"].includes(op)) {
-        dialog.close();
-        $("#game-log").hidden = true;
-        notify(
-          {
-            delete: "Room moved to Deleted rooms",
-            restore: "Room restored",
-          }[op],
-        );
-      }
-      if (["profile", "password", "ranks"].includes(op)) {
-        hub = s;
-        dialog.close();
-        navigation();
-        records();
-        if (op === "password") notify("Password changed.");
-        if (op === "profile") notify("Profile saved.");
-        if (op === "ranks")
-          notify(hub.ranks_since ? "Leaderboard reset." : "All games count again.");
-        return;
-      }
-      if (page === "boot" || page === "auth") {
-        hub = s;
-        after = openAddress(location.pathname + location.hash);
-      } else {
-        if (hub.name !== s.name) {
-          hub = s;
-          go("lobby");
-        }
-        const changed =
-          JSON.stringify([s.rooms, s.records, s.leaders, s.ranked_leaders, s.deleted]) !==
-          JSON.stringify([hub.rooms, hub.records, hub.leaders, hub.ranked_leaders, hub.deleted]);
-        const before = unfinishedGame();
-        hub = s;
-        turnNews(s.rooms);
-        lastGame = "";
-        if (unfinishedGame() !== before) navigation();
-        if (page === "lobby") roomList();
-        else if (changed && ["history", "profile", "ranks"].includes(page))
-          recordsAgain();
-      }
+      after = showRooms(s, op);
       return;
     }
     if (s.review) {
@@ -278,69 +358,7 @@ async function api(op, props = {}, background = false) {
       after = () => invitation(s.room);
       return;
     }
-    if (
-      state?.step !== s.step ||
-      state?.phase !== s.phase ||
-      (state?.drafting == null) !== (s.drafting == null) ||
-      // Another player's pick must not close the Wonder you are reading about.
-      (s.drafting && !s.offer.includes(state?.offer[0])) ||
-      !["sync", "watch"].includes(op)
-    )
-      dialog.close();
-    const previous = state;
-    if (!s.can_freeze || previous?.step !== s.step) freezing = false;
-    if (s.pick >= s.actions?.length) {
-      s.pick -= s.actions.length;
-      freezing = true;
-    }
-    state = s;
-    if (previous?.phase !== s.phase)
-      screen(["lobby", "setup"].includes(s.phase) ? "table" : s.phase);
-    else if (op === "pick" && previous.step !== s.step) window.scrollTo(0, 0);
-    code = s.code;
-    // A link to the game that is still on the table leads to the room, and Back must not lead to that link again.
-    visit(roomPath(code), location.pathname === roomPath(code, s.round) ? "replace" : "push");
-    if (s.phase === "lobby" && previous?.drafting != null && s.drafting == null)
-      notify("Someone left, so the draft will start over.");
-    if (atTable() && previous?.code === s.code && previous.round === s.round)
-      announceAbsence(s, previous);
-    offset = s.now * 1000 - Date.now();
-    const peeking = peekTarget !== null;
-    hidePeek();
-    // Drawing the table again must not send keyboard players back to the top of the page.
-    const focused = main.contains(document.activeElement) && document.activeElement.dataset.cmd;
-    main.innerHTML =
-      s.phase === "lobby"
-        ? lobby(s)
-        : s.phase === "setup"
-          ? sideSetup(s)
-          : game(s, previous);
-    if (focused) main.querySelector(`[data-cmd="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
-    const myTurn =
-      s.phase === "lobby"
-        ? !!s.drafting?.includes(s.me)
-        : s.phase === "setup"
-          ? !s.players[s.me].side
-          : s.actions.length > 0 && s.pick == null;
-    if (myTurn && s.pace === "days" && previous?.code === s.code && previous.step !== s.step) tellTurn(s.title);
-    document.title = (myTurn ? "● Your turn · " : "") + "7 Wonders";
-    if (op === "ping") notify("Pinged " + s.players[props.seat].name);
-    showPing(s);
-    if (playing) updateMusic();
-    if (s.cities) {
-      if (!$("#game-log").hidden) renderLog(s);
-      fitHand();
-      effects(s, previous);
-      ageRecap(s, previous);
-      keepPeek(peeking);
-      document.fonts.ready.then(fitHand);
-    }
-    if (s.deadline) {
-      main
-        .querySelector("h2")
-        .insertAdjacentHTML("beforeend", ' <span id="clock"></span>');
-      tick();
-    }
+    showTable(s, op, props);
   } catch (err) {
     if (request !== serial || err.name === "AbortError") return;
     console.error(err);
@@ -362,6 +380,7 @@ async function api(op, props = {}, background = false) {
       );
     } else {
       fail = true;
+      if (op === "pick") unsent = state?.step;
       (background ? notify : panelError)(offlineMessage);
     }
   } finally {
@@ -374,6 +393,15 @@ async function api(op, props = {}, background = false) {
     if (after) after();
     else if (request === serial && !fail) setTimeout(watch, 100);
   }
+}
+// Where the keyboard goes after the table is drawn again matters only to someone who uses it.
+let byKeyboard = false;
+document.addEventListener("keydown", () => (byKeyboard = true), true);
+document.addEventListener("pointerdown", () => (byKeyboard = false), true);
+// A screen reader says when you have to choose, because it cannot see the table change.
+function sayTurn(s, myTurn) {
+  const say = s.phase === "finished" ? "The game is over." : myTurn && !s.watching ? `Age ${names[s.age]}, turn ${s.turn}. ${promptText[s.decision]}` : "";
+  if (say && $("#turn").textContent !== say) $("#turn").textContent = say;
 }
 // Someone is waiting for you. Say so once, also when this tab is in the background.
 let lastPing = 0;
@@ -430,7 +458,7 @@ document.addEventListener("click", async (e) => {
     case "releases":
       return showReleases();
     case "loginTab":
-      return signUp();
+      return signUp(false);
     case "signupTab":
       return signUp(true);
     case "nav":
@@ -720,7 +748,7 @@ document.addEventListener("click", async (e) => {
     case "video":
       return playVideo(arg);
     case "videos":
-      return modal(`<h2>Expansions</h2>${lessons(expansionVideos)}`);
+      return modal(`<h2>Expansions</h2>${lessons(expansionVideos, "Videos of the expansions")}`);
     case "quiz":
       return quiz(arg);
     case "tryGame":

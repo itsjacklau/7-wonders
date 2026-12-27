@@ -132,7 +132,7 @@ function numbersTable(s, rows, numbers) {
     return `<tr><th scope="row">${label}</th>${map(all, (v) => `<td class="${differ && v === top ? "row-best" : ""}">${show(v)}</td>`)}</tr>`;
   };
   const ages = numbers[0].ages.map((_, age) => line(`Points in Age ${names[age + 1]}`, (n) => n.ages[age], (v) => signed(v) || 0));
-  return `<section class="numbers"><h3>All players in numbers</h3><div class="scroll"><table class="habits everyone"><thead><tr><th></th>${map(rows, (r) => `<th>${logName(s, r.seat)}</th>`)}</tr></thead><tbody>${ages.join("")}
+  return `<section class="numbers"><h3>All players in numbers</h3><div class="scroll"><table class="habits everyone"><thead><tr><th><span class="sr">Habit</span></th>${map(rows, (r) => `<th>${logName(s, r.seat)}</th>`)}</tr></thead><tbody>${ages.join("")}
  ${line("Cards built", (n) => n.cards)}${line("Built free through a chain", (n) => n.chains)}${line("Wonder stages built", (n) => n.stages)}${line("Cards discarded for coins", (n) => n.sold, undefined, Math.min)}${line("Coins earned from the bank", (n) => n.income)}${line("Coins won or lost in trade", (n) => n.trade, (v) => signed(v) || 0)}${line("Military victories", (n) => n.won)}${line("Military defeats", (n) => n.lost, undefined, Math.min)}${line("Coins left at the end", (n) => n.coins)}</tbody></table></div></section>`;
 }
 

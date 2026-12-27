@@ -66,7 +66,7 @@ The files in `seven_wonders/`:
 
 ## The Rust server
 
-`rust/` is the same server in Rust, with a file for most of the Python ones and `actions.rs`, `directory.rs` and `api.rs` for what `rooms.py` does. Both read and write the same saves and accounts. From the main folder, `cargo run --release --manifest-path rust/Cargo.toml` starts it with the options of the Python server, and `-- --help` lists them.Its tests send the same random requests to both servers and compare every answer and saved file. `GAMES=200 FIRST=1000` tries others. A change to the rules or to an answer must therefore be made in both. Training, the tools and Docker use the Python version.
+`rust/` is the same server in Rust, with a file for most of the Python ones and `actions.rs`, `directory.rs` and `api.rs` for what `rooms.py` does. Both read and write the same saves and accounts. From the main folder, `cargo run --release --manifest-path rust/Cargo.toml` starts it with the options of the Python server, and `-- --help` lists them.Its tests send the same random requests to both servers and compare every answer and saved file. `GAMES=200 FIRST=1000` tries others. A change to the rules or to an answer must therefore be made in both. Training and the tools use the Python version. The downloads, Docker and `deploy/azure.py` use this one.
 
 ## The browser files
 

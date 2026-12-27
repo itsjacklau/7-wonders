@@ -7,8 +7,8 @@ from unittest import mock
 from seven_wonders import accounts, arena, expert, ratings, rooms
 
 
-def table(expansions, teams=False):
-    return mock.Mock(expansions=("base", *expansions), teams=teams)
+def table(expansions, teams=False, n=5):
+    return mock.Mock(expansions=("base", *expansions), teams=teams, n=n)
 
 
 class Champion(unittest.TestCase):
@@ -17,6 +17,8 @@ class Champion(unittest.TestCase):
         for expansions, teams, kind in (([], False, "base"), (["leaders"], False, "some"), (everything, False, "all"), (everything, True, "some"),
                                         (everything[2:], False, "all"), (everything[:6], False, "some"), (everything[3:], False, "some")):
             self.assertEqual(expert.kind_of(table(expansions, teams)), kind, expansions)
+        self.assertEqual([expert.kind_of(table([], n=n)) for n in (3, 4)], ["three", "base"])
+        self.assertEqual(expert.kind_of(table(["leaders"], n=3)), "some")
         for kind, file in expert.FILES.items():
             arena.inspect(file.read_bytes())
             self.assertIn(kind, expert.CHANCE)
@@ -26,7 +28,7 @@ class Champion(unittest.TestCase):
         real = expert.network
         with mock.patch.object(expert, "network", lambda kind: used.append(kind) or real(kind)):
             arena.play(["neural", "random", "random"], [], 1)
-        self.assertEqual(set(used), {"base"})
+        self.assertEqual(set(used), {"three"})
 
     def test_ratings_only_go_up_and_the_first_stays(self):
         known = expert.champions()
@@ -34,7 +36,7 @@ class Champion(unittest.TestCase):
         for before, after in zip(known, known[1:]):
             self.assertLess(before["since"], after["since"])
             self.assertGreater(after["rating"]["every"], before["rating"]["every"])
-            for kind in expert.FILES:
+            for kind in before["rating"]:
                 self.assertGreaterEqual(after["rating"][kind], before["rating"][kind])
 
     def test_an_older_game_counts_with_the_expert_of_its_time(self):

@@ -104,10 +104,10 @@ There, open **Train an AI**, choose the file and give it a name. It appears unde
 
 ### Become the Expert
 
-The Expert bot is always the strongest network so far. It is three files, and each one plays the games in which it is the strongest: `expert-base.bin` the base game, `expert-all.bin` five or more expansions with Armada, and `expert.bin` all others and teams. A network that learned one kind of game is weak in the others. The one for all expansions finishes ahead of `expert.bin` in 52% of those games, and in only 19% of base games.
+The Expert bot is always the strongest network so far. It is four files, and each one plays the games in which it is the strongest: `expert-three.bin` the base game with three players, `expert-base.bin` the base game with more, `expert-all.bin` five or more expansions with Armada, and `expert.bin` all others and teams. A network that learned one kind of game is weak in the others. The one for all expansions finishes ahead of `expert.bin` in 52% of those games, and in only 19% of base games. The one for three players finishes ahead of `expert-base.bin` in 53% of the games with three, and in 44% of those with four.
 
 ```sh
-python3 tools/crown.py my.net base       # or all, or some
+python3 tools/crown.py my.net base       # or three, all or some
 ```
 
 It plays thousands of new deals against the network that has the place now. Only a clear win counts, and then it puts the file in place and adds a line to [champions.json](../seven_wonders/champions.json). The game shows that line under **Leaderboard → Agents**. Nobody gets a message about it. The first Expert keeps the rating 2000, so each new one has a higher number and no player's rating moves.
@@ -178,15 +178,16 @@ The Expert that is online now won, as one player against Hard bots at tables of 
 | --- | --- |
 | Every expansion | 97% of 1,600 |
 | A random mix of expansions | 87% of 800 |
-| Base game only | 74% of 1,600 |
+| Base game only | 75% of 1,600, and 91% of those with three players |
 
 It won all of 200 games with every expansion against Medium bots, and all of 200 against Easy bots. It chooses a move in about 2 milliseconds in plain Python.
 
-The first Expert had two hidden layers of 256 and learned from 2.97 million games against itself in 40 minutes on an Apple M5. The three networks of today have two layers of 512 and learned much longer, mostly on rented NVIDIA RTX PRO 6000 and L4 GPUs:
+The first Expert had two hidden layers of 256 and learned from 2.97 million games against itself in 40 minutes on an Apple M5. The four networks of today have two layers of 512 and learned much longer, mostly on rented NVIDIA RTX PRO 6000 and L4 GPUs:
 
 | Network | Started from | Games against itself | Time |
 | --- | --- | --- | --- |
 | `expert-base.bin` | Nothing | 128 million | 5 hours |
+| `expert-three.bin` | `expert-base.bin` | 43 million, all with three players | 95 minutes |
 | `expert-all.bin` | The first Expert | 96 million | 15 hours |
 | `expert.bin` | The first Expert | 80 million | 9 hours |
 

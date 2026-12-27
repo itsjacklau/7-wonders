@@ -483,13 +483,6 @@ button.stage-key[aria-pressed="true"] {
   min-width: 0;
   line-height: 1.35;
 }
-/* A name keeps the whole line when Ping joins the row. */
-.lobbyGrid .row:has(.ping) {
-  flex-wrap: wrap;
-}
-.lobbyGrid .row:has(.ping) > div {
-  flex-basis: calc(100% - 4rem);
-}
 .lobbyGrid .row > div > div {
   font-size: var(--text-sm);
   line-height: 1.35;

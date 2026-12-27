@@ -501,7 +501,7 @@ document.addEventListener("pointerdown", (e) => {
 });
 const pingButton = (s, i) =>
   s.waiting.includes(i) && i !== s.me && !s.watching
-    ? btn(`${icon("bell")}Ping`, "ping:" + i, "ping")
+    ? `<button type="button" class="ping" data-cmd="ping:${i}" aria-label="Ping ${esc(s.players[i].name)}">${icon("bell")}<span>Ping</span></button>`
     : "";
 const types = {
   brown: "Raw material",
@@ -611,7 +611,7 @@ function game(s, previous) {
     n = s.cities.length;
   const watched = `<section class="watching"><b>Watching</b>${seatPicker(s, s.cities.map((_, i) => i), "watchSeat", s.me, (i) => turnMark(s, i) || seatTag(s, i).replace(" · ", "") || "Playing")}<p>Hands stay secret until cards are played.</p></section>`;
   // A one-off decision goes above your city, where it is seen without scrolling.
-  const yourTurn = `<div class="bar"><h3>${picked ? (["loss", "victory", "choice", "tile"].includes(s.decision) || picked.tokens ? "Decision" : esc(picked.name)) + " chosen" : s.extra_card ? "Choose the first card · You’ll play the other next" : s.decision === "loss" && s.actions.length ? `You lose ${coinCount(s.actions[0].value + s.actions[0].debt)}` : s.actions.length ? promptText[s.decision] : "Nothing to choose this time"}</h3>${turnStatus(s)}${s.waiting.includes(s.me) ? "" : waitingFor(s)}
+  const yourTurn = `<div class="bar"><h3>${picked ? (["loss", "victory", "choice", "tile"].includes(s.decision) || picked.tokens ? "Decision" : esc(picked.name)) + " chosen" : s.extra_card ? "Choose the first card · You’ll play the other next" : s.decision === "loss" && s.actions.length ? `You lose ${coinCount(s.actions[0].value + s.actions[0].debt)}` : s.actions.length ? promptText[s.decision].replace("Your turn · ", '<span class="long">Your turn · </span>') : "Nothing to choose this time"}</h3>${turnStatus(s)}${s.waiting.includes(s.me) ? "" : waitingFor(s)}
  ${freezeButton(s)}${picked ? btn("Undo choice", "undo") : `<span class="purse">${s.hand.length ? nextStage(me) : ""}</span>`}</div>
  ${isSpecialDecision(s) ? `<div class="why"><p>${decisionNote(s)}</p>${picked ? "" : skipButton(s)}</div>` : ""}
  ${s.actions.length && s.decision === "choice" ? ({ fleet: fleetChoices, island: islandChoices, give: islandChoices, take: islandChoices }[s.question] || answerButtons)(s) : ""}

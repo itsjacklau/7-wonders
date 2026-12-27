@@ -1,4 +1,4 @@
-name: Publish container image
+name: Publish
 "on":
   push:
     branches: [main]
@@ -14,6 +14,64 @@ jobs:
     # Only the open-source repository may publish an image. The private one holds printed artwork.
     if: ${{ !github.event.repository.private }}
     uses: ./.github/workflows/test.yml
+
+  # The game without Docker, Python or a compiler: one program with the site beside it.
+  programs:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - {os: macos-latest, name: 7-wonders-mac, targets: aarch64-apple-darwin x86_64-apple-darwin}
+          - {os: ubuntu-latest, name: 7-wonders-linux-x86_64, targets: x86_64-unknown-linux-musl}
+          - {os: ubuntu-24.04-arm, name: 7-wonders-linux-arm64, targets: aarch64-unknown-linux-musl}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TARGETS: ${{ matrix.targets }}
+      NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build for both kinds of Mac
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add $TARGETS
+          for target in $TARGETS; do cargo build --release --locked --manifest-path rust/Cargo.toml --target "$target"; done
+          lipo -create -output seven-wonders rust/target/*-apple-darwin/release/seven-wonders
+      - name: Build for any Linux
+        if: runner.os == 'Linux'
+        run: |
+          builder="$(sed -n 's/^FROM --platform=$BUILDPLATFORM \(.*\) AS build$/\1/p' deploy/Dockerfile)"
+          docker run --rm -v "$PWD:/app" -w /app "$builder" cargo zigbuild --release --locked --manifest-path rust/Cargo.toml --target "$TARGETS"
+          cp "rust/target/$TARGETS/release/seven-wonders" seven-wonders
+      - run: deploy/package.sh seven-wonders "$NAME"
+      - name: Start it as a player would
+        run: |
+          mkdir try && tar -C try -xzf "$NAME.tar.gz" && cd try/7-wonders
+          ./seven-wonders & sleep 5
+          curl -fsS http://127.0.0.1:4173/healthz && curl -fsS http://127.0.0.1:4173/ | grep -q '<title>7 Wonders'
+      - name: Add it to the release
+        run: |
+          gh release upload "v$(sed -n 's/.*version: "\([0-9.]*\)".*/\1/p' web/js/releases.js | head -1)" "$NAME.tar.gz" --clobber
+
+  # A release stays a draft until its downloads are there, so that the link to the newest one always works.
+  release:
+    needs: programs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the release
+        run: |
+          gh release edit "v$(sed -n 's/.*version: "\([0-9.]*\)".*/\1/p' web/js/releases.js | head -1)" --draft=false --latest
 
   publish:
     needs: test

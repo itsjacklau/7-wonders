@@ -144,9 +144,9 @@ function quiz(key) {
       note.textContent = `${right ? "Right." : "Not quite."} ${note.dataset.why}`;
     };
 }
-const lessons = (keys) => {
+const lessons = (keys, label) => {
   const seen = watched();
-  return `<section class="videos" aria-label="Videos">${map(keys, (key, i) => {
+  return `<section class="videos" aria-label="${label}">${map(keys, (key, i) => {
     const [title, about, length] = videos[key];
     return `<button type="button" data-cmd="video:${key}"><i><img src="${videoFile(key + ".jpg")}" alt=""><small>${seen.includes(key) ? "✓ Watched" : length}</small></i><span><b>${key in expand ? "" : i + 1 + ". "}${title}</b>${about}</span></button>`;
   })}</section>`;
@@ -198,7 +198,7 @@ const chapters = {
   war: [
     "Military conflicts",
     () => `<p>At the end of each Age, compare your ${piece("shield", "shields")} with each neighbor separately.</p>
- <table class="rules-table"><tr><th></th><th>Age I</th><th>Age II</th><th>Age III</th></tr><tr><td>More shields</td><td>${piece("1", "1 point")} +1</td><td>${piece("3", "3 points")} +3</td><td>${piece("5", "5 points")} +5</td></tr><tr><td>Fewer shields</td><td>${piece("-1", "minus 1 point")} −1</td><td>${piece("-1", "minus 1 point")} −1</td><td>${piece("-1", "minus 1 point")} −1</td></tr><tr><td>The same</td><td colspan="3">Nothing happens</td></tr></table>`,
+ <table class="rules-table"><tr><th><span class="sr">Result</span></th><th>Age I</th><th>Age II</th><th>Age III</th></tr><tr><td>More shields</td><td>${piece("1", "1 point")} +1</td><td>${piece("3", "3 points")} +3</td><td>${piece("5", "5 points")} +5</td></tr><tr><td>Fewer shields</td><td>${piece("-1", "minus 1 point")} −1</td><td>${piece("-1", "minus 1 point")} −1</td><td>${piece("-1", "minus 1 point")} −1</td></tr><tr><td>The same</td><td colspan="3">Nothing happens</td></tr></table>`,
   ],
   cards: [
     "Card colors",
@@ -289,8 +289,8 @@ const chapterGroups = {
 function rulesPage() {
   const start = btn("Play a practice game", "tryGame:", "primary");
   return `${videoFolder ? `<div class="bar"><h2>Learn the base game</h2>${start}</div>
- <p class="lead">Five short videos, eight minutes in all. Each one ends with a short quiz.</p>${lessons(baseVideos)}
- <h2>Then add one expansion at a time</h2>${lessons(expansionVideos)}` : ""}<div class="bar"><h2>All the rules</h2>${btn("Show the tips again", "tipsOn")}</div>
+ <p class="lead">Five short videos, eight minutes in all. Each one ends with a short quiz.</p>${lessons(baseVideos, "Videos of the base game")}
+ <h2>Then add one expansion at a time</h2>${lessons(expansionVideos, "Videos of the expansions")}` : ""}<div class="bar"><h2>All the rules</h2>${btn("Show the tips again", "tipsOn")}</div>
  <nav class="contents" aria-label="Rules">${map(Object.entries(chapterGroups), ([name, fits]) => `<div><h3>${name}</h3><ul>${map(Object.entries(chapters).filter(([k]) => fits(k)), ([k, [title]]) => `<li>${btn(title, "chapter:" + k, "link")}</li>`)}</ul></div>`)}</nav>
  ${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }

@@ -57,7 +57,7 @@ const NOT_YOURS: &str = "This agent is not yours or is no longer here.";
 const FULL: &str = "The arena is full.";
 
 /// The networks of the Expert, by kind of game.
-const FILES: [Champion; 3] = [Champion::All, Champion::Base, Champion::Some];
+const FILES: [Champion; 4] = [Champion::All, Champion::Base, Champion::Some, Champion::Three];
 
 fn anchor() -> f64 {
     champions().last().expect("an Expert").rating("every")

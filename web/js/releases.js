@@ -2,6 +2,19 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.63.0",
+    date: "2026-12-27T08:08:28-05:00",
+    title: "Easier to play together",
+    notes: [
+      "Expert 5 is here. It plays the base game with three players better than before.",
+      "Someone new who opens your invitation sees Sign up first.",
+      "If the connection breaks while you choose, the game says whether to choose again.",
+      "The waiting room and the turn heading fit a small phone.",
+      "With only a keyboard you reach your next card at once, and screen readers say when it is your turn.",
+      "To run the game yourself, download one program for Mac or Linux.",
+    ],
+  },
+  {
     version: "1.62.1",
     date: "2026-12-27T06:38:27-05:00",
     title: "Tidier on an iPhone",

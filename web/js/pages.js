@@ -30,7 +30,9 @@ function showReleases() {
 const accountKinds = (agent) =>
   map([["no", "profile", "Human"], ["yes", "train", "Agent"]], ([value, symbol, name]) =>
     `<label><input type="radio" name="agent" value="${value}" ${(value === "yes") === agent ? "checked" : ""}><span>${icon(symbol)} ${name}</span></label>`);
-function signUp(register = false) {
+const invitedTo = () => (location.pathname + location.hash).match(/(?:^\/room\/|#)([A-Z2-9]{5})\/?$/i)?.[1];
+// Someone new who opens an invitation has no account yet.
+function signUp(register = !!invitedTo() && !remember.get("account")) {
   hub = null;
   state = null;
   chat.innerHTML = "";
@@ -39,7 +41,7 @@ function signUp(register = false) {
   $("#talk").hidden = true;
   $("#rail").innerHTML = "";
   const label = register ? "Create account" : "Log in";
-  const invited = (location.pathname + location.hash).match(/(?:^\/room\/|#)([A-Z2-9]{5})\/?$/i)?.[1];
+  const invited = invitedTo();
   const note = [invited && "Invitation to room " + esc(invited.toUpperCase()), register && "Choose a password you do not use anywhere else."].filter(Boolean).join(" · ");
   main.innerHTML = `<div class="signin"><img class="crest" src="/logo.png" alt=""><h1>7 Wonders</h1>
  <div class="ornament">Play with friends</div>
@@ -100,7 +102,7 @@ function records() {
   const folded = (title, list, row = (r) => roomRow(r)) => (list.length ? `<details class="more-rooms" data-fold="${title}"><summary>${title} · ${list.length}</summary>${map(list, row)}</details>` : "");
   main.innerHTML +=
     `<div id="how-you-play">${lately ? howYouPlay(lately) : ""}</div>` +
-    "<h3>Your games</h3>" +
+    '<h3 aria-level="2">Your games</h3>' +
     (map(games.slice(0, 10), gamesOfRoom) || `<div class="empty"><p>No games yet. Your scores and reports will be here.</p>${btn("Play against bots", "nav:lobby", "primary")}</div>`) +
     folded("Older games", games.slice(10), gamesOfRoom) +
     folded("Unfinished games", unfinished) +

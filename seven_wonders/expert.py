@@ -19,10 +19,10 @@ from seven_wonders.engine.rules.armada import SHIPYARDS, TRACKS
 
 # The Expert is three networks, and each one plays the games in which it is the strongest. The last two learned only one kind
 # of game and are weak in the others. tools/crown.py replaces one when a new network beats it.
-FILES = {kind: Path(__file__).with_name(name) for kind, name in dict(some="expert.bin", base="expert-base.bin", all="expert-all.bin").items()}
+FILES = {kind: Path(__file__).with_name(name) for kind, name in dict(some="expert.bin", base="expert-base.bin", all="expert-all.bin", three="expert-three.bin").items()}
 WEIGHTS = FILES["some"]
 # From a seat's value to its chance to win: training/judge fitted these on each network's games against itself.
-CHANCE = dict(some=(-0.111, 2.590, -1.261), base=(-0.142, 2.935, -1.407), all=(-0.228, 2.286, -1.172))
+CHANCE = dict(some=(-0.111, 2.590, -1.261), base=(-0.142, 2.935, -1.407), all=(-0.228, 2.286, -1.172), three=(-0.954, 2.573, 0))
 MODULES = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
 RESOURCES = ["wood", "stone", "bricks", "ore", "glass", "linen", "paper"]
 COLORS = ["brown", "grey", "blue", "yellow", "red", "green", "purple", "black", "white"]
@@ -312,10 +312,12 @@ def kind_of(game):
     modules = [m for m in game.expansions if m != "base"]
     if game.teams:
         return "some"
-    return "base" if not modules else "all" if "armada" in modules and len(modules) >= 5 else "some"
+    if not modules:
+        return "three" if game.n == 3 else "base"
+    return "all" if "armada" in modules and len(modules) >= 5 else "some"
 
 
-@lru_cache(3)
+@lru_cache(4)
 def network(kind="some"):
     return Network(FILES[kind])
 

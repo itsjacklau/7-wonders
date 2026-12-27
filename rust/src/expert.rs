@@ -631,12 +631,13 @@ impl Network {
     }
 }
 
-/// The Expert is three networks, and each one plays the games in which it is the strongest.
+/// The Expert is four networks, and each one plays the games in which it is the strongest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Champion {
     Base,
     All,
     Some,
+    Three,
 }
 
 impl Champion {
@@ -645,6 +646,7 @@ impl Champion {
         let modules = game.expansions.iter().filter(|m| *m != "base").count();
         match modules {
             _ if game.teams => Champion::Some,
+            0 if game.players.len() == 3 => Champion::Three,
             0 => Champion::Base,
             5.. if game.has("armada") => Champion::All,
             _ => Champion::Some,
@@ -657,11 +659,12 @@ impl Champion {
             Champion::Base => include_bytes!("../../seven_wonders/expert-base.bin"),
             Champion::All => include_bytes!("../../seven_wonders/expert-all.bin"),
             Champion::Some => include_bytes!("../../seven_wonders/expert.bin"),
+            Champion::Three => include_bytes!("../../seven_wonders/expert-three.bin"),
         }
     }
 
     pub fn network(self) -> &'static Network {
-        static NETWORKS: [OnceLock<Network>; 3] = [const { OnceLock::new() }; 3];
+        static NETWORKS: [OnceLock<Network>; 4] = [const { OnceLock::new() }; 4];
         NETWORKS[self as usize].get_or_init(|| Network::read(self.file()).expect("a network of ours"))
     }
 
@@ -671,6 +674,7 @@ impl Champion {
             Champion::Some => (-0.111, 2.590, -1.261),
             Champion::Base => (-0.142, 2.935, -1.407),
             Champion::All => (-0.228, 2.286, -1.172),
+            Champion::Three => (-0.954, 2.573, 0.0),
         };
         1.0 / (1.0 + (-(start + worth * value + rivals * ((players - 1) as f64).ln())).exp())
     }

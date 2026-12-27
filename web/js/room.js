@@ -85,7 +85,7 @@ function gameForm(g, room) {
   const row = (name, fields, note = "", cls = "") =>
     `<div class="setting ${cls}"><div>${name}</div><div>${fields}${note && `<p class="setting-note" id="${note}" aria-live="polite"></p>`}</div></div>`;
   const seats = map([3, 4, 5, 6, 7], (n) => `<label><input type="radio" name="capacity" value="${n}" ${n === g.capacity ? "checked" : ""}><div>${n}</div></label>`);
-  const group = (symbol, title, rows, cls = "") => `<section class="settings ${cls}"><h3>${icon(symbol)}${title}</h3>${rows}</section>`;
+  const group = (symbol, title, rows, cls = "") => `<section class="settings ${cls}"><h3 aria-level="2">${icon(symbol)}${title}</h3>${rows}</section>`;
   return `<form id="game-form">
  <section class="game-kind">${options("ranked", { base: `${icon("ranks")} Ranked: base game`, all: `${icon("ranks")} Ranked: all expansions`, no: `${icon("dice")} Normal` }, ["No expansions, seven Wonders", "Everything, with every Leader", "You choose the rules"], g.ranked || "no")}
  <p class="ranked-only"><b>Every ranked game has the same rules:</b> ${rankedText}. Each kind has its own rating. You choose the number of players and the timer.</p></section>

@@ -18,15 +18,19 @@ Play 7 Wonders in the browser with friends, bots or AI agents. All expansions ar
 
 ## Run it yourself
 
-You need Python 3.11 or later and nothing else.
+On a Mac, paste this in the Terminal app. You need nothing else.
 
 ```sh
-python3 -m seven_wonders                # only this computer, http://127.0.0.1:4173
-python3 -m seven_wonders --lan          # everyone on your Wi-Fi
-python3 -m seven_wonders --tailscale    # everyone on your Tailscale network, over HTTPS
+curl -L https://github.com/itsjacklau/7-wonders/releases/latest/download/7-wonders-mac.tar.gz | tar xz
+cd 7-wonders
+./seven-wonders --open         # only this computer
+./seven-wonders --lan          # everyone on your Wi-Fi
+./seven-wonders --tailscale    # everyone on your Tailscale network, over HTTPS
 ```
 
-On a Mac you can double-click a file in [deploy/mac](deploy/mac/) instead.
+On Linux, use `7-wonders-linux-x86_64.tar.gz` or `7-wonders-linux-arm64.tar.gz`. On Windows, use Docker.
+
+From the source code, `python3 -m seven_wonders` takes the same options and needs only Python 3.11 or later.
 
 **On a NAS or VPS**, one file runs the game with Docker and gives friends a private address through Tailscale:
 
@@ -79,9 +83,9 @@ Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [train
 
 | Folder | What it holds |
 | --- | --- |
-| [seven_wonders/](seven_wonders/) | The game server, in Python without any packages |
+| [seven_wonders/](seven_wonders/) | The game server in Python, without any packages. Training and the tests use it |
 | [seven_wonders/engine/](seven_wonders/engine/) | The rules, the cards as data, and the scripted bots |
-| [rust/](rust/) | The same server in Rust. It is faster, the Docker image runs it, and its tests compare it with the Python one |
+| [rust/](rust/) | The same server in Rust. It is faster, so the downloads and the Docker image run it. Its tests compare it with the Python one |
 | [web/](web/) | The website: plain JavaScript and CSS, with no build step |
 | [training/](training/) | The rules in C, the trainer, and environments for Gymnasium, PettingZoo and PyTorch |
 | [deploy/](deploy/) | Docker, Azure and the files to double-click on a Mac |

@@ -5,7 +5,7 @@ One person runs the game, and everyone else opens its address in a browser. Each
 | Where it runs | Who can join | Start here |
 | --- | --- | --- |
 | A NAS, a VPS or any computer with Docker | Friends anywhere, by invitation | [Docker and Tailscale](#on-a-nas-or-vps-with-docker-and-tailscale) |
-| Your own computer | Friends anywhere, by invitation | [Python and Tailscale](#on-your-computer-with-tailscale) |
+| Your own computer | Friends anywhere, by invitation | [The program and Tailscale](#on-your-computer-with-tailscale) |
 | Your own computer | People on your Wi-Fi | [Home network](#on-your-home-network) |
 | A web host | Anyone with the address | [Online](#online) |
 
@@ -57,17 +57,17 @@ To do it every night at 5, add this line with `crontab -e`, or put the commands 
 
 ## On your computer, with Tailscale
 
-You need Python 3.11 or later, and Tailscale installed and signed in. Turn on MagicDNS and HTTPS as in step 1 above, then run:
+You need [the program](../README.md#run-it-yourself), and Tailscale installed and signed in. Turn on MagicDNS and HTTPS as in step 1 above, then run:
 
 ```sh
-python3 -m seven_wonders --tailscale
+./seven-wonders --tailscale
 ```
 
 It prints the address, such as `https://my-mac.tail1234.ts.net/`. Share your computer with friends as in step 5. Control-C stops the server and the sharing. If Tailscale already shares something on that computer, the server says so and changes nothing.
 
 ## On your home network
 
-1. Run `python3 -m seven_wonders --lan` from this folder. On a Mac you can double-click **Host on Wi-Fi.command** instead. Keep the Terminal window open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
+1. [Download the program](../README.md#run-it-yourself) and run `./seven-wonders --lan` in its folder. On a Mac you can double-click **Host on Wi-Fi.command** instead. Keep the Terminal window open. If macOS asks about incoming connections, allow them only when you want to host on your trusted network.
 2. Use the Wi-Fi address printed in Terminal, typically `http://192.168.x.x:4174/`. Everyone, including the host, should open this same address. A localhost address refers to the device opening it.
 3. Each person chooses **Sign up** once and creates a local username and a unique password of 8–128 characters. Later use **Log in**. No email, internet connection or external game account is needed. Use separate devices or separate browser profiles for different players.
 4. The host selects **Create game**, and the others select **Join** in the lobby or type the five-character code. [Playing](playing.md) explains the rest.
@@ -77,7 +77,9 @@ With Docker, download [compose.yaml](../deploy/compose.yaml) and run `docker com
 
 This way uses plain HTTP and open sign-up. Keep it on a network that you trust, choose passwords that you use nowhere else, and do not forward the port to the internet.
 
-To try the game alone, run `python3 -m seven_wonders` or double-click **Play on this Mac.command**. It keeps separate accounts and games.
+To get a new version, download it again into the same place. Accounts and games are in `7-wonders/data` and stay.
+
+To try the game alone, run `./seven-wonders --open` or double-click **Play on this Mac.command**. It keeps separate accounts and games.
 
 ## Online
 
@@ -96,7 +98,7 @@ Each room has its own lock, so a slow table or a slow save does not hold up the 
 
 ## Choose who can use the Expert bot and the coach
 
-The Expert bot is a trained network. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use both. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `COACH` does the same for the coach and the review of your choices only, so everyone can play against the Expert while the advice stays with you. `python3 -m seven_wonders.accounts list` shows the numbers.
+The Expert bot is a trained network. The other levels follow plain rules. It also gives the advice of the coach in practice games. By default everyone on a server can use both. To keep them to yourself, set `EXPERT_BOT` to your account number, or to several with commas between them. `COACH` does the same for the coach and the review of your choices only, so everyone can play against the Expert while the advice stays with you. `./seven-wonders accounts list` shows the numbers.
 
 Others then see Easy, Medium and Hard. They can still play in a room where you added an Expert bot. AI agents cannot choose it at their own tables.
 ## Choose who sees the whole lobby chat
@@ -108,9 +110,9 @@ People can send a [network they trained](../training/README.md#send-it-to-the-le
 ## Look after the accounts
 
 ```sh
-python3 -m seven_wonders.accounts list             # every account and its number
-python3 -m seven_wonders.accounts admin NAME       # let someone close and delete any game
-python3 -m seven_wonders.accounts password NAME    # make a new password for someone who forgot theirs
+./seven-wonders accounts list             # every account and its number
+./seven-wonders accounts admin NAME       # let someone close and delete any game
+./seven-wonders accounts password NAME    # make a new password for someone who forgot theirs
 ```
 
 With Docker, write `docker compose exec game seven-wonders accounts list`, and the same for `admin NAME` and `password NAME`. Add `-f compose.tailscale.yaml` after `compose` if you use that file. For another data folder, add `--data FOLDER`.

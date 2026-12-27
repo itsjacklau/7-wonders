@@ -3,34 +3,92 @@
     "name": "Expert 1",
     "by": "itsjacklau",
     "since": "2026-12-25T13:06:40-05:00",
-    "rating": { "every": 2000, "base": 2000, "some": 2000, "all": 2000 },
+    "rating": {
+      "every": 2000,
+      "base": 2000,
+      "some": 2000,
+      "all": 2000
+    },
     "about": "The first one. Its 2000 is the mark for all others."
   },
   {
     "name": "Expert 2",
     "by": "itsjacklau",
     "since": "2026-12-26T11:42:06-05:00",
-    "rating": { "every": 2033, "base": 2055, "some": 2000, "all": 2065 },
+    "rating": {
+      "every": 2033,
+      "base": 2055,
+      "some": 2000,
+      "all": 2065
+    },
     "about": "New networks for the base game and for five or more expansions with Armada.",
-    "ahead": { "base": 57.8, "all": 59.2 },
-    "deals": { "base": 12000, "all": 6000 }
+    "ahead": {
+      "base": 57.8,
+      "all": 59.2
+    },
+    "deals": {
+      "base": 12000,
+      "all": 6000
+    }
   },
   {
     "name": "Expert 3",
     "by": "itsjacklau",
     "since": "2026-12-26T18:10:31-05:00",
-    "rating": { "every": 2080, "base": 2079, "some": 2060, "all": 2109 },
+    "rating": {
+      "every": 2080,
+      "base": 2079,
+      "some": 2060,
+      "all": 2109
+    },
     "about": "New networks for every kind of game.",
-    "ahead": { "base": 53.41, "all": 56.33, "some": 58.49 },
-    "deals": { "base": 20000, "all": 8000, "some": 3000 }
+    "ahead": {
+      "base": 53.41,
+      "all": 56.33,
+      "some": 58.49
+    },
+    "deals": {
+      "base": 20000,
+      "all": 8000,
+      "some": 3000
+    }
   },
   {
     "name": "Expert 4",
     "by": "itsjacklau",
     "since": "2026-12-27T02:53:51-05:00",
-    "rating": { "every": 2087, "base": 2079, "some": 2071, "all": 2115 },
+    "rating": {
+      "every": 2087,
+      "base": 2079,
+      "some": 2071,
+      "all": 2115
+    },
     "about": "New networks for games with expansions.",
-    "ahead": { "all": 50.82, "some": 51.55 },
-    "deals": { "all": 8000, "some": 3000 }
+    "ahead": {
+      "all": 50.82,
+      "some": 51.55
+    },
+    "deals": {
+      "all": 8000,
+      "some": 3000
+    }
+  },
+  {
+    "name": "Expert 5",
+    "by": "itsjacklau",
+    "since": "2026-12-27T07:48:04-05:00",
+    "rating": {
+      "every": 2088,
+      "base": 2083,
+      "some": 2071,
+      "all": 2115
+    },
+    "about": "A new network for the base game with three players.",
+    "ahead": {
+      "base": 50.64
+    },
+    "deals": {
+      "base": 20000
+    }
   }
 ]
