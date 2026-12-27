@@ -1,6 +1,6 @@
 """Run every test on this computer, several at once, and say which failed. It takes about five minutes.
 
-Needs Node, a C compiler and Rust besides Python 3.12 or later.
+Needs Node, a C compiler, Rust and uv besides Python 3.12 or later.
 """
 import os
 import re
@@ -31,6 +31,7 @@ def commands():
     yield ["node", "tests/cards.mjs"]
     yield ["node", "tests/replay.mjs"]
     yield ["make", "-C", "training", "check"]
+    yield ["uvx", "--from", "actionlint-py==1.7.7.23", "actionlint"]  # a workflow with a mistake never starts
 
 
 # These two use several processors themselves, so they run alone.
