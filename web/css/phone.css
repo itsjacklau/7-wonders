@@ -720,6 +720,27 @@
     top: 0.6875rem;
     right: 1rem;
   }
+  /* The buttons stand below the tabs, so that the tabs stay in one place. */
+  main:has(> .ranking-tabs):has(> .topline [data-cmd="enterAgent"]) {
+    display: flex;
+    flex-direction: column;
+  }
+  main:has(> .ranking-tabs) > .topline:has([data-cmd="enterAgent"]) {
+    display: contents;
+  }
+  main:has(> .ranking-tabs) > .topline:has([data-cmd="enterAgent"]) > div:first-child {
+    order: -3;
+    min-height: 2.75rem;
+    margin-bottom: 0.75rem;
+    align-content: center;
+  }
+  .topline:has([data-cmd="enterAgent"]) + .ranking-tabs {
+    order: -2;
+  }
+  .topline > .actions:has([data-cmd="enterAgent"]) {
+    order: -1;
+    margin-bottom: 0.75rem;
+  }
   .score-sheet.many {
     min-width: calc(5.75rem + var(--players) * 1.75rem);
   }
@@ -745,10 +766,10 @@
     font-size: var(--text-xs);
     vertical-align: top;
   }
-  .score-sheet thead small {
-    white-space: normal;
+  .score-sheet:not(.many) thead i {
+    display: block;
   }
-  .score-sheet thead small > span {
+  .score-sheet thead small {
     display: none;
   }
   /* Your own points stay in view while the others scroll. */

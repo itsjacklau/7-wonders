@@ -206,7 +206,7 @@
     font-size: var(--text-sm);
   }
   .habits td:last-child {
-    width: 5.5rem;
+    width: auto;
   }
 }
 .gap-board {

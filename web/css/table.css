@@ -513,6 +513,9 @@
 .score-sheet thead th {
   text-transform: none; /* names stay as people write them */
 }
+.score-sheet thead i {
+  font-style: normal;
+}
 .score-sheet th small {
   display: block;
   font: var(--medium) var(--text-xs)/1.5 Figtree;

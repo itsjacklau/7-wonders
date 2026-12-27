@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.60.1",
+    date: "2026-12-26T23:27:57-05:00",
+    title: "Tidier on a phone",
+    notes: [
+      "In the score table, each name stands on its own line under its place.",
+      "How you play has shorter rows, and the buttons of a room stand side by side.",
+      "The tabs of the leaderboard stay in one place when you switch between them.",
+    ],
+  },
+  {
     version: "1.60.0",
     date: "2026-12-26T21:36:28-05:00",
     title: "A faster server",

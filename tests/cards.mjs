@@ -290,7 +290,7 @@ const tie = standings({
   me: 0,
 });
 assert.match(tie, /Shared victory/);
-assert.match(tie, /1. Second/);
+assert.match(tie, /<i>1\.<\/i> Second/);
 // Partners in seats 1-2 and 3-4 add up. The best single city can still lose.
 const seat = (name, total, coins) => ({ ...finalCity, name, coins, score_breakdown: { ...finalCity.score_breakdown, total } });
 const teams = {

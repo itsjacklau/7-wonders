@@ -1180,10 +1180,7 @@ button.confirm-delete:hover:not(:disabled) {
 }
 @media (max-width: 650px) {
   .room-actions {
-    flex-direction: column;
-    align-items: stretch;
     gap: 0.3125rem;
-    max-width: 36%;
   }
 }
 
