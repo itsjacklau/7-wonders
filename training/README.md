@@ -4,13 +4,13 @@ This folder holds the game a second time, in C: the base game, all seven expansi
 
 New here? Start with [your own method](#use-your-own-method) or [the ready trainer](#use-the-ready-trainer). [The Expert and the Master](expert.md) has the records of our own networks, and how to go on from them.
 
-| | On the site (`rust/`, and `seven_wonders/engine/` in Python) | Here, in C (`training/src/`) |
+| | On the site, in Rust (`rust/src/`) | Here, in C (`training/src/`) |
 | --- | --- | --- |
 | Used for | Playing | Training, and the look ahead of the Master |
-| Speed | A few games a second in Python | About 32,000 base games or 13,000 games with every expansion a second, on one core of an Apple M5 |
+| Speed | About 100 base games a second with the Expert in every seat | About 32,000 base games or 13,000 games with every expansion a second, on one core of an Apple M5 |
 | Knows | Names, texts, logs, hints, saves | Only the rules |
 
-They must never disagree. `tests/test_native.py` plays random games with every mix of expansions in Python and in C, and compares each decision, legal move, price, score and winner, and what the network sees.
+They must never disagree. [A test](../rust/tests/native.rs) plays random games with every mix of expansions in both, and compares each decision, legal move, price, score and winner, and what the network sees.
 
 ## Use your own method
 
@@ -23,7 +23,7 @@ cd training
 python3 -m venv env && source env/bin/activate
 pip install numpy
 python3 starter.py my.net --minutes 5            # a whole training program, to change or replace
-python3 match.py my.net expert hard medium       # check the file, and play like on the leaderboard
+make versus && ./versus my.net ../game/expert.bin   # check the file, and play against the Expert
 ```
 
 [starter.py](starter.py) plays against itself and makes the winners' moves more likely. After 72 seconds on an Apple M5 its network was about as good as the Hard bot, and finished ahead of the Expert in 6% of 2,000 games.
@@ -48,7 +48,7 @@ The three runs of `starter.py` ran at the same time, so each had only a part of 
 
 | Array | What it holds |
 | --- | --- |
-| `seen` | `INPUTS` numbers: what a player in that seat can see. `look` in [expert.py](../seven_wonders/expert.py) lists them in order |
+| `seen` | `INPUTS` numbers: what a player in that seat can see. `look` in [expert.rs](../rust/src/expert.rs) lists them in order |
 | `parts` | Up to six numbers for each legal move, such as "take Baths" or "pay 3 coins" |
 | `legal` | Which places in the list of moves are filled |
 
@@ -64,7 +64,7 @@ You need a C compiler. On a Mac, `xcode-select --install` provides one. On Debia
 cd training
 make train versus                                # build the trainer and the comparison
 ./train my.net --minutes 10                      # learn by self-play, or continue from my.net
-./versus my.net ../seven_wonders/expert.bin      # play 2,000 games against the Expert
+./versus my.net ../game/expert.bin      # play 2,000 games against the Expert
 ```
 
 On an Apple M5, a network finished ahead of the first Expert 12% of the time after 1 minute and 33% after 10, with an earlier and slower version of `train`. `./versus` compares any two networks, so use it to see whether a change helped.
@@ -73,21 +73,21 @@ On an Apple M5, a network finished ahead of the first Expert 12% of the time aft
 
 No computer to train on? [The notebook](https://colab.research.google.com/github/itsjacklau/7-wonders/blob/main/training/train.ipynb) does the same on Google Colab.
 
-## Write a bot, and let bots play each other
+## Play against the other bots
 
-`match.py` plays the online game with networks, built-in bots and your own bots at the same tables, in the mix of games that the leaderboard uses. It needs Python 3.11 or later and no packages. It also prints the result for each kind of game, so you see what to train next. To compare only two networks, `./versus` is hundreds of times faster.
+`./versus` compares two networks. To let networks play against the Hard, Medium and Easy bots, in the mix of games that the leaderboard uses, run this. It needs Rust, and it also prints the result for each kind of game, so you see what to train next:
 
 ```sh
-python3 match.py my.net expert hard --games 200
-python3 match.py ../web/play_agent.py hard easy
-python3 match.py my.net --output games.jsonl     # keep every game, with all its moves and scores
+cargo run --release --manifest-path ../rust/Cargo.toml --example match_networks -- my.net expert hard --games 200
 ```
 
-The first player sits at every table and the others fill the rest. [play_agent.py](../web/play_agent.py) is a complete bot. Change its function `choose`, which gets [what a player in its seat can see](../web/agent.md). It beats Easy and loses to Hard, so there is room to improve it. The same file can [join a game on the site](../docs/ai-agents.md#run-a-local-agent).
+The first player sits at every table and the others fill the rest.
+
+A bot does not have to be a network. [play_agent.py](../web/play_agent.py) is a complete one that [joins a game on the site](../docs/ai-agents.md#run-a-local-agent). Change its function `choose`, which gets [what a player in its seat can see](../web/agent.md). It beats Easy and loses to Hard, so there is room to improve it.
 
 ## Send it to the leaderboard
 
-Every copy of the game has a leaderboard. If a friend runs one, use theirs. To run your own, start the game in the main folder with `python3 -m seven_wonders` and open <http://127.0.0.1:4173>. [Hosting](../docs/hosting.md) explains how others can join.
+Every copy of the game has a leaderboard. If a friend runs one, use theirs. To run your own, [start the game](../README.md#run-it-yourself) and open <http://127.0.0.1:4173>. [Hosting](../docs/hosting.md) explains how others can join.
 
 There, open **Train an AI**, choose the file and give it a name. It appears under **Leaderboard → Agents**, where anyone can also play against it. You can have three networks there.
 
@@ -102,7 +102,7 @@ There, open **Train an AI**, choose the file and give it a name. It appears unde
 - To test this, slightly changed copies of the Expert played four separate seasons. After only 200 games each, all twelve ratings were between 1975 and 2048, where 2000 is right.
 - Every game is a new deal. Playing the same deal from every seat, as in poker contests, did not help here: between networks of different strength, the results of 200 games spread 3.7 points instead of 3.0.
 
-[arena.py](../seven_wonders/arena.py) does all of this.
+[arena.rs](../rust/src/arena.rs) does all of this.
 
 ## Try your own ideas in Python
 
@@ -112,7 +112,7 @@ The C engine also comes as Python environments, and `learn.py` is a small PyTorc
 python3 -m venv env && source env/bin/activate
 pip install numpy torch gymnasium pettingzoo
 python3 learn.py my.net --imitate 1.5 --minutes 1.5
-python3 match.py my.net
+./versus my.net ../game/expert.bin        # after: make versus
 ```
 
 Those three minutes made a network that won 89 of 100 games against Hard bots, where an equal player would win 22. Most of that comes from copying the Expert. From nothing, `--minutes 1.5 --expansions base` won 75 of 100 base games against Easy bots and 48 of 100 against Medium. Networks from `learn.py` and `train` have the same file format, so you can start with one and go on with the other.
@@ -162,7 +162,7 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 | File | What it holds |
 | --- | --- |
 | `src/rules.h`, `src/rules.c` | The rules: set up a game, list the legal moves, take a turn, score, and deal the hidden cards again |
-| `tables.py` | Writes `src/cards.h`, all cards and boards, from the Python engine's data |
+| `src/cards.h` | All cards and boards. A [tool](../docs/development.md#the-tools) writes it from `game/cards/` |
 | `src/network.h`, `src/network.c` | What the network sees, and its arithmetic |
 | `src/train.c` | Self-play and learning, all in C |
 | `metal.py`, `nvidia.py` | The same learning on a Mac's graphics chip or an NVIDIA card |
@@ -172,18 +172,17 @@ It gives a number to each *part* of a move, such as "take this card", "give up t
 | `gym_env.py`, `pettingzoo_env.py` | The two standard interfaces |
 | `starter.py` | A simple training program in numpy, to start your own from |
 | `learn.py` | Imitation learning and PPO in PyTorch |
-| `match.py` | Lets networks, built-in bots and your own play each other |
 | `train.ipynb` | Trains a network on Google Colab |
 | `src/judge.c` | Tests whether the network knows who is winning, and fits the coach's chance to win |
 | `src/versus.c` | Compares two networks in the mix of games that the leaderboard uses |
 | `src/panel.c` | Compares two networks in one kind of game, with every deal played twice, and tests the search |
 | `src/duel.c` | Tests the search for one seat against the same network without it |
 | `src/speed.c` | Times the rules, and runs `make check` |
-| `src/api.c` | The functions that the test calls from Python |
+| `src/api.c` | The functions that only the test calls |
 
 ## Change something
 
-- **A card or board:** run `python3 training/tables.py`. The test fails while `cards.h` is out of date.
-- **A rule:** change it in Python, Rust and C, as [Development](../docs/development.md#common-changes) explains. `NATIVE_GAMES=2000 python3 -S tests/test_native.py` compares more games of the C rules.
-- **What the network sees or the parts of a move:** change `look` or `parts_of` in `network.c` and the same function in [expert.py](../seven_wonders/expert.py), then train a new network. An old one no longer fits.
+- **A card or board:** run `cargo run --release --manifest-path rust/Cargo.toml --example card_tables` in the main folder. A test fails while `cards.h` is out of date.
+- **A rule:** change it in Rust and in C, as [Development](../docs/development.md#common-changes) explains.
+- **What the network sees or the parts of a move:** change `look` or `parts_of` in `network.c` and the same function in [expert.rs](../rust/src/expert.rs), then train a new network. An old one no longer fits.
 - **The network that is online:** follow [Judge a new network](expert.md#judge-a-new-network).

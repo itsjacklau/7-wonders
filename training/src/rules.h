@@ -1,5 +1,5 @@
 /* The rules of the base game and every expansion in C, for training.
-   tests/test_native.py checks each decision against the game that runs online. */
+   rust/tests/native.rs checks each decision against the game that runs online. */
 #ifndef RULES_H
 #define RULES_H
 #include <stdint.h>

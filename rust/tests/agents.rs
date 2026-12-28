@@ -1,4 +1,4 @@
-//! AI agents get the same answers as in Python: what they see, what they can do and why something does not work.
+//! AI agents get the same answers as before: what they see, what they can do and why something does not work.
 
 use serde_json::{json, Value};
 use seven_wonders::agents::{respond, Sent};
@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 mod common;
 use common::folder::Folder;
-use common::same;
+use common::recorded::{each, same};
 
 /// Without what is secret or compared elsewhere.
 fn plain(mut answer: Value) -> Value {
@@ -24,8 +24,8 @@ fn plain(mut answer: Value) -> Value {
 }
 
 #[test]
-fn agents_get_the_same_answers_as_in_python() {
-    common::compare("python_agents.py", 16, |game| {
+fn agents_get_the_same_answers_as_before() {
+    each("agents", |game| {
         let folder = Folder::new(&format!("agents-{}", game["seed"]));
         let now = Arc::new(Mutex::new(game["start"].as_f64().unwrap()));
         let word = |k: usize| game["settings"][k].as_str().unwrap().to_string();
@@ -40,7 +40,7 @@ fn agents_get_the_same_answers_as_in_python() {
         let (clock, dice) = (now.clone(), Rng::new(game["seed"].as_u64().unwrap() as u32));
         let server = Server::with_world(config, Box::new(move || *clock.lock().unwrap()), Some(dice));
         let (mut token, mut pass, mut turns) = (String::new(), String::new(), HashMap::new());
-        // Each server has its own pass, which gives the key of a ranked game.
+        // The pass is new each time, and it gives the key of a ranked game.
         let mut keys: HashMap<String, Value> = HashMap::new();
         for (k, step) in game["steps"].as_array().unwrap().iter().enumerate() {
             *now.lock().unwrap() = step["now"].as_f64().unwrap();
@@ -114,11 +114,8 @@ fn agents_get_the_same_answers_as_in_python() {
                 let key = inside["key"].as_str().map_or(key, str::to_string);
                 turns.insert(key, turn.as_str().unwrap().to_string());
             }
-            same(
-                &what,
-                &json!([status, answer]),
-                &json!([step["status"], step["answer"]]),
-            )?;
+            same(&format!("{what} status"), &json!(status), &step["status"])?;
+            same(&what, &answer, &step["answer"])?;
         }
         Ok(())
     });

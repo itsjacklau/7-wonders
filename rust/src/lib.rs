@@ -1,4 +1,4 @@
-//! The rules of 7 Wonders and its expansions and what players see of a game, move for move the same as in the Python server.
+//! The rules of 7 Wonders and its expansions and what players see of a game, and the server that people play on.
 
 pub mod accounts;
 pub mod actions;

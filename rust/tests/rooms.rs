@@ -1,4 +1,4 @@
-//! The same requests at the same moments get the same answers and leave the same files as in Python.
+//! The same requests at the same moments get the same answers and leave the same files as before.
 
 use rusqlite::Connection;
 use serde_json::{json, Value};
@@ -14,7 +14,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 mod common;
 use common::folder::Folder;
-use common::same;
+use common::recorded::{each, same};
 
 const NAMES: u64 = 5;
 const START: f64 = 1_800_000_000.0;
@@ -151,8 +151,8 @@ impl World {
 }
 
 #[test]
-fn everyone_gets_the_same_answers_as_in_python() {
-    common::compare("python_rooms.py", 16, |game| {
+fn everyone_gets_the_same_answers_as_before() {
+    each("rooms", |game| {
         let folder = Folder::new(&format!("rooms-{}", game["seed"]));
         let now = Arc::new(Mutex::new(game["start"].as_f64().unwrap()));
         let dice = Rng::new(game["seed"].as_u64().unwrap() as u32);
@@ -170,12 +170,10 @@ fn everyone_gets_the_same_answers_as_in_python() {
             let answer = match world.ask(step["by"].as_u64().unwrap(), &step["q"]) {
                 Ok(answer) => answer,
                 Err(Error::Refused(why)) => json!({ "refused": why }),
-                Err(Error::Broken(why)) => json!({ "broken": why }),
+                Err(Error::Broken(_)) => json!({ "broken": true }),
             };
             let what = format!("game {} step {k} by {} {}", game["seed"], step["by"], step["q"]);
-            if answer.get("broken").is_none() || step["answer"].get("broken").is_none() {
-                same(&what, &plain(answer), &plain(step["answer"].clone()))?;
-            }
+            same(&what, &plain(answer), &step["answer"])?;
             same(&format!("{what} files"), &world.changed(), &step["files"])?;
         }
         Ok(())

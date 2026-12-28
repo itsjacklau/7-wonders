@@ -14,7 +14,7 @@ const helpers = publicFiles[2].slice(
 const state = { cards: {}, age: 2, actions: [] };
 const deck = ["base", "cities", "leaders", "promos", "armada"].flatMap(
   (name) =>
-    JSON.parse(read("seven_wonders/engine/cards/data/" + name + ".json")).cards,
+    JSON.parse(read("game/cards/" + name + ".json")).cards,
 );
 for (const item of deck)
   state.cards[item.name] = {

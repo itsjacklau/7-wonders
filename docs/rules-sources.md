@@ -28,7 +28,7 @@ The rules, pawn counts, debt values and both Day boards follow the publisher's [
 
 The penalties of Artisan District, Factory, Amphitheater and Agora, the reward of Concentric Castle and the Night sides of Carthage and Ur follow photos of the printed cards and boards in the [Spellenwijs review](https://www.spellenwijs.nl/7-wonders-edifice-review/).
 
-No public source I could read gives the penalty of Money Changer. Ours is 2 coins. Correct it in [edifice.json](../seven_wonders/engine/cards/data/edifice.json) if you have the box.
+No public source I could read gives the penalty of Money Changer. Ours is 2 coins. Correct it in [edifice.json](../game/cards/edifice.json) if you have the box.
 
 ## Promos
 
@@ -85,7 +85,7 @@ The pictures of the 24 Armada cards, the 27 Islands and both sides of Siracusa a
 
 ## Where the engine, cards and pictures come from
 
-**Code.** The engine, the servers, the website, the C rules and the training kit are part of this project. The Python rules engine includes code under its own [MIT license file](../seven_wonders/engine/LICENSE).
+**Code.** The rules, the server, the website, the C rules and the training kit are part of this project. The rules and the card data began with a project that has its own [MIT license file](../game/LICENSE).
 
 **Cards and boards.** The base deck and its chains follow the supplied list, with the updates of the second edition. More costs and boards were checked against [Armanvr/wonders](https://github.com/Armanvr/wonders/tree/main/packages/game-data/src).
 

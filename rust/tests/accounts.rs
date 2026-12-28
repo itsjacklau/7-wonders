@@ -1,5 +1,5 @@
-//! The same requests about accounts get the same answers as in Python and leave the same tables. Each server can
-//! also go on with the file of the other.
+//! The same requests about accounts get the same answers as before and leave the same tables. The server can also go
+//! on with a file of the Python server that this one replaced.
 
 use rusqlite::Connection;
 use serde_json::{json, Value};
@@ -9,7 +9,7 @@ use std::path::Path;
 
 mod common;
 use common::folder::{rows, Folder};
-use common::same;
+use common::recorded::{each, same};
 
 /// The key of a photo is random.
 fn portrait(avatar: &Value) -> Value {
@@ -145,8 +145,8 @@ fn check(all: &Value) -> std::result::Result<(), String> {
 }
 
 #[test]
-fn keeps_accounts_like_python() {
-    common::compare("python_accounts.py", 16, |all| {
+fn keeps_accounts_as_before() {
+    each("accounts", |all| {
         check(all).map_err(|e| format!("seed {}: {e}", all["seed"]))
     });
 }

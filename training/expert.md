@@ -8,7 +8,7 @@ The networks behind the two strongest bots: how good they are, how each was made
 
 ## The networks
 
-The Expert is four files in `seven_wonders/`. All have two hidden layers of 512. Each plays the games in which it is the strongest, because a network that learned one kind of game is weak in the others.
+The Expert is four files in `game/`. All have two hidden layers of 512. Each plays the games in which it is the strongest, because a network that learned one kind of game is weak in the others.
 
 | File | Name while training | Plays | Weak in |
 | --- | --- | --- | --- |
@@ -29,13 +29,13 @@ The Expert that is online now won, as one player against Hard bots at tables of 
 | A random mix of expansions | 87% of 800 |
 | Base game only | 75% of 1,600, and 91% of those with three players |
 
-It won all of 200 games with every expansion against Medium bots, and all of 200 against Easy bots. It chooses a move in about 2 milliseconds in plain Python.
+It won all of 200 games with every expansion against Medium bots, and all of 200 against Easy bots. It chooses a move in less than a millisecond.
 
 [Train again](#how-each-was-trained) lists how each network was made, from more than 300 million games together. [How we trained the AI](https://www.thejacklau.com/projects/7-wonders/training) shows how each version compared with the one before, and which of 40 experiments helped. [How to win](https://www.thejacklau.com/projects/7-wonders/how-to-win) shows what the Expert's own games say about playing well.
 
 ### Does it know who is winning?
 
-The network also estimates how well each seat will do. `make judge && ./judge ../seven_wonders/expert.bin 6000` lets it play itself and compares that estimate with the result. In 6,000 games with some expansions, at tables of 3 to 7:
+The network also estimates how well each seat will do. `make judge && ./judge ../game/expert.bin 6000` lets it play itself and compares that estimate with the result. In 6,000 games with some expansions, at tables of 3 to 7:
 
 | Asked at the start of | Its favorite won | The leader on points won | A guess would win |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ The **Master** bot on the site is the Expert with `search` in `src/search.c`, wh
 2. It tries up to six moves that the network likes, and plays the game on to the end with the network in every seat. It does this up to 32 times with new cards. After half of them it drops the moves that can no longer be the best.
 3. It leaves the network's own move only for a clear gain.
 
-It never reads the real hidden cards. `tests/test_native.py` checks this: the dealt cards must be the same when all hidden cards are somewhere else.
+It never reads the real hidden cards. [A test](../rust/tests/native.rs) checks this: the dealt cards must be the same when all hidden cards are somewhere else.
 
 How often the seats with the search finished ahead of the same network without it, with 32 games for each move at tables of 3 to 7:
 
@@ -68,7 +68,7 @@ At tables of three and four, memory of the passed hands raised the base game fro
 `panel` measures all of this with the same network on both sides. The last four numbers are the games for each move, the fewest and most players, and the turns, where 0 plays to the end:
 
 ```sh
-./panel ../seven_wonders/expert-base.bin ../seven_wonders/expert-base.bin 0 1500 60000000 4 32 3 7 0
+./panel ../game/expert-base.bin ../game/expert-base.bin 0 1500 60000000 4 32 3 7 0
 ```
 
 From Python, `Tables.search(network, table, seat)` gives its move. On the site, [search.rs](../rust/src/search.rs) copies the table into these C rules and asks for one.
@@ -82,7 +82,7 @@ cd training
 python3 -m venv env && source env/bin/activate
 pip install mlx numpy
 make play panel
-cp ../seven_wonders/expert.bin some.net
+cp ../game/expert.bin some.net
 python3 metal.py some.net --only -1 --threads 4 --minutes 60
 ```
 
@@ -108,7 +108,7 @@ We used [Quadrillion](https://app.quadrillion.ai) with its program `qualia`. At 
 2. Pack the code and the networks, from the main folder:
 
    ```sh
-   git archive --format=tgz -o train.tgz HEAD training seven_wonders
+   git archive --format=tgz -o train.tgz HEAD training game
    ```
 
 3. Write `run.sh`. For another network, change the start file, the name and `--only`.
@@ -116,7 +116,7 @@ We used [Quadrillion](https://app.quadrillion.ai) with its program `qualia`. At 
    ```sh
    W=$PWD; mkdir -p out /tmp/run; tar xzf train.tgz -C /tmp/run; cd /tmp/run/training
    make play TABLES=128
-   cp ../seven_wonders/expert.bin some.net
+   cp ../game/expert.bin some.net
    python3 -u nvidia.py some.net --only -1 --threads 32 --minutes 240 --seed 1 > $W/out/some.log 2>&1 &
    while kill -0 $! 2>/dev/null; do sleep 60; cp some.net $W/out/; done
    cp some.net $W/out/; tail -n 1 $W/out/some.log
@@ -157,27 +157,27 @@ This script is a shorter version of the ones we used. It ran on a Mac without a 
 1. **Compare it with its start on new deals.** Choose on some deals and confirm on others, so give a first deal that you have not used before.
 
    ```sh
-   ./panel some.net ../seven_wonders/expert.bin -1 20000 50000000 4
+   ./panel some.net ../game/expert.bin -1 20000 50000000 4
    ```
 
    The numbers are the kind of game, the deals, the first deal and the threads. `panel` plays every deal twice with the seats changed over, so luck with the cards counts for both. The ± covers 95% of the cases. A gain of one point needs about 20,000 deals. Add `0 3 3` to test only tables of three.
-2. **Let it take the place.** From the main folder, [crown.py](#become-the-expert) tests it on random new deals. Only a clear win counts. For `all` and `some` it plays several mixes, and the network may not be weaker in any.
+2. **Let it take the place.** From the main folder, [crown](#become-the-expert) tests it on random new deals. Only a clear win counts. For `all` and `some` it plays several mixes, and the network may not be weaker in any.
 
    ```sh
-   python3 tools/crown.py training/some.net some
+   cargo run --release --manifest-path rust/Cargo.toml --example crown -- training/some.net some
    ```
 
-3. **Fit the coach's chance to win.** Put the three numbers of the formula in `CHANCE` in [expert.py](../seven_wonders/expert.py) and in [expert.rs](../rust/src/expert.rs).
+3. **Fit the coach's chance to win.** Put the three numbers of the formula in `CHANCE` in [expert.rs](../rust/src/expert.rs).
 
    ```sh
    cd training && make judge && ./judge some.net 6000 some
    ```
 
-4. **Measure the scores and ratings again**, from the main folder. Then run the tests and release. The Master's lead over the Expert is `AHEAD` in [arena.py](../seven_wonders/arena.py) and [ratings.rs](../rust/src/ratings.rs), from `panel` [with the search](#look-ahead).
+4. **Measure the scores and ratings again**, from the main folder. Then run the tests and release. The Master's lead over the Expert is `AHEAD` in [ratings.rs](../rust/src/ratings.rs), from `panel` [with the search](#look-ahead).
 
    ```sh
-   python3 -S tools/benchmark.py
-   python3 -S tools/check_rating.py
+   cargo run --release --manifest-path rust/Cargo.toml --example benchmark
+   cargo run --release --manifest-path rust/Cargo.toml --example check_rating
    python3 tools/check.py
    ```
 
@@ -188,10 +188,10 @@ This script is a shorter version of the ones we used. It ran on a Mac without a 
 The Expert bot is always the strongest network so far. It is [four files](#the-networks), and each one plays the games in which it is the strongest.
 
 ```sh
-python3 tools/crown.py my.net base       # or three, all or some
+cargo run --release --manifest-path rust/Cargo.toml --example crown -- my.net base       # or three, all or some
 ```
 
-Run it in the main folder. It plays thousands of new deals against the network that has the place now. Only a clear win counts, and then it puts the file in place and adds a line to [champions.json](../seven_wonders/champions.json). The game shows that line under **Leaderboard → Agents**. Nobody gets a message about it. The first Expert keeps the rating 2000, so each new one has a higher number and no player's rating moves.
+Run it in the main folder. It plays thousands of new deals against the network that has the place now. Only a clear win counts, and then it puts the file in place and adds a line to [champions.json](../game/champions.json). The game shows that line under **Leaderboard → Agents**. Nobody gets a message about it. The first Expert keeps the rating 2000, so each new one has a higher number and no player's rating moves.
 
 ## How each was trained
 

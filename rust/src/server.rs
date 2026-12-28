@@ -87,9 +87,9 @@ pub struct Site {
     port: u16,
     /// The main address, such as `https://7wonder.example.com`. Pages at any other name of this server send people
     /// there.
-    main_address: String,
+    pub main_address: String,
     /// Azure and a proxy on this computer, such as Tailscale, say who is calling. From anyone else that can be a lie.
-    behind_proxy: bool,
+    pub behind_proxy: bool,
     assets: Mutex<HashMap<String, Arc<Asset>>>,
     uploads: Mutex<usize>,
 }
@@ -500,6 +500,11 @@ impl Site {
                 io::copy(&mut file.take(size), stream).map(|_| ())
             }
         }
+    }
+
+    /// Who sent a request that begins with `head`, over a connection from `peer`.
+    pub fn caller(&self, head: &[u8], peer: IpAddr) -> Option<String> {
+        Some(self.address(&parse(head).ok()?, peer).0)
     }
 
     /// The caller's address and the address of this site, also behind a proxy.

@@ -1,4 +1,4 @@
-//! Every mix of expansions has the same cards as in Python, in the same words, and the same seed deals the same hands.
+//! Every mix of expansions has the same cards as before, in the same words, and the same seed deals the same hands.
 
 use serde_json::{json, Value};
 use seven_wonders::cards::{deal_hands, Card, Content, Copied, Cost, Power, Resource, Side, Slot, Stage};
@@ -7,6 +7,7 @@ use seven_wonders::text::{card_info, effect_lines, lobby_boards};
 use std::sync::Arc;
 
 mod common;
+use common::recorded::{each, same};
 
 fn cost(c: &Cost) -> Value {
     json!([
@@ -69,10 +70,9 @@ fn names(hands: &[Vec<Arc<Card>>]) -> Value {
 }
 
 #[test]
-fn has_the_cards_of_python_and_deals_them_the_same() {
-    let cases = common::python("python_cards.py");
-    assert_eq!(cases.as_array().unwrap().len(), 128);
-    for (mix, case) in cases.as_array().unwrap().iter().enumerate() {
+fn has_the_same_cards_and_deals_them_the_same() {
+    each("cards", |case| {
+        let mix = case["mix"].as_u64().unwrap() as usize;
         let expansions: Vec<&str> = case["expansions"]
             .as_array()
             .unwrap()
@@ -83,38 +83,37 @@ fn has_the_cards_of_python_and_deals_them_the_same() {
         if case["old"] == true {
             content.restore("before_revision_7");
         }
-        assert_eq!(
-            case["cards"],
-            content.cards.iter().map(card).collect::<Value>(),
-            "{expansions:?}"
-        );
-        assert_eq!(case["islands"], content.islands.iter().map(card).collect::<Value>());
+        let what = |part: &str| format!("{part} of {expansions:?}");
+        same(
+            &what("cards"),
+            &content.cards.iter().map(card).collect(),
+            &case["cards"],
+        )?;
+        same(
+            &what("islands"),
+            &content.islands.iter().map(card).collect(),
+            &case["islands"],
+        )?;
         let wonders = content.wonders.iter().map(|w| {
-            json!([
-                w.name,
-                w.side,
-                w.stages.iter().map(stage).collect::<Vec<_>>(),
-                w.any_order,
-                w.extra_coins
-            ])
+            let stages: Vec<_> = w.stages.iter().map(stage).collect();
+            json!([w.name, w.side, stages, w.any_order, w.extra_coins])
         });
-        assert_eq!(case["wonders"], wonders.collect::<Value>(), "{expansions:?}");
-        let edifices = content
-            .edifices
-            .iter()
-            .map(|e| json!([e.name, e.age, e.cost, e.penalty.coins, e.penalty.tokens]));
-        assert_eq!(case["edifices"], edifices.collect::<Value>());
+        same(&what("wonders"), &wonders.collect(), &case["wonders"])?;
+        let edifices = content.edifices.iter();
+        let edifices = edifices.map(|e| json!([e.name, e.age, e.cost, e.penalty.coins, e.penalty.tokens]));
+        same(&what("edifices"), &edifices.collect(), &case["edifices"])?;
         let cards = content.cards.iter().chain(&content.islands).map(|c| card_info(c));
         let projects = content.edifices.iter().map(|e| json!(effect_lines(&e.effects)));
-        for (ours, python) in cards.chain(projects).zip(case["words"].as_array().unwrap()) {
-            assert_eq!(&ours, python, "{expansions:?}");
-        }
-        if let Some(boards) = case["boards"].as_str() {
+        same(&what("words"), &cards.chain(projects).collect(), &case["words"])?;
+        if case["old"] != true {
             // As text, because the lobby shows the Wonders in this order.
-            let python: Value = serde_json::from_str(boards).unwrap();
-            assert_eq!(lobby_boards(&content).to_string(), python.to_string(), "{expansions:?}");
+            same(
+                &what("boards"),
+                &json!(lobby_boards(&content).to_string()),
+                &case["boards"],
+            )?;
         }
-        for players in 3..8 {
+        let deals = (3..8).map(|players| {
             let mut rng = Rng::new((mix * 10 + players) as u64);
             let mut deal = vec![];
             if expansions.contains(&"leaders") {
@@ -125,11 +124,8 @@ fn has_the_cards_of_python_and_deals_them_the_same() {
             for age in 1..=3 {
                 deal.push(names(&deal_hands(&content.deck(age, players, &mut rng, 2), players)));
             }
-            assert_eq!(
-                case["deals"][players - 3],
-                json!(deal),
-                "{expansions:?} with {players} players"
-            );
-        }
-    }
+            json!(deal)
+        });
+        same(&what("deals"), &deals.collect(), &case["deals"])
+    });
 }

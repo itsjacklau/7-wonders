@@ -35,7 +35,7 @@ const BEFORE_DRAFT: [&str; 4] = ["bot", "settings", "start", "ready"];
 
 /// Whether the quality of the choices moves ratings here. The network has never seen the house rules, a partner shares
 /// the result, and practice and games between agents move no rating.
-fn judges_choices(room: &Value) -> bool {
+pub fn judges_choices(room: &Value) -> bool {
     !["solo", "agents_only", "variants", "teams"]
         .iter()
         .any(|key| truthy(&room[key]))
@@ -67,7 +67,7 @@ fn pending(room: &Value) -> Map<String, Value> {
     room["pending"].as_object().cloned().unwrap_or_else(no_choices)
 }
 
-fn record_result(room: &mut Value, table: &Table, now: f64) {
+pub fn record_result(room: &mut Value, table: &Table, now: f64) {
     let game = &table.game;
     let score = |(i, p): (usize, &Value)| {
         let city = &game.players[i];

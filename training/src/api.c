@@ -20,8 +20,8 @@ void rules_state(const Game *g, int seat, int *out) {
 }
 /* What the seat sees, the parts of its moves, and the network's score for each move. */
 int rules_think(Game *g, int seat, const char *path, float *x, uint16_t *parts, float *scores) {
-  static Move option[MOVES];
-  static Price price[MOVES];
+  static __thread Move option[MOVES];
+  static __thread Price price[MOVES];
   Parts of[MOVES];
   float all[PARTS], value;
   int total[SEATS];
@@ -35,8 +35,8 @@ int rules_think(Game *g, int seat, const char *path, float *x, uint16_t *parts, 
   memcpy(parts, of, (size_t)count * sizeof *of);
   if (!net_load(&net, path)) return 0;
   float *h = malloc(sizeof(float) * (size_t)(2 * net.hidden));
-  static float is[INPUTS];
-  static uint16_t at[INPUTS], part[PARTS];
+  static __thread float is[INPUTS];
+  static __thread uint16_t at[INPUTS], part[PARTS];
   Row row = {is, at, part, 0, distinct_parts(of, count, part)};
   for (int k = 0; k < INPUTS; k++) if (x[k] != 0) at[row.inputs] = (uint16_t)k, is[row.inputs++] = x[k];
   net_run(&net, &row, 1, h, all, &value);

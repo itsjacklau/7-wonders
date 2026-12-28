@@ -939,7 +939,8 @@ fn project_text(view: &Value, p: &Value) -> String {
     )
 }
 
-fn event_text(view: &Value, e: &Value) -> String {
+/// What happened in one turn, in the words an agent reads.
+pub fn event_text(view: &Value, e: &Value) -> String {
     let names: Vec<&str> = people(view).iter().map(|p| word(&p["name"])).collect();
     let name = |i: &Value| names[int(i) as usize];
     let mut said = vec![];

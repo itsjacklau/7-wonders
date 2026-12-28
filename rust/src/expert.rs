@@ -1,7 +1,7 @@
 //! The Expert bot and the coach: the networks trained in `training/`.
 //!
-//! `look` and `parts` must read a game exactly as `training/src/network.c` and `seven_wonders/expert.py` do. The sums
-//! are in the order of the Python server, so both make the same choice even when two moves are almost equal.
+//! `look` and `parts` must read a game exactly as `training/src/network.c` does, or a network gets
+//! something else to see than in its training. `tests/native.rs` compares them.
 
 use crate::cards::{Card, Color, Content, Resource};
 use crate::edifice::State;
@@ -22,7 +22,7 @@ pub const MODULES: [&str; 7] = [
     "armada",
 ];
 // The order of these lists is part of what the networks learned.
-const RESOURCES: [Resource; 7] = [
+pub const RESOURCES: [Resource; 7] = [
     Resource::Wood,
     Resource::Stone,
     Resource::Bricks,
@@ -31,7 +31,7 @@ const RESOURCES: [Resource; 7] = [
     Resource::Linen,
     Resource::Paper,
 ];
-const COLORS: [Color; 9] = [
+pub const COLORS: [Color; 9] = [
     Color::Brown,
     Color::Grey,
     Color::Blue,
@@ -44,7 +44,7 @@ const COLORS: [Color; 9] = [
 ];
 const OLYMPIA: [&str; 3] = ["first-color", "first", "last"];
 const STATES: [State; 3] = [State::Open, State::Built, State::Failed];
-pub(crate) const DECISIONS: [&str; 19] = [
+pub const DECISIONS: [&str; 19] = [
     "draft",
     "tile",
     "recruit",
@@ -67,27 +67,27 @@ pub(crate) const DECISIONS: [&str; 19] = [
 ];
 const STAGES_SEEN: usize = 8;
 
-pub(crate) const BUILD: usize = 0;
-pub(crate) const FREE: usize = 1;
-pub(crate) const STAGE: usize = 2;
-pub(crate) const SELL: usize = 3;
-pub(crate) const LAY: usize = 4;
-pub(crate) const SKIP: usize = 5;
-pub(crate) const PICK: usize = 6;
-pub(crate) const JOIN: usize = 1;
-pub(crate) const SAIL: usize = 2;
-pub(crate) const FREEZE: usize = 4;
+pub const BUILD: usize = 0;
+pub const FREE: usize = 1;
+pub const STAGE: usize = 2;
+pub const SELL: usize = 3;
+pub const LAY: usize = 4;
+pub const SKIP: usize = 5;
+pub const PICK: usize = 6;
+pub const JOIN: usize = 1;
+pub const SAIL: usize = 2;
+pub const FREEZE: usize = 4;
 
 /// The place of every card, board, island and project in the networks' lists.
-pub(crate) struct Lists {
-    pub(crate) cards: HashMap<String, usize>,
-    pub(crate) boards: HashMap<String, usize>,
-    pub(crate) islands: HashMap<String, usize>,
-    pub(crate) projects: HashMap<String, usize>,
-    pub(crate) colors: Vec<Color>,
+pub struct Lists {
+    pub cards: HashMap<String, usize>,
+    pub boards: HashMap<String, usize>,
+    pub islands: HashMap<String, usize>,
+    pub projects: HashMap<String, usize>,
+    pub colors: Vec<Color>,
 }
 
-pub(crate) fn lists() -> &'static Lists {
+pub fn lists() -> &'static Lists {
     static LISTS: OnceLock<Lists> = OnceLock::new();
     fn order<'a>(names: impl Iterator<Item = &'a String>) -> HashMap<String, usize> {
         let mut places = HashMap::new();
@@ -118,20 +118,24 @@ pub(crate) fn lists() -> &'static Lists {
 
 /// A move as the C rules write it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct Move {
-    pub(crate) kind: usize,
+pub struct Move {
+    pub kind: usize,
     /// The card, or the answer.
-    pub(crate) card: i32,
-    pub(crate) option: usize,
-    pub(crate) flags: usize,
+    pub card: i32,
+    pub option: usize,
+    pub flags: usize,
 }
 
 /// All coins, and those for the left and the right neighbor.
-#[derive(Clone, Copy, Default)]
-pub(crate) struct Paid {
-    total: i32,
-    left: i32,
-    right: i32,
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Paid {
+    pub total: i32,
+    pub left: i32,
+    pub right: i32,
+    /// Left and right: the players two seats away.
+    pub far: [i32; 2],
+    /// How many neighbors asked nothing for what they sold.
+    pub free: i32,
 }
 
 fn paid(pay: &Payment, bank: i32) -> Paid {
@@ -139,10 +143,12 @@ fn paid(pay: &Payment, bank: i32) -> Paid {
         total: bank + pay.total,
         left: pay.left,
         right: pay.right,
+        far: pay.far,
+        free: pay.free_sides.iter().filter(|free| **free).count() as i32,
     }
 }
 
-pub(crate) fn question(game: &Game) -> &'static str {
+pub fn question(game: &Game) -> &'static str {
     match game.decision {
         Decision::Choice => game.question,
         decision => decision.name(),
@@ -153,7 +159,7 @@ fn number(name: &str) -> i32 {
     name.replace('+', "").parse().expect("a number")
 }
 
-pub(crate) fn pick_code(ask: &str, name: &str) -> i32 {
+pub fn pick_code(ask: &str, name: &str) -> i32 {
     let place = |list: &HashMap<String, usize>| list[name] as i32;
     match ask {
         "fleet" => Track::ALL.iter().position(|t| t.name() == name).expect("a fleet") as i32,
@@ -167,7 +173,7 @@ pub(crate) fn pick_code(ask: &str, name: &str) -> i32 {
 
 /// Every legal move of a seat once, at its cheapest price.
 #[derive(Default)]
-pub(crate) struct Moves(pub(crate) Vec<(Move, Action, Paid)>);
+pub struct Moves(pub Vec<(Move, Action, Paid)>);
 
 impl Moves {
     fn add(&mut self, kind: usize, card: i32, option: usize, flags: usize, action: Action, paid: Paid) {
@@ -184,7 +190,7 @@ impl Moves {
     }
 }
 
-pub(crate) fn legal_moves(game: &Game, seat: usize, hand: &[Arc<Card>]) -> Moves {
+pub fn legal_moves(game: &Game, seat: usize, hand: &[Arc<Card>]) -> Moves {
     let (ask, mut moves) = (question(game), Moves::default());
     if !game.decision.builds() {
         for action in game.legal_actions(seat, hand) {
@@ -357,7 +363,7 @@ impl Sight {
 }
 
 /// What this seat may know, as numbers. No other hand and no hidden card is read.
-fn look(game: &Game, seat: usize, moves: &Moves) -> Vec<f64> {
+pub fn look(game: &Game, seat: usize, moves: &Moves) -> Vec<f64> {
     let (n, me, lists) = (game.n, &game.players[seat], lists());
     let scores: Vec<i32> = (0..n).map(|i| game.score(i).total()).collect();
     let mut x = Sight::default();
@@ -435,7 +441,7 @@ fn look(game: &Game, seat: usize, moves: &Moves) -> Vec<f64> {
 
 // ---- the parts of a move, see network.h ----
 
-struct Starts {
+pub struct Starts {
     take: usize,
     give: usize,
     action: usize,
@@ -450,10 +456,12 @@ struct Starts {
     loss: usize,
     victory: usize,
     war: usize,
-    naval: usize,
+    /// The last one, with two parts.
+    pub naval: usize,
 }
 
-fn starts() -> Starts {
+/// Where each kind of part begins in the network's list.
+pub fn starts() -> Starts {
     let (cards, mut at) = (lists().cards.len(), 0);
     let mut next = |size: usize| {
         at += size;
@@ -478,7 +486,8 @@ fn starts() -> Starts {
     }
 }
 
-fn parts(game: &Game, m: &Move, paid: &Paid, at: &Starts) -> Vec<usize> {
+/// The parts that a move is made of. The score of a move is the sum of theirs.
+pub fn parts(game: &Game, m: &Move, paid: &Paid, at: &Starts) -> Vec<usize> {
     let card = m.card as usize;
     let mut out = vec![at.action + m.kind * 8 + m.flags];
     if m.kind == PICK {
@@ -534,7 +543,7 @@ fn parts(game: &Game, m: &Move, paid: &Paid, at: &Starts) -> Vec<usize> {
     out
 }
 
-/// Python's `sum` of fractions, which carries what each addition rounds away.
+/// The sum of fractions, which carries what each addition rounds away.
 pub(crate) fn sum(values: impl Iterator<Item = f64>) -> f64 {
     let (mut total, mut lost) = (0.0f64, 0.0f64);
     for x in values {
@@ -656,10 +665,10 @@ impl Champion {
     /// Its file, as the training wrote it.
     pub fn file(self) -> &'static [u8] {
         match self {
-            Champion::Base => include_bytes!("../../seven_wonders/expert-base.bin"),
-            Champion::All => include_bytes!("../../seven_wonders/expert-all.bin"),
-            Champion::Some => include_bytes!("../../seven_wonders/expert.bin"),
-            Champion::Three => include_bytes!("../../seven_wonders/expert-three.bin"),
+            Champion::Base => include_bytes!("../../game/expert-base.bin"),
+            Champion::All => include_bytes!("../../game/expert-all.bin"),
+            Champion::Some => include_bytes!("../../game/expert.bin"),
+            Champion::Three => include_bytes!("../../game/expert-three.bin"),
         }
     }
 

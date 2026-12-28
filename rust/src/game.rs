@@ -544,6 +544,20 @@ impl Game {
         self.run()
     }
 
+    /// Go to a turn with these hands. A test can then look at one situation without the game before it.
+    pub fn go_to_turn(&mut self, age: u8, turn: usize, hands: Vec<Hand>) {
+        if self.has("armada") && self.players[0].shipyard.is_none() {
+            self.deal_shipyards();
+        }
+        self.steps.clear();
+        self.ask = None;
+        self.age = age;
+        self.last_turn = turn + hands[0].len() - 2;
+        self.hands = hands;
+        self.steps.push(Step::Turn(turn));
+        self.run().expect("a turn");
+    }
+
     fn run(&mut self) -> Result<(), String> {
         while self.ask.is_none() {
             let Some(step) = self.steps.pop() else { break };

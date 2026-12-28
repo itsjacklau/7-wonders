@@ -17,7 +17,7 @@ pub struct Tower {
     /// What each turn added.
     pub events: Vec<Vec<(usize, u8)>>,
     /// The tiles of this turn, still face down.
-    laid: Vec<(usize, u8)>,
+    pub laid: Vec<(usize, u8)>,
     pub(crate) hands: Vec<Vec<u8>>,
 }
 
@@ -93,7 +93,7 @@ impl Game {
     }
 
     /// Show the tiles of this turn.
-    pub(crate) fn raise_tower(&mut self) {
+    pub fn raise_tower(&mut self) {
         if self.tower.laid.is_empty() {
             return;
         }

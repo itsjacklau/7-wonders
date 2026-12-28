@@ -1,13 +1,12 @@
-//! Rooms with bots, people who leave and clocks that run out are played on as in Python: the same moves in the same
+//! Rooms with bots, people who leave and clocks that run out are played on as before: the same moves in the same
 //! steps, the same record, and the same judgement of what people chose.
-//!
-//! `GAMES=500 cargo test --release --test tables` plays more of them, and `FIRST` starts at another seed.
 
 use serde_json::{json, Value};
 use seven_wonders::room::Room;
 use seven_wonders::table::{deserted, past_points, Table};
 
 mod common;
+use common::recorded::{each, same};
 
 fn replay(game: &Value, turn_ahead: bool) -> Result<(), String> {
     let mut room = game["start"].clone();
@@ -31,21 +30,21 @@ fn replay(game: &Value, turn_ahead: bool) -> Result<(), String> {
             return Err("everybody left".into());
         }
         table.resolve(&mut room)?;
-        common::same("steps", &json!(table.log.len()), &turn["steps"])?;
+        same("steps", &json!(table.log.len()), &turn["steps"])?;
     }
     for key in ["log", "covered", "judged", "phase"] {
-        common::same(key, &room[key], &game[key])?;
+        same(key, &room[key], &game[key])?;
     }
-    common::same("review", &table.review(json!([])), &game["review"])?;
+    same("review", &table.review(json!([])), &game["review"])?;
     if game["past"] == "unknown" {
         return Ok(());
     }
-    common::same("past points", &json!(past_points(&game["review"])), &game["past"])
+    same("past points", &json!(past_points(&game["review"])), &game["past"])
 }
 
 #[test]
-fn plays_on_like_python() {
-    common::compare("python_tables.py", 64, |game| {
+fn plays_on_as_before() {
+    each("tables", |game| {
         let ahead = game["seed"].as_u64().unwrap() % 2 == 0;
         replay(game, ahead).map_err(|e| format!("seed {}: {e}", game["seed"]))
     });

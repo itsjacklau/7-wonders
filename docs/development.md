@@ -1,53 +1,86 @@
 # Development
 
-Start with the picture in the [README](../README.md#how-it-fits-together). There are two servers that give the same answers:
+Start with the picture in the [README](../README.md#how-it-fits-together). Then run the game from the main folder:
 
-| | Start it from the main folder | You need |
-| --- | --- | --- |
-| Rust, which everyone plays on | `cargo run --release --manifest-path rust/Cargo.toml` | Rust and a C compiler |
-| Python, the quickest to try a change in | `python3 -m seven_wonders` | Python 3.11 or later |
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -- --open
+```
 
-Both take the same options, and `--help` lists them. The website has no build step: change a file in `web/` and reload the page. All tests together also need Node, Python 3.12 and uv. The PyTorch trainer has [its own needs](../training/README.md#try-your-own-ideas-in-python).
+You need Rust and a C compiler. `--help` lists the options. The website has no build step: change a file in `web/` and reload the page. All tests together also need Node, Python 3.11 or later and uv. The PyTorch trainer has [its own needs](../training/README.md#try-your-own-ideas-in-python).
 
 Before you change how something looks, read the [design playbook](design.md).
 
 ## Run the tests
 
-`python3 tools/check.py` runs all of these on your computer, several at once, in two to five minutes.| Command | What it checks |
+`python3 tools/check.py` runs all of these on your computer, several at once, in about two minutes.| Command | What it checks |
 | --- | --- |
-| `python3 -S -m unittest discover -s tests` | Rules, scores, privacy, saves, reconnects, AI agents, and that the C rules match the Python rules |
-| `python3 -S tests/playthroughs.py` | 400 complete games over all seat counts and expansion mixes |
-| `python3 -S tests/settings.py` | Every combination of room settings |
+| `cargo test --manifest-path rust/Cargo.toml` | Rules, scores, privacy, saves, accounts, AI agents and the leaderboard. It also plays hundreds of whole games, and compares the C rules with the Rust rules |
 | `node tests/cards.mjs` | Card text, pictures and symbols, and the release list |
 | `node tests/replay.mjs` | Replays show the same cities as the games they came from |
 | `make -C training check` | The C rules, with memory and arithmetic checks |
-| `cargo test --release --manifest-path rust/Cargo.toml` | The [Rust server](#the-rust-server) gives the same answers as the Python one |
 
-Three more to run by hand:
+Two more to run by hand:
 
 - `python3 -S tests/load.py` plays 36 tables at once for about a minute and prints response times.
 - `python3 -S tests/docker_smoke.py` builds the container and plays a game in it, with a restart in the middle.
-- `python3 -S tests/agent_matches.py --games 10` plays AI agents against a host and bots over HTTP.
+
+### The tests of the server
+
+They are in `rust/tests/`, and `cargo test --manifest-path rust/Cargo.toml --test rulebook` runs one group:
+
+| Group | What it checks |
+| --- | --- |
+| `rulebook`, `expansions` | One rule at a time, on a table that the test sets up |
+| `website` | What a browser gets, from a real server on a free port |
+| `agents_and_networks` | The same for AI agents, and the leaderboard of networks |
+| `native`, `search` | The C rules, move for move against the Rust rules |
+| `generated` | The files that are made from the card data are up to date |
+| The others | The same requests and games as before give the same answers |
+
+The answers of the last group are in `rust/tests/recorded/`. If you change a rule or an answer on purpose, these tests fail and name the first difference. Read it. If it is what you wanted, record the new answers:
+
+```sh
+BLESS=1 cargo test --manifest-path rust/Cargo.toml --test games
+```
 
 ## Common changes
 
 | To change | Edit | Then |
 | --- | --- | --- |
-| A card, Wonder or Leader | `seven_wonders/engine/cards/data/*.json` | `python3 tools/build_card_data.py` and `python3 training/tables.py` |
-| A rule | `seven_wonders/engine/rules/`, the file of the same name in `rust/src/`, and `training/src/rules.c` | `python3 -S tests/test_native.py` compares the C rules, and `cargo test` the Rust ones |
-| An answer of the server | The Python file and [its partner in Rust](#the-server-files) | `cargo test --release --manifest-path rust/Cargo.toml` |
-| The coach | `advice` in `expert.py` and `expert.rs`, and `coachPanel` in `web/js/table.js` | the same |
-| Search results and link previews | The top of `web/index.html`, `web/preview.jpg` (raise its `?v=` when it changes, because other sites keep the old picture) and `web/robots.txt` | the unit tests |
-| What a player may see | `view` in `table.py` and `table.rs` | the same, and the unit tests |
-| A house rule | `variants.py` and `variants.rs`, and `modeChips` in `web/js/modes.js`. The C rules and the trained network do not know them | `python3 -S -m unittest tests.test_modes` |
-| Room settings | `room_options` in `lobby.py` and `lobby.rs`, and `gameForm` in `web/js/room.js` | `python3 -S tests/settings.py` |
+| A card, Wonder or Leader | `game/cards/*.json` | The [tools](#the-tools) `card_data` and `card_tables` |
+| A rule | [Its file](#the-server-files) in `rust/src/`, and `training/src/rules.c` | `cargo test`, which compares both |
+| An answer of the server | [Its file](#the-server-files) in `rust/src/` | `cargo test` |
+| The coach | `advice` in `expert.rs`, and `coachPanel` in `web/js/table.js` | the same |
+| Search results and link previews | The top of `web/index.html`, `web/preview.jpg` (raise its `?v=` when it changes, because other sites keep the old picture) and `web/robots.txt` | the same |
+| What a player may see | `view` in `table.rs` | the same |
+| A house rule | `variants.rs`, and `modeChips` in `web/js/modes.js`. The C rules and the trained network do not know them | the same |
+| Room settings | `room_options` in `lobby.rs`, and `gameForm` in `web/js/room.js` | the same |
 | The look | `web/css/theme.css` | Look at every page, also on a phone |
 | What a Leader says | `web/js/voices.js` | Record it again as an MP3 with their name in `web/voices` |
-| The Expert bot | `python3 tools/crown.py FILE KIND`, which adds a champion only if the network is stronger | It prints what to run next |
-| The rating | `elo` in `ratings.py` and `ratings.rs` | `python3 -S tools/check_rating.py`, also after a new Expert. After changing a bot also `python3 -S tools/rate_bots.py`, then `python3 -S tools/benchmark.py` for the reference scores |
+| The Expert bot | The tool `crown`, which adds a champion only if the network is stronger | It prints what to run next |
+| The rating | `elo` in `ratings.rs` | The tool `check_rating`, also after a new Expert. After changing a bot also `rate_bots`, then `benchmark` for the reference scores |
 | The music of the open-source copy | `tools/compose_music.mjs` | `node tools/compose_music.mjs` (needs ffmpeg) |
 
 A saved game stores its seed and its moves, and replays them when it is opened. A rule change must therefore leave older saves alone: give new rooms a new option instead of changing what an old room does.
+
+## The tools
+
+These play many games or make files, so they are in Rust, in `rust/examples/`. Run one from the main folder. The top of its file lists its options, which go after `--`:
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml --example card_data
+```
+
+| Tool | What it does |
+| --- | --- |
+| `card_data` | Writes the cards for the website, `web/js/card-data.js` and `card-prints.js` |
+| `card_tables` | Writes the cards for the C rules, `training/src/cards.h` |
+| `crown` | Makes a network a champion if it is stronger than the one it would replace |
+| `benchmark` | Measures the reference scores, `web/benchmark.json` |
+| `check_rating` | Checks that the leaderboard finds the true order of players |
+| `rate_bots` | Measures how strong each level of bot is |
+| `match_networks` | Lets networks and bots play each other |
+| `replay_games` | Plays the games of `tests/replay.mjs` |
 
 ## Two sets of pictures
 
@@ -55,35 +88,31 @@ A saved game stores its seed and its moves, and replays them when it is opened. 
 
 ## The server files
 
-The two servers have the same parts, mostly under the same names. They read and write the same saves and accounts, so you can stop one and start the other on the same folder.
+| Part | In `rust/src/` |
+| --- | --- |
+| The web server, the page and its files | `server.rs`, and `main.rs` for the command line |
+| Every request of a browser | `api.rs` |
+| Rooms, saves and who is there | `rooms.rs` |
+| What people do in a room, such as join, start and pick a card | `actions.rs` |
+| The lobby, finished games and leaderboards | `directory.rs` |
+| A waiting room: options, seats, bots and Wonders | `lobby.rs` |
+| One game: moves, bots, and what each seat may see | `table.rs`, and `room.rs` for how it is saved |
+| Accounts, sessions, who is online and chat | `accounts.rs`, `accounts.sql` |
+| Places, ranked games and Elo ratings | `ratings.rs` |
+| Seats for AI agents, over web requests and MCP | `agents.rs` |
+| The leaderboard of networks | `arena.rs` |
+| The review of a finished game, in a process of its own | `review.rs` |
+| The Expert bot and the coach | `expert.rs` |
+| The Master bot | `search.rs`, `search.c` |
+| The rules | `game.rs`, `player.rs`, `pay.rs`, `trade.rs`, `offers.rs`, `score.rs`, and one file for each expansion |
+| The cards and their text | `cards.rs`, `text.rs` |
+| The bots without a network | `bots.rs` |
 
-| Part | Rust, in `rust/src/` | Python, in `seven_wonders/` |
-| --- | --- | --- |
-| The web server, the page and its files | `server.rs`, and `main.rs` for the command line | `server.py` |
-| Every request of a browser | `api.rs` | `rooms.py` |
-| Rooms, saves and who is there | `rooms.rs` | `rooms.py` |
-| What people do in a room, such as join, start and pick a card | `actions.rs` | `rooms.py`, with one function for each in `ACTIONS` |
-| The lobby, finished games and leaderboards | `directory.rs` | `rooms.py` |
-| A waiting room: options, seats, bots and Wonders | `lobby.rs` | `lobby.py` |
-| One game: moves, bots, and what each seat may see | `table.rs`, and `room.rs` for how it is saved | `table.py` |
-| Accounts, sessions, who is online and chat | `accounts.rs`, `accounts.sql` | `accounts.py` |
-| Places, ranked games and Elo ratings | `ratings.rs` | `ratings.py` |
-| Seats for AI agents, over web requests and MCP | `agents.rs` | `agents.py` |
-| The leaderboard of networks | `arena.rs` | `arena.py` |
-| The review of a finished game, in a process of its own | `review.rs` | `review.py` |
-| The Expert bot and the coach | `expert.rs` | `expert.py` |
-| The Master bot | `search.rs`, `search.c` | None. There the Master plays like the Expert |
-| The rules | `game.rs`, `player.rs`, `pay.rs`, `trade.rs`, `offers.rs`, `score.rs`, and one file for each expansion | `engine/rules/` |
-| The cards and their text | `cards.rs`, `text.rs` | `engine/cards/`, `engine/text.py` |
-| The bots without a network | `bots.rs` | `engine/bots/` |
+The card data, the networks (`*.bin`) and `champions.json` are in `game/`. The program has them built in.
 
-The card data, the networks (`*.bin`) and `champions.json` exist once, in `seven_wonders/`. The Rust program has them built in.
+**The Master** plays the game so far again in the C rules, checks that both tables are the same, and looks ahead there. That is why the server needs a C compiler.
 
-**How they stay the same.** The tests of `rust/` send the same random requests to both servers and compare every answer and every saved file. `GAMES=200 FIRST=1000` tries others. Change both servers in the same commit, or these tests fail.
-
-**The Master** plays the game so far again in the C rules, checks that both tables are the same, and looks ahead there. That is why the Rust server needs a C compiler.
-
-**The apps** for Windows and Mac are small windows around the Rust server: `deploy/windows/app.cs` and `deploy/mac/app.swift`. They start it with `--attached`, so it stops when the app does. `.github/workflows/image.yml` builds both, installs them on real computers and publishes a release only when they work.
+**The apps** for Windows and Mac are small windows around the server: `deploy/windows/app.cs` and `deploy/mac/app.swift`. They start it with `--attached`, so it stops when the app does. `.github/workflows/image.yml` builds both, installs them on real computers and publishes a release only when they work.
 
 ## The browser files
 
@@ -112,7 +141,7 @@ The card data, the networks (`*.bin`) and `champions.json` exist once, in `seven
 
 The styles load from general to specific: `theme`, `base`, `lobby`, `city`, `cards`, `table`, `choices`, one for each expansion, `details`, `replay`, `leaderboard`, `watch`, `train`, `modes`, `review`, `statistics`, and `phone` last.
 
-Every page has its own address. A new page needs a line in `pagePaths` in `app.js` and in `PAGES` in `server.py` and `server.rs`.
+Every page has its own address. A new page needs a line in `pagePaths` in `app.js` and in `PAGES` in `server.rs`.
 
 ## Names
 

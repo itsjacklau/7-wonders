@@ -1,4 +1,4 @@
-/* Made by tables.py from seven_wonders/engine. Do not edit. */
+/* Made by `cargo run --release --example card_tables` in rust/. Do not edit. */
 enum { ISLES = 27, PROJECTS = 15, DEALS = 162 };
 enum { C_BERENICE = 119, C_NITOCRIS = 118, C_TELESILLA = 120, C_ARSINOE = 131, C_SOLOMON = 107, C_OCTAVIA = 129, C_CALIGULA = 128, C_SMUGGLERS_CACHE = 132, C_WEST_CLANDESTINE_WHARF = 133, C_EAST_CLANDESTINE_WHARF = 134, C_DECORATORS_GUILD = 70, C_GORGO = 115, C_AGRIPPINA = 117, C_CYNISCA = 116, C_CORNELIA = 121, C_THEANO = 122, C_EURYPYLE = 123, C_PHRYNE = 124, C_MAKEDA = 125, C_AGANICE = 113, C_ENHEDUANNA = 114, C_COURTESANS_GUILD = 183 };
 static const Card CARD[CARDS] = {

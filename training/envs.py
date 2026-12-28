@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-EXPERT = HERE.parent / "seven_wonders/expert.bin"
+EXPERT = HERE.parent / "game/expert.bin"
 MODULES = dict(leaders=1, cities=2, wonderpack=4, edifice=8, promos=16, babel=32, armada=64)
 MIXED = -1
 

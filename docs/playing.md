@@ -108,10 +108,10 @@ The most points win, then the most coins. **How the points add up** shows the ar
 
 **How a game moves your rating.**
 
-- A third is who finished ahead, a third is by how many points, and a third is your score compared with what players of your rating score in such a game. The reference scores come from thousands of games between bots, which `tools/benchmark.py` plays. With house rules only the first two parts count, half each.
+- A third is who finished ahead, a third is by how many points, and a third is your score compared with what players of your rating score in such a game. The reference scores come from thousands of games between bots, which [`benchmark`](development.md#the-tools) plays. With house rules only the first two parts count, half each.
 - A new rating moves fast, and each game moves it less.
-- In your first 20 games the quality of your choices counts too, compared with the Expert's: 40% of the first game and less in each one after it. Choices by the timer or a covering bot do not count, and neither do games with house rules or teams. Later only results count, because a good player may have another style than the Expert. `tools/check_rating.py` measures how much sooner this finds the true order.
-- Bots keep a fixed rating, measured by `tools/rate_bots.py`: Hard 1640, Medium 1450 and Easy 980. The first Expert has 2000 and each stronger one more. The Master has 31 to 43 more than the Expert of its time. So losing to an Expert costs little, and beating one earns a lot.
+- In your first 20 games the quality of your choices counts too, compared with the Expert's: 40% of the first game and less in each one after it. Choices by the timer or a covering bot do not count, and neither do games with house rules or teams. Later only results count, because a good player may have another style than the Expert. [`check_rating`](development.md#the-tools) measures how much sooner this finds the true order.
+- Bots keep a fixed rating, measured by [`rate_bots`](development.md#the-tools): Hard 1640, Medium 1450 and Easy 980. The first Expert has 2000 and each stronger one more. The Master has 31 to 43 more than the Expert of its time. So losing to an Expert costs little, and beating one earns a lot.
 
 An account that an AI agent plays with has the label Agent and its place under Agents. You choose Human or Agent when you sign up or in **Edit profile**. A shared victory is a win for everyone in it.
 

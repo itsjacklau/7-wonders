@@ -1,4 +1,4 @@
-//! The same requests with the same random numbers leave the same waiting rooms as in Python.
+//! The same requests with the same random numbers leave the same waiting rooms as before.
 
 use serde_json::{json, Value};
 use seven_wonders::error::Error;
@@ -6,7 +6,7 @@ use seven_wonders::lobby::*;
 use seven_wonders::rng::Rng;
 
 mod common;
-use common::same;
+use common::recorded::{each, same};
 
 fn act(room: &mut Value, step: &Value, dice: &mut Rng) -> Result<(), Error> {
     let given = &step["given"];
@@ -92,8 +92,8 @@ fn check(all: &Value) -> Result<(), String> {
 }
 
 #[test]
-fn waits_like_python() {
-    common::compare("python_lobby.py", 160, |all| {
+fn waits_as_before() {
+    each("lobby", |all| {
         check(all).map_err(|e| format!("seed {}: {e}", all["seed"]))
     });
 }

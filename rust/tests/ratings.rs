@@ -1,10 +1,10 @@
-//! The ratings of random results are those of Python to the last bit, and the same games count.
+//! The ratings of random results are the same as before, and the same games count.
 
 use serde_json::{json, Value};
 use seven_wonders::ratings::{bot_rating, counted, elo, keep_rules, mode_of, ranked_mode};
 
 mod common;
-use common::same;
+use common::recorded::{each, same};
 
 fn check(all: &Value) -> Result<(), String> {
     let rooms = all["rooms"].as_array().unwrap();
@@ -36,8 +36,8 @@ fn check(all: &Value) -> Result<(), String> {
 }
 
 #[test]
-fn rates_like_python() {
-    common::compare("python_ratings.py", 64, |all| {
+fn rates_as_before() {
+    each("ratings", |all| {
         check(all).map_err(|e| format!("seed {}: {e}", all["seed"]))
     });
 }

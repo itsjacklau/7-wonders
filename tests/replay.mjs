@@ -13,11 +13,9 @@ const script = [
   "({ replayFrames, logEvent, catalogData })",
 ].join("\n");
 const { replayFrames, logEvent } = runInNewContext(script);
-const games = JSON.parse(
-  execFileSync("python3", ["-S", fileURLToPath(new URL("replay_games.py", import.meta.url)), "120"], {
-    maxBuffer: 1 << 29,
-  }),
-);
+const rust = fileURLToPath(new URL("../rust/", import.meta.url));
+execFileSync("cargo", ["build", "--quiet", "--release", "--example", "replay_games"], { cwd: rust, stdio: "inherit" });
+const games = JSON.parse(execFileSync(rust + "target/release/examples/replay_games", ["120"], { maxBuffer: 1 << 29 }));
 const plain = (value) => JSON.parse(JSON.stringify(value));
 let steps = 0,
   penalties = 0;

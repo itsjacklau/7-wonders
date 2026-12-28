@@ -39,7 +39,7 @@ On Linux, use `7-wonders-linux-x86_64.tar.gz` or `7-wonders-linux-arm64.tar.gz` 
 
 `7-wonders-windows.zip` is the same for Windows.
 
-From the source code, `python3 -m seven_wonders` takes the same options and needs only Python 3.11 or later.
+From the source code, `cargo run --release --manifest-path rust/Cargo.toml -- --open` does the same. It needs Rust and a C compiler.
 
 **On a NAS or VPS**, one file runs the game with Docker and gives friends a private address through Tailscale:
 
@@ -60,7 +60,7 @@ git clone https://github.com/itsjacklau/7-wonders
 cd 7-wonders/training
 make train versus
 ./train my.net --minutes 10
-./versus my.net ../seven_wonders/expert.bin
+./versus my.net ../game/expert.bin
 ```
 
 Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [training guide](training/README.md) starts with a complete example of about 100 lines, and a [notebook](https://colab.research.google.com/github/itsjacklau/7-wonders/blob/main/training/train.ipynb) needs no installation.
@@ -87,22 +87,21 @@ Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [train
 ```
  you, in a browser ──► web/ ──┐
                               ├──► rust/   the server, the rules and the bots
- an AI agent ─────────────────┘
-                                   seven_wonders/   the same in Python ──┐
-                                                                         ├──► the tests play all three
-                                   training/        the rules in C ──────┘    and compare them
+ an AI agent ─────────────────┘       │
+                                      ├──► game/       the cards and the trained networks
+                                      └──► training/   the rules in C, and the trainer
 ```
 
-The site, the apps, the downloads and the Docker image all run the Rust server. The Python version needs nothing installed, so it is the easiest one to read and change, and the training tools use it. The C rules are fast enough for millions of training games, and the Master bot looks ahead with them.
+The site, the apps, the downloads and the Docker image all run the Rust server. The rules exist a second time in C, which is fast enough for millions of training games. The Master bot looks ahead with them, and the tests play both and compare them.
 
 | Folder | What it holds |
 | --- | --- |
-| [rust/](rust/) | The server that people play on, in Rust |
+| [rust/](rust/) | The server, its tests, and the tools that play many games |
 | [web/](web/) | The website: plain JavaScript and CSS, with no build step |
-| [seven_wonders/](seven_wonders/) | The same server in Python, the card data and the trained networks that all versions read |
+| [game/](game/) | The cards and boards, the trained networks, and the reference scores |
 | [training/](training/) | The rules in C, the trainer, and environments for Gymnasium, PettingZoo and PyTorch |
-| [tests/](tests/) | Unit tests, long simulations and a load test |
-| [tools/](tools/) | Running all tests, card data, ratings, sound and publishing |
+| [tests/](tests/) | Tests of the card pictures, replays, downloads and Docker image, and a load test |
+| [tools/](tools/) | Running all tests, sound and publishing |
 | [deploy/](deploy/) | Docker, Azure, and the apps for Windows and Mac |
 | [docs/](docs/) | The guides above |
 

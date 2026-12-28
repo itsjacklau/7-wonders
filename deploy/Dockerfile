@@ -2,7 +2,7 @@
 FROM --platform=$BUILDPLATFORM ghcr.io/rust-cross/cargo-zigbuild:0.25.1@sha256:e98041d7748fa23021dc2ceabd710cf86548bdec7e934da7cc6c152f15566e69 AS build
 ARG TARGETARCH
 WORKDIR /app
-COPY seven_wonders/ seven_wonders/
+COPY game/ game/
 COPY web/ web/
 COPY rust/ rust/
 COPY training/src/ training/src/

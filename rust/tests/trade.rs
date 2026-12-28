@@ -1,4 +1,4 @@
-//! Random purchases are paid as in Python: the same cheapest way, and the same choices in the same order.
+//! Random purchases are paid as before: the same cheapest way, and the same choices in the same order.
 
 use serde_json::{json, Value};
 use seven_wonders::cards::{Resource, Slot};
@@ -6,6 +6,7 @@ use seven_wonders::trade::{cheapest, options, Market, Payment, Seller};
 use std::collections::HashMap;
 
 mod common;
+use common::recorded::{each, same};
 
 const SELLERS: [(&str, Seller); 5] = [
     ("left", Seller::Left),
@@ -38,10 +39,8 @@ fn shown(p: &Payment) -> Value {
 }
 
 #[test]
-fn pays_like_python() {
-    let cases = common::python("python_trade.py");
-    assert_eq!(cases.as_array().unwrap().len(), 6000);
-    for case in cases.as_array().unwrap() {
+fn pays_as_before() {
+    each("trade", |case| {
         let rows = |key: &str| case[key].as_array().unwrap().iter();
         let need: Vec<_> = rows("need")
             .map(|r| (resource(&r[0]), r[1].as_i64().unwrap() as i32))
@@ -63,15 +62,9 @@ fn pays_like_python() {
                 .collect(),
         };
         let price = |side: Seller, r: Resource| prices[&(side, r)];
-        assert_eq!(
-            case["best"],
-            json!(cheapest(&need, &market, &price).as_ref().map(shown)),
-            "{case}"
-        );
-        assert_eq!(
-            case["ways"],
-            options(&need, &market, &price).iter().map(shown).collect::<Value>(),
-            "{case}"
-        );
-    }
+        let best = json!(cheapest(&need, &market, &price).as_ref().map(shown));
+        same(&format!("best of {case}"), &best, &case["best"])?;
+        let ways = options(&need, &market, &price).iter().map(shown).collect();
+        same(&format!("ways of {case}"), &ways, &case["ways"])
+    });
 }

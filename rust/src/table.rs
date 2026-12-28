@@ -44,7 +44,7 @@ const TRADE_HELP: [(&str, &str); 4] = [
 ];
 const SYMBOLS: [&str; 3] = ["tablet", "gear", "compass"];
 
-fn trade_help(name: &str) -> Option<&'static str> {
+pub fn trade_help(name: &str) -> Option<&'static str> {
     TRADE_HELP
         .iter()
         .find(|(card, _)| *card == name)
@@ -98,8 +98,8 @@ fn words(effects: &[Effect]) -> String {
     effect_lines(effects).join(", ")
 }
 
-/// `value` with so many decimals, as Python rounds it.
-pub(crate) fn round(value: f64, decimals: usize) -> f64 {
+/// `value` with so many decimals.
+pub fn round(value: f64, decimals: usize) -> f64 {
     format!("{value:.decimals$}").parse().expect("a number")
 }
 
@@ -227,6 +227,82 @@ pub struct Table {
     record: Option<Record>,
 }
 
+/// What each balance changed for a reason that the log names. The rest is income. A purchase that was both paid and
+/// received in one turn must not look like income.
+fn known_coins(
+    seats: usize,
+    trades: &[(usize, usize, i32)],
+    told: &[Value],
+    projects: &[ProjectEvent],
+    fleets: &[armada::Event],
+) -> Vec<i32> {
+    let mut net = vec![0; seats];
+    for &(buyer, seller, coins) in trades {
+        net[buyer] -= coins;
+        net[seller] += coins;
+    }
+    for m in told {
+        let number = |v: &Value| v.as_i64().unwrap_or(0) as i32;
+        let seat = m["seat"].as_u64().expect("a seat") as usize;
+        net[seat] -= number(&m["bank"]) + number(&m["join"]["cost"]);
+        if m["kind"] == "loss" {
+            net[seat] -= number(&m["value"]);
+        }
+    }
+    for project in projects {
+        if let ProjectEvent::Failed { penalties, .. } = project {
+            for (seat, lost) in penalties {
+                net[*seat] -= if let Lost::Coins(coins) = lost { *coins } else { 0 };
+            }
+        }
+    }
+    for toll in fleets {
+        if let armada::Event::Tolls { paid, .. } = toll {
+            paid.iter().for_each(|&(i, coins)| net[i] -= coins);
+        }
+    }
+    net
+}
+
+/// How the money, debt and tokens of each seat changed in one step. `net` has the coins with a known reason.
+fn changes(before: &[Player], players: &[Player], conflicts: &[Conflict], net: &[i32]) -> Vec<Value> {
+    let owed = |p: &Player| p.edifice_debt.iter().sum::<i32>();
+    let mut changes = vec![];
+    for (i, (p, was)) in players.iter().zip(before).enumerate() {
+        let mut change = json!({ "seat": i });
+        let income = p.coins - was.coins - net[i];
+        let mut note = |key: &str, amount: i32| {
+            if amount != 0 {
+                change[key] = json!(amount);
+            }
+        };
+        note("income", income);
+        note("debt", p.debt - was.debt);
+        note("edifice_debt", owed(p) - owed(was));
+        let (tokens, mut current, mut diplomacy) = (counted(&was.tokens), counted(&p.tokens), was.diplomacy);
+        for c in conflicts {
+            c.tokens[i].iter().for_each(|&t| *current.entry(t).or_insert(0) -= 1);
+            diplomacy -= !c.active.contains(&i) as i32;
+        }
+        note("diplomacy", p.diplomacy - diplomacy);
+        for (key, tokens) in [
+            ("gained", more(&current, &tokens)),
+            ("returned", more(&tokens, &current)),
+        ] {
+            if !tokens.is_empty() {
+                change[key] = json!(tokens);
+            }
+        }
+        if p.coins != was.coins || income != 0 || net[i] != 0 {
+            change["balance"] = json!(p.coins);
+        }
+        if change.as_object().expect("a change").len() > 1 {
+            changes.push(change);
+        }
+    }
+    changes
+}
+
 impl Table {
     /// Deal the game of a room and play every saved move.
     pub fn open(room: &Room) -> Result<Table, String> {
@@ -283,7 +359,7 @@ impl Table {
     // -- who moves
 
     /// The move of a bot in this seat. In a hurry it does not look ahead.
-    pub(crate) fn choose(&mut self, i: usize, hurry: bool) -> Action {
+    pub fn choose(&mut self, i: usize, hurry: bool) -> Action {
         if self.seats[i].bot && self.seats[i].strategy == "neural" {
             let other = self.networks.get(&i).map(Arc::as_ref);
             return expert::choose(&self.game, i, self.game.options(i), other);
@@ -443,67 +519,8 @@ impl Table {
         let battle = |b: &armada::Battle| json!({ "age": b.age, "strength": b.strength, "tokens": b.tokens, "active": b.active });
         add("naval", g.fleets.battles[past[6]..].iter().map(battle).collect());
 
-        // What each balance changed for a known reason. The rest is income. A purchase that was both paid and
-        // received in one turn must not look like income.
-        let mut net = vec![0; g.n];
-        for &(buyer, seller, coins) in trades {
-            net[buyer] -= coins;
-            net[seller] += coins;
-        }
-        for m in &told {
-            let number = |v: &Value| v.as_i64().unwrap_or(0) as i32;
-            let seat = m["seat"].as_u64().expect("a seat") as usize;
-            net[seat] -= number(&m["bank"]) + number(&m["join"]["cost"]);
-            if m["kind"] == "loss" {
-                net[seat] -= number(&m["value"]);
-            }
-        }
-        for project in projects {
-            if let ProjectEvent::Failed { penalties, .. } = project {
-                for (seat, lost) in penalties {
-                    net[*seat] -= if let Lost::Coins(coins) = lost { *coins } else { 0 };
-                }
-            }
-        }
-        for toll in fleets {
-            if let armada::Event::Tolls { paid, .. } = toll {
-                paid.iter().for_each(|&(i, coins)| net[i] -= coins);
-            }
-        }
-        let owed = |p: &Player| p.edifice_debt.iter().sum::<i32>();
-        let mut changes = vec![];
-        for (i, (p, was)) in g.players.iter().zip(&before).enumerate() {
-            let mut change = json!({ "seat": i });
-            let income = p.coins - was.coins - net[i];
-            let mut note = |key: &str, amount: i32| {
-                if amount != 0 {
-                    change[key] = json!(amount);
-                }
-            };
-            note("income", income);
-            note("debt", p.debt - was.debt);
-            note("edifice_debt", owed(p) - owed(was));
-            let (tokens, mut current, mut diplomacy) = (counted(&was.tokens), counted(&p.tokens), was.diplomacy);
-            for c in conflicts {
-                c.tokens[i].iter().for_each(|&t| *current.entry(t).or_insert(0) -= 1);
-                diplomacy -= !c.active.contains(&i) as i32;
-            }
-            note("diplomacy", p.diplomacy - diplomacy);
-            for (key, tokens) in [
-                ("gained", more(&current, &tokens)),
-                ("returned", more(&tokens, &current)),
-            ] {
-                if !tokens.is_empty() {
-                    change[key] = json!(tokens);
-                }
-            }
-            if p.coins != was.coins || income != 0 || net[i] != 0 {
-                change["balance"] = json!(p.coins);
-            }
-            if change.as_object().expect("a change").len() > 1 {
-                changes.push(change);
-            }
-        }
+        let net = known_coins(g.n, trades, &told, projects, fleets);
+        let changes = changes(&before, &g.players, conflicts, &net);
         let step = (self.log.len() - 1).to_string();
         let seats = |of: &BTreeMap<String, Vec<usize>>| of.get(&step).cloned().unwrap_or_default();
         event["decision"] = json!(kind.name());

@@ -1,4 +1,4 @@
-//! Cards, Wonders and projects, read from the same JSON files as the Python server, and the decks made of them.
+//! Cards, Wonders and projects, read from the files in `game/cards/`, and the decks made of them.
 
 use crate::rng::Rng;
 use serde::Deserialize;
@@ -473,11 +473,12 @@ fn read<T: serde::de::DeserializeOwned>(from: &Value) -> T {
     serde_json::from_value(from.clone()).unwrap_or_else(|e| panic!("{e} in {from}"))
 }
 
-fn file(expansion: &str) -> Value {
+/// The card file of an expansion as it is, also for the programs in `examples/`.
+pub fn file(expansion: &str) -> Value {
     macro_rules! data {
         ($($name:literal)*) => {
             match expansion {
-                $($name => include_str!(concat!("../../seven_wonders/engine/cards/data/", $name, ".json")),)*
+                $($name => include_str!(concat!("../../game/cards/", $name, ".json")),)*
                 _ => panic!("unknown expansion {expansion}"),
             }
         };

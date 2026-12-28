@@ -1,4 +1,4 @@
-//! The review of a finished game finds the same turns as in Python, and the same gain after playing each to the end.
+//! The review of a finished game finds the same turns as before, and the same gain after playing each to the end.
 
 use serde_json::{json, Value};
 use seven_wonders::review::{habits, hints, study};
@@ -6,7 +6,7 @@ use seven_wonders::room::Room;
 use seven_wonders::table::Table;
 
 mod common;
-use common::same;
+use common::recorded::{each, same};
 
 fn check(game: &Value) -> Result<(), String> {
     let room: Room = serde_json::from_value(game["room"].clone()).map_err(|e| e.to_string())?;
@@ -19,8 +19,8 @@ fn check(game: &Value) -> Result<(), String> {
 }
 
 #[test]
-fn reviews_like_python() {
-    common::compare("python_review.py", 16, |game| {
+fn reviews_as_before() {
+    each("review", |game| {
         check(game).map_err(|e| format!("seed {}: {e}", game["seed"]))
     });
 }

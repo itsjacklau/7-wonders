@@ -2,6 +2,17 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.71.0",
+    date: "2026-12-28T08:54:42-05:00",
+    title: "One server, in Rust",
+    notes: [
+      "The old Python version of the game is gone. The site has run on Rust for a while, and now the tests and tools do too. Games, accounts and ratings stay as they are.",
+      "The Master looks ahead more reliably in Armada games. When two cities boarded each other in one Age, it counted two extra battles instead of one.",
+      "The Master also keeps looking ahead when somebody pays the other neighbor and a third player loses coins in the same turn.",
+      "Train an AI needs one step less: it checks your network with a direct match against the Expert.",
+    ],
+  },
+  {
     version: "1.70.1",
     date: "2026-12-28T07:44:07-05:00",
     title: "A clean-up behind the scenes",

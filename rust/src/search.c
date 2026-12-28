@@ -10,7 +10,7 @@ enum { SHIPYARDS_DEALT = 1, TILES_DEALT = 2 };
 /* What a table looked like before a decision, and what was decided. */
 typedef struct {
   uint8_t ask, asked, isles[3], isle[3][9], offers[SEATS], offer[SEATS][9];
-  int16_t coins[SEATS], debt[SEATS];
+  int16_t coins[SEATS], debt[SEATS], extra[SEATS];
   Move move[SEATS];
 } Step;
 
@@ -22,19 +22,24 @@ Net *site_network(const float *all, int hidden) {
   return net;
 }
 
-/* The page lets people choose whom they pay, and shuffles the islands in its own way. */
-static int match(Game *g, const Step *s) {
-  if (g->ask != s->ask || g->asked != s->asked) return 0;
-  for (int i = 0; i < g->n; i++) {
-    if (g->seat[i].debt != s->debt[i]) return 0;
-    g->seat[i].coins = s->coins[i];
-  }
+/* The page shuffles the islands in its own way. */
+void site_islands(Game *g, const Step *s) {
   memcpy(g->isles, s->isles, sizeof g->isles), memcpy(g->isle, s->isle, sizeof g->isle);
   if (g->ask == PICK_ISLAND)
     for (int i = 0; i < g->n; i++) {
       g->offers[i] = g->picks[i] = s->offers[i];
       for (int k = 0; k < s->offers[i]; k++) g->offer[i][k] = g->pick[i][k] = s->offer[i][k];
     }
+}
+
+/* Whether the copy is at the same decision. */
+static int match(Game *g, const Step *s) {
+  if (g->ask != s->ask || g->asked != s->asked) return 0;
+  for (int i = 0; i < g->n; i++) {
+    if (g->seat[i].debt != s->debt[i]) return 0;
+    g->seat[i].coins = s->coins[i];
+  }
+  site_islands(g, s);
   return 1;
 }
 
@@ -55,7 +60,9 @@ int site_search(const Net *net, const Setup *known, int dealt, int decks, const 
   start_game(g, &s);
   for (int k = 0; k < steps; k++) {
     if (!match(g, &step[k])) goto end;
-    if (k < steps - 1) take_turn(g, step[k].move);
+    if (k == steps - 1) break;
+    for (int i = 0; i < g->n; i++) g->seat[i].coins += step[k].extra[i]; /* the page lets people choose whom they pay */
+    take_turn(g, step[k].move);
   }
   found = moves(g, seat, all, price);
   /* With these questions the cards of somebody else are on the table, and the search would see them. */

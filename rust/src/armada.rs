@@ -56,7 +56,7 @@ const SHIPYARDS: [(Track, [&str; 4]); 7] = [
 ];
 
 /// Boards of games before rules revision 6: the first one with its resources and its link moved on by `k`.
-fn shipyard(k: usize, early: bool) -> Arc<Shipyard> {
+pub fn shipyard(k: usize, early: bool) -> Arc<Shipyard> {
     let (linked, tracks) = if early {
         (Track::ALL[k % 4], SHIPYARDS[0].1)
     } else {

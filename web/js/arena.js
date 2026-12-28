@@ -276,7 +276,7 @@ async function networkPanel(id) {
  ${n.matches.length ? `<h3>Latest games</h3>${matchList(n.matches)}` : ""}
  ${row && !row.bot && (row.mine || hub.admin) ? `<div class="actions">${row.agent && row.mine ? btn("New pass", "renewAgent:" + id) : ""}${btn("Withdraw from the leaderboard", "withdrawNetwork:" + id, row.mine ? "" : "admin-only")}</div>` : ""}</div>`);
 }
-// The Expert bot of today is the champion until a stronger network takes its place, see seven_wonders/champions.json.
+// The Expert bot of today is the champion until a stronger network takes its place, see game/champions.json.
 const champion = () => hub.champions.at(-1);
 function championRecord() {
   const { played, won } = hub.against_champion;

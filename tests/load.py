@@ -22,24 +22,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXPANSIONS = ["cities", "leaders", "wonderpack", "edifice", "promos", "babel", "armada"]
 
-# Runs server.py with a pause before every open, save or accounts query, like a network drive.
-SLOW_DISK = """
-import os, runpy, sqlite3, sys, time
-from pathlib import Path
-pause = float(sys.argv.pop(1)) / 1000
-def slow(owner, name):
-    work = getattr(owner, name)
-    def later(*args, **kw):
-        time.sleep(pause)
-        return work(*args, **kw)
-    setattr(owner, name, later)
-for owner, name in ((Path, "read_text"), (Path, "write_text"), (os, "replace"), (sqlite3, "connect")):
-    slow(owner, name)
-sys.argv.pop(0)
-sys.path.insert(0, os.getcwd())
-runpy.run_module(sys.argv[0], run_name="__main__")
-"""
-
 
 class Client:
     def __init__(self, port, times, errors):
@@ -167,8 +149,6 @@ def main():
     parser.add_argument("--seconds", type=float, default=40)
     parser.add_argument("--think", type=float, default=2, help="average seconds before a pick")
     parser.add_argument("--level", default="adaptive", help="the bots: random, greedy, adaptive, neural or search")
-    parser.add_argument("--disk", type=float, default=0, help="milliseconds each file takes, 5 for a network drive")
-    parser.add_argument("--python", default=sys.executable, help="the Python that runs the server")
     parser.add_argument("--port", type=int, help="use a disposable server that already runs here")
     args = parser.parse_args()
     server = None
@@ -177,9 +157,9 @@ def main():
             with socket.socket() as free:
                 free.bind(("127.0.0.1", 0))
                 port = free.getsockname()[1]
-            slow = ["-c", SLOW_DISK, str(args.disk)] if args.disk else []
+            subprocess.run(["cargo", "build", "--release", "--locked", "--manifest-path", "rust/Cargo.toml"], cwd=ROOT, check=True)
             server = subprocess.Popen(
-                [args.python, "-S", *slow, *(() if args.disk else ("-m",)), "seven_wonders", "--port", str(port), "--data", folder],
+                ["rust/target/release/seven-wonders", "--port", str(port), "--data", folder],
                 stdout=subprocess.PIPE,
                 cwd=ROOT,
             )

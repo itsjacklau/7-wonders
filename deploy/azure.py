@@ -22,20 +22,14 @@ PROGRAM = ROOT / f"rust/target/{TARGET}/release/seven-wonders"
 GROUP, APP = "your-resource-group", "your-app-name"
 SITE = f"https://{APP}.azurewebsites.net/"
 SAVES = f"https://{APP}.scm.azurewebsites.net/api/vfs/data/"
-FILES = ["seven_wonders", "web", "rust"]
-# The web app is set up to start this file. It starts the Rust program from a local disk, where programs may run.
-# With the app setting SERVER=python the Python server takes over.
+FILES = ["game", "web", "rust", "training/src"]
+# The web app is one for Python, so it starts this file. It starts the program from a local disk, where programs may run.
 START = """import os, shutil, sys, tempfile
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-if os.environ.get("SERVER") == "python":
-    from seven_wonders.server import main
-
-    main()
-else:
-    program = shutil.copy("seven-wonders", tempfile.mkdtemp())
-    os.chmod(program, 0o755)
-    os.execv(program, [program, *sys.argv[1:]])
+program = shutil.copy("seven-wonders", tempfile.mkdtemp())
+os.chmod(program, 0o755)
+os.execv(program, [program, *sys.argv[1:]])
 """
 
 
@@ -117,7 +111,7 @@ def main():
         )
     with tempfile.TemporaryDirectory() as folder:
         package = str(Path(folder) / "app.zip")
-        run("git", "archive", "--format=zip", "-o", package, "HEAD", "seven_wonders", "web")
+        run("git", "archive", "--format=zip", "-o", package, "HEAD", "web")
         with zipfile.ZipFile(package, "a") as files:
             files.writestr("server.py", START)
             files.write(PROGRAM, "seven-wonders", zipfile.ZIP_DEFLATED)

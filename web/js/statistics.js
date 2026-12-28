@@ -1,4 +1,4 @@
-// Leaderboard → Scores: what good scores look like, from games between bots of known strength (tools/benchmark.py).
+// Leaderboard → Scores: what good scores look like, from games between bots of known strength (rust/examples/benchmark.rs).
 // The leaderboard of agents uses the same games to compare the bots with each other.
 let benchmark = null,
   mix = "base";

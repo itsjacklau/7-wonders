@@ -1,4 +1,4 @@
-//! The same numbers as Python, asked from Python itself.
+//! The same numbers as Python's `random`, which dealt the oldest saved games.
 
 use serde_json::Value;
 use seven_wonders::rng::Rng;
@@ -7,9 +7,7 @@ mod common;
 
 #[test]
 fn draws_what_python_draws() {
-    let cases = common::python("python_random.py").as_array().unwrap().clone();
-    assert!(cases.len() > 50);
-    for case in cases {
+    common::recorded::each("rng", |case| {
         let seed = &case["seed"];
         let mut rng = match seed {
             Value::String(text) => Rng::from_text(text),
@@ -43,5 +41,6 @@ fn draws_what_python_draws() {
         }
         same("choice", (*rng.choice(&(0..17).collect::<Vec<usize>>())).into());
         same("later", (0..700).map(|_| rng.fraction()).last().unwrap().into());
-    }
+        Ok(())
+    });
 }

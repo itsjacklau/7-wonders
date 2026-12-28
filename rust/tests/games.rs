@@ -1,8 +1,8 @@
-//! Random games of every expansion, house rule and rules revision go move for move as in Python.
-//! After each step the choices, their prices, the cities, the scores and what each seat sees must be the same.
+//! Random games of every expansion, house rule and rules revision go as they went before.
 //!
-//! `GAMES=5000 cargo test --release --test games` plays more of them, and `FIRST` starts at another seed.
-//! Every bot must choose the same in one seat of each step. In every seventh game, or in all of them with `EXPERT=1`, the Expert must also think the same.
+//! The dice of a seed make the room and choose the moves. After each step the test looks at the choices and their
+//! prices, the cities and scores, what each seat sees, what every bot would do and what the Expert thinks. The
+//! recording has a short mark for each of these, so a failure names the seed, the turn and the part that changed.
 
 use serde_json::{json, Value};
 use seven_wonders::bots::{values, Bot};
@@ -13,10 +13,29 @@ use seven_wonders::offers::Offer;
 use seven_wonders::rng::Rng;
 use seven_wonders::room::Room;
 use seven_wonders::table::{past_points, Table};
+use sha2::{Digest, Sha256};
 use std::sync::Arc;
 
+const MODULES: [&str; 7] = [
+    "leaders",
+    "cities",
+    "wonderpack",
+    "edifice",
+    "promos",
+    "babel",
+    "armada",
+];
+/// Each with the expansions that it excludes.
+const HOUSE_RULES: [(&str, &[&str]); 4] = [
+    ("quick", &["edifice", "babel", "armada"]),
+    ("ambitions", &[]),
+    ("decrees", &[]),
+    ("siege", &["cities", "babel", "armada"]),
+];
+const LEVELS: [&str; 6] = ["random", "greedy", "adaptive", "warlord", "merchant", "scholar"];
+
 mod common;
-use common::same;
+use common::recorded::{each, same};
 
 fn names(cards: &[Arc<Card>]) -> Vec<&str> {
     cards.iter().map(|c| c.name.as_str()).collect()
@@ -93,7 +112,7 @@ fn shared(game: &Game) -> Vec<(&'static str, Value)> {
     ]
 }
 
-/// Every number of the Expert, to the last bit.
+/// Every number of the Expert.
 fn expert(game: &Game, i: usize, action: &Action) -> Value {
     let show = |a: &Action| json!([a.kind.name(), a.card.name, a.stage, a.join, a.sail, a.freeze]);
     let hand = game.options(i);
@@ -109,134 +128,149 @@ fn expert(game: &Game, i: usize, action: &Action) -> Value {
     })
 }
 
-/// The move of every bot, and for the Hard ones the value of each move to the last bit.
-fn bots(game: &Game, i: usize, turn: usize, python: &Value) -> Value {
-    let levels = python["levels"].as_object().unwrap();
-    let found = levels.iter().map(|(level, theirs)| {
-        let mut bot = Bot::named(level, Rng::new(turn as u64)).expect("a level");
-        let a = bot.choose(game, i);
+/// The move of every bot, and for the Hard ones the value of each move.
+fn bots(game: &Game, i: usize, turn: usize) -> Value {
+    let level = |level: &&str| {
+        let a = Bot::named(level, Rng::new(turn as u64))
+            .expect("a level")
+            .choose(game, i);
         let shown = json!([a.kind.name(), a.card.name, a.payment, a.stage, a.join, a.sail, a.freeze]);
-        let values = if theirs[1].is_null() {
-            Value::Null
-        } else {
-            json!(values(level, game, i))
-        };
-        (level.clone(), json!([shown, values]))
-    });
-    let levels: serde_json::Map<_, _> = found.collect();
-    let hint = python["hint"].is_u64().then(|| game.practice_hint(i));
-    json!({ "seat": i, "levels": levels, "hint": hint })
+        json!([level, shown, values(level, game, i)])
+    };
+    let kind = game.ask.as_ref().expect("a question").kind.name();
+    let hint = ["play", "last_card", "discard_build"]
+        .contains(&kind)
+        .then(|| game.practice_hint(i));
+    json!([LEVELS.iter().map(level).collect::<Vec<_>>(), hint])
 }
 
-/// What some seats and somebody who only watches see.
-fn seen(at: &str, table: &Table, python: &Value) -> Result<(), String> {
-    let pending = python["pending"].as_object().unwrap();
-    let (seats, views) = (python["seats"].as_array().unwrap(), python["views"].as_array().unwrap());
-    for (k, (seat, theirs)) in seats.iter().zip(views).enumerate() {
-        let i = seat.as_u64().unwrap() as usize;
-        let mut ours = if k == 2 || table.game.done() && k == 1 {
-            table.public_view(i, pending)
-        } else {
-            table.view(i, pending)
-        };
-        if theirs.get("journal").is_none() {
-            let view = ours.as_object_mut().unwrap();
-            view.retain(|key, _| !["journal", "recent", "events"].contains(&key.as_str()));
+/// What two seats and somebody who only watches see.
+fn views(table: &Table, seat: usize) -> Value {
+    let acting = table.game.acting();
+    let pending = acting.iter().skip(1).map(|i| (i.to_string(), json!(0))).collect();
+    let last = acting.last().copied().unwrap_or(0);
+    let timeout = acting.first().map(|&i| table.on_timeout(i));
+    let seen = [
+        table.view(seat, &pending),
+        table.view(last, &pending),
+        table.public_view(seat, &pending),
+    ];
+    json!([seen, timeout])
+}
+
+/// Six letters for all of this. Fractions count to six digits, because the last ones depend on the computer.
+fn mark(all: &Value) -> Value {
+    fn feed(v: &Value, into: &mut Sha256) {
+        match v {
+            Value::Array(all) => {
+                into.update(b"[");
+                all.iter().for_each(|v| feed(v, into));
+                into.update(b"]");
+            }
+            Value::Object(all) => {
+                into.update(b"{");
+                for (key, v) in all {
+                    into.update(key);
+                    into.update(b":");
+                    feed(v, into);
+                }
+                into.update(b"}");
+            }
+            Value::Number(n) => match n.as_f64() {
+                Some(f) if f.fract() != 0.0 => into.update(format!("{f:.5e},")),
+                _ => into.update(format!("{n},")),
+            },
+            other => into.update(format!("{other},")),
         }
-        same(&format!("{at}: view {k} of seat {i}"), &ours, theirs)?;
     }
-    if let Some(&i) = table.game.acting().first() {
-        same(
-            &format!("{at}: timeout"),
-            &json!(table.on_timeout(i)),
-            &python["timeout"],
-        )?;
-    }
-    Ok(())
+    let mut hash = Sha256::new();
+    feed(all, &mut hash);
+    json!(hash.finalize()[..3]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>())
 }
 
-fn replay(game: &Value) -> Result<(), String> {
-    let revision = &game["revision"];
-    let mut room: Room = serde_json::from_value(game["room"].clone()).map_err(|e| e.to_string())?;
-    let log = std::mem::take(&mut room.log);
+/// A room with any mix of expansions, house rules and revisions of the rules. Half of the rooms have the newest rules.
+fn room(seed: u64, dice: &mut Rng) -> Value {
+    let revision = *dice.choice(&[7, 7, 7, 7, 7, 7, 1, 2, 3, 4, 5, 6]);
+    let mixed = |k: usize| seed % 3 == 0 || seed >> k & 1 == 1;
+    let expansions: Vec<&str> = (0..MODULES.len()).filter(|&k| mixed(k)).map(|k| MODULES[k]).collect();
+    let fits = |clash: &[&str]| !clash.iter().any(|name| expansions.contains(name));
+    let mut variants = vec![];
+    for (name, clash) in HOUSE_RULES {
+        if dice.below(10) < 3 && fits(clash) {
+            variants.push(name);
+        }
+    }
+    let n = 3 + seed as usize % 5;
+    let seat = |i: usize, side: &str| json!({ "name": format!("P{i}"), "wonder": "", "side": side, "bot": false });
+    let players: Vec<_> = (0..n).map(|i| seat(i, dice.choice::<&str>(&["A", "B"]))).collect();
+    json!({
+        "seed": seed, "log": [], "pending": {}, "phase": "playing", "expansions": expansions, "variants": variants,
+        "rules_revision": revision, "teams": (n == 4 || n == 6) && dice.below(10) < 4, "timeouts": { "3": [0] },
+        "covered": { "5": [1, 2] }, "expert": seed % 11 != 0, "bonus": seed % 13 != 0, "players": players,
+    })
+}
+
+fn play(seed: u64) -> Result<Value, String> {
+    let mut dice = Rng::new(seed);
+    let mut room: Room = serde_json::from_value(room(seed, &mut dice)).map_err(|e| e.to_string())?;
     let mut table = Table::open(&room)?;
-    for (k, step) in game["steps"].as_array().unwrap().iter().enumerate() {
+    let mut turns = vec![];
+    while !table.game.done() {
+        let (g, k) = (&table.game, turns.len());
+        let acting = g.acting();
+        let (mut moves, mut offers) = (Moves::new(), vec![]);
+        for &i in &acting {
+            let own = g.offers(i);
+            offers.push(own.iter().map(offer).collect::<Value>());
+            // Prefer to build something, or random players own little.
+            let builds: Vec<_> = own
+                .iter()
+                .filter(|o| !["discard", "skip"].contains(&o.action.kind.name()))
+                .collect();
+            let chosen = if !builds.is_empty() && dice.below(10) < 8 {
+                dice.choice(&builds).action.clone()
+            } else {
+                dice.choice(&own).action.clone()
+            };
+            moves.insert(i, chosen);
+        }
+        let ask = g.ask.as_ref().expect("a question");
+        let mut turn = json!({
+            "at": format!("{} {}.{}", ask.kind.name(), g.age, g.turn), "offers": mark(&json!(offers)),
+            "views": mark(&views(&table, (seed as usize + k) % g.n)), "bots": mark(&bots(g, acting[acting.len() - 1 - k % acting.len()], k)),
+        });
+        if seed % 7 == 0 {
+            let i = acting[k % acting.len()];
+            turn["expert"] = mark(&json!([expert(g, i, &moves[&i]), table.coach(i)]));
+        }
+        table.step(moves).map_err(|e| format!("turn {k}: {e}"))?;
         let g = &table.game;
-        let ask = g.ask.as_ref().ok_or(format!("step {k}: our game is over"))?;
-        let at = format!(
-            "seed {} (rules {revision}) step {k}, {} {}",
-            game["seed"], step["decision"], step["question"]
-        );
-        same(
-            &at,
-            &json!([ask.kind.name(), g.age, g.turn]),
-            &json!([step["decision"], step["age"], step["turn"]]),
-        )?;
-        let mut moves = Moves::new();
-        for (seat, offers) in step["offers"].as_object().unwrap() {
-            let i: usize = seat.parse().unwrap();
-            let ours = g.offers(i);
-            let shown: Value = ours.iter().map(offer).collect();
-            same(
-                &format!("{at}: offers of seat {i} (cards {:?})", names(&g.players[i].cards)),
-                &shown,
-                offers,
-            )?;
-            let pick = step["moves"][seat].as_u64().unwrap() as usize;
-            moves.insert(i, ours[pick].action.clone());
-        }
-        if let Some(seat) = step["expert"]["seat"].as_u64() {
-            let i = seat as usize;
-            same(&format!("{at}: Expert"), &expert(g, i, &moves[&i]), &step["expert"])?;
-            same(&format!("{at}: coach"), &table.coach(i), &step["coach"])?;
-        }
-        seen(&at, &table, &step["seen"])?;
-        let seat = step["bots"]["seat"].as_u64().unwrap() as usize;
-        same(
-            &format!("{at}: bots of seat {seat}"),
-            &bots(g, seat, k, &step["bots"]),
-            &step["bots"],
-        )?;
-        let played: Vec<_> = moves
-            .iter()
-            .map(|(i, a)| format!("{i}: {} {}", a.kind.name(), a.card.name))
-            .collect();
-        let at = format!("{at}, after {played:?}");
-        table.step(moves).map_err(|e| format!("{at}: {e}"))?;
-        let g = &table.game;
-        for i in 0..g.n {
-            same(&format!("{at}: city {i}"), &city(g, i), &step["cities"][i])?;
-        }
-        shared(g)
-            .iter()
-            .try_for_each(|(key, ours)| same(&format!("{at}: {key}"), ours, &step[*key]))?;
+        turn["cities"] = mark(&(0..g.n).map(|i| city(g, i)).collect());
+        turn["table"] = mark(&shared(g).into_iter().map(|(_, v)| v).collect());
+        turns.push(turn);
     }
-    let at = format!("seed {} (rules {revision})", game["seed"]);
-    if !table.game.done() {
-        return Err(format!("{at}: our game goes on"));
+    let review = table.review(json!([]));
+    let played = json!({
+        "turns": turns, "winner": table.game.winner(), "totals": (0..table.game.n).map(|i| table.game.score(i).total()).collect::<Vec<_>>(),
+        "views": mark(&views(&table, 0)), "review": mark(&review), "past": mark(&json!(past_points(&review))),
+    });
+    // The saved room gives the same game.
+    room.log = serde_json::from_value(json!(table.log)).map_err(|e| e.to_string())?;
+    let saved = Table::open(&room).map_err(|e| format!("saved room: {e}"))?;
+    if json!(saved.journal) != json!(table.journal) || views(&saved, 0) != views(&table, 0) {
+        return Err("the saved room is another game".into());
     }
-    seen(&at, &table, &game["end"])?;
-    same("winner", &json!(table.game.winner()), &game["winner"])?;
-    let players = game["review"]["players"].clone();
-    same(&format!("{at}: review"), &table.review(players), &game["review"])?;
-    if game["past"] != "unknown" {
-        same(
-            &format!("{at}: past points"),
-            &json!(past_points(&game["review"])),
-            &game["past"],
-        )?;
-    }
-    same(&format!("{at}: log"), &json!(table.log), &game["room"]["log"])?;
-    room.log = log;
-    let saved = Table::open(&room).map_err(|e| format!("{at}, saved room: {e}"))?;
-    same(
-        &format!("{at}: saved room"),
-        &json!(saved.journal),
-        &json!(table.journal),
-    )
+    Ok(played)
 }
 
 #[test]
-fn plays_like_python() {
-    common::compare("python_games.py", 256, replay);
+fn plays_as_before() {
+    each("games", |case| {
+        let what = format!("seed {}", case["seed"]);
+        let played = play(case["seed"].as_u64().unwrap()).map_err(|e| format!("{what}: {e}"))?;
+        same(&what, &played, &case["game"])
+    });
 }

@@ -29,3 +29,10 @@ cc = "1.2"
 
 [profile.release]
 lto = "thin"
+
+# Quick to build, and still quick enough to hash passwords and to think.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

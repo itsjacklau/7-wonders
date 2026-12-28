@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Leaders of the expert set, those that come with Cities, and promos that games before revision 5 did not have.
-const EXPERT: [&str; 15] = [
+pub const EXPERT: [&str; 15] = [
     "Hatshepsut",
     "Tomyris",
     "Aganice",
@@ -26,7 +26,7 @@ const EXPERT: [&str; 15] = [
     "Phryne",
     "Makeda",
 ];
-const BONUS: [&str; 6] = ["Darius", "Diocletian", "Caligula", "Octavia", "Aspasia", "Arsinoe"];
+pub const BONUS: [&str; 6] = ["Darius", "Diocletian", "Caligula", "Octavia", "Aspasia", "Arsinoe"];
 const LATER_PROMOS: [&str; 6] = [
     "Courtesans Guild",
     "Societas Pictorium",

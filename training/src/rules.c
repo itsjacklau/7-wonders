@@ -3,8 +3,8 @@
 #include <string.h>
 #include "cards.h"
 
-/* The Python engine in seven_wonders/engine is the reference. Where two payments cost the same, this one picks
-   the payment that engine finds first, so the search order below matters. */
+/* The rules in rust/src are the reference. Where two payments cost the same, this one picks the payment that
+   those find first, so the search order below matters. */
 
 enum { NAVAL_END = 6 };
 static const uint8_t NAVAL[7] = {0, 1, 2, 3, 4, 5, 8}, LEVEL[7] = {0, 1, 1, 2, 2, 3, 4}; /* red fleet; commercial level */
@@ -830,7 +830,8 @@ static void conflict(Game *g) {
       if (i != j) fights[i][j] = fights[j][i] = 1;
     }
   for (int i = 0; i < g->n; i++)
-    EACH(j, g->seat[i].boarded) if (i != j) fights[i][j]++, fights[j][i] = fights[i][j]; /* neighbors by diplomacy fight twice */
+    for (int j = 0; j < i; j++) /* one more battle, also when each boarded the other */
+      if ((g->seat[i].boarded >> j | g->seat[j].boarded >> i) & 1) fights[i][j]++, fights[j][i] = fights[i][j];
   for (int i = 0; i < g->n; i++)
     for (int j = 0; j < g->n; j++) {
       const int tokens = fights[i][j];
@@ -1563,7 +1564,7 @@ static void sample(uint64_t *rng, uint8_t *to, int *size, uint8_t *pool, int cou
 }
 
 /* The mix that networks train on and the site's leaderboard plays: a fifth base games, a third with every expansion, the rest at random.
-   draw_expansions in seven_wonders/arena.py is the same. */
+   draw_expansions in rust/src/arena.rs is the same. */
 int mix_modules(uint64_t *rng) {
   const int kind = (int)(draw(rng) % 15);
   return kind < 3 ? 0 : kind < 8 ? 127 : (int)(draw(rng) & 127);

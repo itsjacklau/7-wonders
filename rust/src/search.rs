@@ -19,7 +19,7 @@ const TILES_DEALT: c_int = 2;
 /// `Setup` in `training/src/rules.h`: everything that chance decides before the first move.
 #[repr(C)]
 #[derive(Clone)]
-struct Setup {
+pub struct Setup {
     n: u8,
     modules: u8,
     options: u8,
@@ -40,27 +40,29 @@ struct Setup {
 
 /// `Move` there.
 #[repr(C)]
-#[derive(Clone, Copy, Default)]
-struct Code {
-    kind: u8,
-    card: u8,
-    option: u8,
-    flags: u8,
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Code {
+    pub kind: u8,
+    pub card: u8,
+    pub option: u8,
+    pub flags: u8,
 }
 
 /// `Step` in `search.c`: a decision, how the table looked before it, and what each seat chose.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
-struct Step {
-    ask: u8,
-    asked: u8,
+pub struct Step {
+    pub ask: u8,
+    pub asked: u8,
     isles: [u8; 3],
     isle: [[u8; 9]; 3],
     offers: [u8; SEATS],
     offer: [[u8; 9]; SEATS],
     coins: [i16; SEATS],
     debt: [i16; SEATS],
-    code: [Code; SEATS],
+    /// What each seat gets more or less than when everyone pays the cheapest way, as C does.
+    extra: [i16; SEATS],
+    pub code: [Code; SEATS],
 }
 
 /// A network in C. It is never changed or freed.
@@ -261,28 +263,63 @@ impl Record {
     /// Call this with the moves of each decision before they are played.
     pub fn note(&mut self, game: &Game, moves: &Moves) {
         let mut step = self.look(game);
-        moves
-            .iter()
-            .for_each(|(&i, action)| step.code[i] = code(game, i, action));
+        for (&i, action) in moves {
+            step.code[i] = code(game, i, action);
+            let Some(split) = action.payment else { continue };
+            let ways = game.payment_options(i, action);
+            let usual = match action.kind {
+                _ if action.sail => ways.first().cloned(),
+                Kind::Build => game.card_payment(i, &action.card, action.stage).map(|p| p.pay),
+                _ => game.stage_payment(i, action.stage).map(|p| p.pay),
+            };
+            let chosen = ways.into_iter().find(|way| (way.left, way.right) == split);
+            for (way, sign) in chosen
+                .iter()
+                .map(|way| (way, 1))
+                .chain(usual.iter().map(|way| (way, -1)))
+            {
+                let paid = [
+                    (i, -way.total),
+                    (game.left(i), way.left),
+                    (game.right(i), way.right),
+                    (game.at(i, 2), way.far[0]),
+                    (game.at(i, -2), way.far[1]),
+                ];
+                paid.iter()
+                    .for_each(|&(to, coins)| step.extra[to] += (sign * coins) as i16);
+            }
+        }
         self.steps.push(step);
     }
 
-    /// What the Master plays. None if the copy is not the same as the table. The tests have never seen that.
+    /// Every decision so far.
+    pub fn steps(&self) -> &[Step] {
+        &self.steps
+    }
+
+    /// Everything that chance has decided so far.
+    pub fn setup(&self, game: &Game) -> Setup {
+        let mut known = self.known.clone();
+        for (to, deck) in known.deck.iter_mut().zip(&game.decks) {
+            known.hands = (deck.len() / game.n) as u8;
+            fill(to, deck.iter().map(|name| lists().cards[name]));
+        }
+        known
+    }
+
+    /// What the Master plays. None if the copy is not the same as the table. In 4,000 games with random moves that
+    /// happened once: a city could just pay for its card while somebody chose not to buy there.
     pub fn choose(&self, game: &Game, seat: usize) -> Option<Action> {
         let mut now = self.clone();
         let last = now.look(game);
         now.steps.push(last);
-        for (to, deck) in now.known.deck.iter_mut().zip(&game.decks) {
-            now.known.hands = (deck.len() / game.n) as u8;
-            fill(to, deck.iter().map(|name| lists().cards[name]));
-        }
         let mut best = Code::default();
         let seed = (now.steps.len() * SEATS + seat) as u64;
         // SAFETY: the types are the same as in C, every list has the length given here, and the C side only writes `best`.
         let found = unsafe {
             site_search(
                 network(Champion::of(game)).0,
-                &now.known,
+                &now.setup(game),
                 now.dealt,
                 game.decks.len() as c_int,
                 now.steps.as_ptr(),

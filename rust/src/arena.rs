@@ -176,7 +176,7 @@ fn from_expert(data: &[u8]) -> bool {
 }
 
 /// Changes when any of the Expert's networks does.
-fn expert_digest() -> &'static str {
+pub fn expert_digest() -> &'static str {
     static DIGEST: OnceLock<String> = OnceLock::new();
     DIGEST.get_or_init(|| {
         let mut all = Sha256::new();
@@ -499,7 +499,7 @@ pub fn margins(pairs: &[Pair], ratings: &HashMap<i64, f64>) -> HashMap<i64, f64>
 }
 
 /// The two kinds that a game counts for: its mix of expansions and the size of its table.
-fn kinds(expansions: usize, players: usize) -> [&'static str; 2] {
+pub fn kinds(expansions: usize, players: usize) -> [&'static str; 2] {
     [game_kind(expansions), if players < 5 { "few" } else { "many" }]
 }
 
@@ -717,7 +717,7 @@ fn met_expert(db: &Accounts) -> Result<bool> {
 
 /// The next table: `first` or the network with the fewest games, the Expert, and others by chance. `counts` has the
 /// games of each number.
-fn draw_table(counts: &[(i64, i64)], rng: &mut Rng, first: Option<i64>) -> Option<Vec<i64>> {
+pub fn draw_table(counts: &[(i64, i64)], rng: &mut Rng, first: Option<i64>) -> Option<Vec<i64>> {
     let fewest = || {
         counts
             .iter()
@@ -739,7 +739,7 @@ fn draw_table(counts: &[(i64, i64)], rng: &mut Rng, first: Option<i64>) -> Optio
 }
 
 /// The mix that networks train on: a fifth base games, a third with every expansion, and the rest by chance.
-fn draw_expansions(rng: &mut Rng) -> Vec<&'static str> {
+pub fn draw_expansions(rng: &mut Rng) -> Vec<&'static str> {
     match rng.below(15) {
         0..3 => vec![],
         3..8 => MODULES.to_vec(),
@@ -773,13 +773,13 @@ fn play(players: &[(&str, Option<Arc<Network>>)], expansions: &[&str], seed: u32
 }
 
 /// What each seat reached, to compare: points, then coins.
-fn reached(table: &Table) -> Vec<(i32, i32)> {
+pub fn reached(table: &Table) -> Vec<(i32, i32)> {
     let players = table.game.players.iter().enumerate();
     players.map(|(i, p)| (table.game.score(i).total(), p.coins)).collect()
 }
 
 /// 1 when `x` is more, 0 when it is less and a half when they are equal.
-fn ahead_of(x: (i32, i32), y: (i32, i32)) -> f64 {
+pub fn ahead_of(x: (i32, i32), y: (i32, i32)) -> f64 {
     match x.cmp(&y) {
         std::cmp::Ordering::Greater => 1.0,
         std::cmp::Ordering::Equal => 0.5,

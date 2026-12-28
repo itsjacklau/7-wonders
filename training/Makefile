@@ -40,7 +40,7 @@ play: src/play.c src/train.c src/network.c src/rules.c src/network.h src/rules.h
 	$(CC) $(CFLAGS) -DTABLES=$(TABLES) -shared -fPIC -o libplay.$(if $(filter Darwin,$(shell uname)),dylib,so) src/play.c src/network.c src/rules.c $(LIBS) -lpthread -lm
 speed: src/speed.c src/rules.c src/rules.h src/cards.h
 	$(CC) $(CFLAGS) -o $@ src/speed.c src/rules.c && ./speed
-# `python3 tables.py` writes src/cards.h. It is not a rule here, because a fresh clone would then need Python to build.
+# The example card_tables in ../rust writes src/cards.h. It is not a rule here, because a fresh clone would then need Rust to build.
 # The address checker does not work on every Mac, so only Linux uses it.
 CHECKS = undefined$(if $(filter Linux,$(shell uname)),$(comma)address)
 comma = ,

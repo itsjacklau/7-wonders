@@ -1,4 +1,4 @@
-//! The same networks and the same dice make the same games, ratings and tables as in Python.
+//! The same networks and the same dice make the same games, ratings and tables as before.
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
@@ -12,7 +12,7 @@ use std::path::Path;
 
 mod common;
 use common::folder::{rows, Folder};
-use common::same;
+use common::recorded::{each, same};
 
 fn plain(value: Value) -> Value {
     match value {
@@ -98,8 +98,8 @@ fn check(all: &Value) -> std::result::Result<(), String> {
 }
 
 #[test]
-fn rates_networks_like_python() {
-    common::compare("python_arena.py", 16, |all| {
+fn rates_networks_as_before() {
+    each("arena", |all| {
         check(all).map_err(|e| format!("seed {}: {e}", all["seed"]))
     });
 }

@@ -1,7 +1,6 @@
 //! The bots without a network: Easy, Medium, Hard, and the three with a taste.
 //!
-//! They use only what their seat may see. The order of every sum is the one of the Python server, because the last
-//! bit of a sum can decide between two moves.
+//! They use only what their seat may see.
 
 use crate::armada::{COINS, END, ISLANDS, POINTS as FLEET, TAX};
 use crate::babel::POINTS as TILES;
@@ -241,7 +240,7 @@ impl Bot {
     }
 }
 
-/// The first of the best, as Python's `max` has it.
+/// The first of the best.
 fn best<T, K: PartialOrd>(from: impl IntoIterator<Item = T>, key: impl Fn(&T) -> K) -> T {
     let keyed = from.into_iter().map(|x| (key(&x), x));
     let better = |a: (K, T), b: (K, T)| if b.0 > a.0 { b } else { a };
@@ -566,7 +565,7 @@ impl<'a> Mind<'a> {
         let planned = weight::STAGE_ODDS * f64::from(self.open_effects.iter().map(|p| shields(p)).sum::<i32>());
         // Conflicts matter most at a small table.
         let profile = [1.25, 1.15, 1.0, 0.75, 0.6].get(game.n - 3).copied().unwrap_or(1.0);
-        // Before the cards of an Age are dealt, the Python bots take the other neighbor for the one who passes to them.
+        // Before the cards of an Age are dealt, the bots take the other neighbor for the one who passes to them.
         let dealt = game.decks.len() >= game.age as usize;
         let upstream = if dealt {
             game.right(self.seat)

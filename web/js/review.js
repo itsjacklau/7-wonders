@@ -10,7 +10,7 @@ const average = (list) => list.reduce((sum, n) => sum + n, 0) / (list.length || 
 const minus = (n) => String(n).replace("-", "−");
 const oneDecimal = (n) => minus(Math.round(n * 10) / 10);
 
-// What the log says about each seat. The server counts the habits (`habits` in seven_wonders/review.py).
+// What the log says about each seat. The server counts the habits (`habits` in rust/src/review.rs).
 function gameNumbers(s) {
   const trade = tradeTotals(s);
   const numbers = s.cities.map((c, i) => ({

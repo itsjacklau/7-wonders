@@ -16,7 +16,7 @@ pub(crate) const ANOTHER_TRY: &str = "Another try";
 const PLAYED: usize = 20;
 const MODES: [&str; 2] = ["base", "all"];
 
-/// A whole number, as Python rounds it.
+/// A whole number. A half goes to the even one.
 pub(crate) fn whole(value: f64) -> i64 {
     value.round_ties_even() as i64
 }
@@ -109,7 +109,7 @@ fn ranking<'a>(results: impl IntoIterator<Item = &'a Value>, social: &Social) ->
 }
 
 /// The built-in Expert, also when it looks ahead, and not another network that plays as a bot.
-fn is_the_expert(score: &Value) -> bool {
+pub fn is_the_expert(score: &Value) -> bool {
     score["uid"].is_null()
         && (score["strategy"] == "neural" || score["strategy"] == "search")
         && score.get("network").is_none()
@@ -301,8 +301,7 @@ impl Server {
 fn champion_list() -> &'static Value {
     static ALL: OnceLock<Value> = OnceLock::new();
     ALL.get_or_init(|| {
-        let mut all: Value =
-            serde_json::from_str(include_str!("../../seven_wonders/champions.json")).expect("champions");
+        let mut all: Value = serde_json::from_str(include_str!("../../game/champions.json")).expect("champions");
         for (champion, known) in all.as_array_mut().expect("a list").iter_mut().zip(champions()) {
             champion["since"] = json!(known.since());
         }

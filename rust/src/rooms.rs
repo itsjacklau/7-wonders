@@ -502,7 +502,8 @@ impl Server {
         Ok(table)
     }
 
-    pub(crate) fn forget_table(&self, code: &str) {
+    /// The next request reads the table from its save, as after a restart.
+    pub fn forget_table(&self, code: &str) {
         lock(&self.memory).tables.retain(|t| t.0 != code);
     }
 

@@ -32,7 +32,7 @@ const LONGEST: Duration = Duration::from_secs(600);
 /// Age. `record` is the public log from [`Table::review`]. Nothing for a log from an older version that lacks one of them.
 ///
 /// The first three separate strong bots from weak ones whatever their strategy is, and so do the points of Ages II
-/// and III. `tools/benchmark.py` measures what bots reach.
+/// and III. `examples/benchmark.rs` measures what bots reach.
 pub fn habits(record: &Value) -> Option<Vec<Value>> {
     record["opening"].as_array()?;
     let number = |v: &Value| v.as_i64().unwrap_or(0);
@@ -89,7 +89,7 @@ impl Style {
 fn playout(start: &Start, step: &Logged, style: Style, seed: u32, seat: usize) -> Result<i32, String> {
     let mut chance = Rng::new(seed);
     let tastes = ["adaptive", "adaptive", "greedy", "warlord", "merchant", "scholar"];
-    let of = |rng: &Rng| Bot::named(*chance.choice(&tastes), rng.clone()).expect("a level");
+    let of = |rng: &Rng| Bot::named(chance.choice::<&str>(&tastes), rng.clone()).expect("a level");
     let mut bots: Vec<Bot> = start.seeds.iter().map(of).collect();
     let mut game = start.game.clone();
     game.step(read_moves(&game, step)?)?;
@@ -160,7 +160,7 @@ fn compare(start: &Start, step: &Logged, seat: usize, other: &Value, style: Styl
 }
 
 /// The smaller of both gains when they agree on which move was better, or 0.
-fn verdict(results: &[(f64, f64)]) -> f64 {
+pub fn verdict(results: &[(f64, f64)]) -> f64 {
     for sign in [1.0, -1.0] {
         if results
             .iter()

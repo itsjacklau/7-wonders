@@ -86,7 +86,7 @@ pub(crate) fn units(required: &[(Resource, i32)]) -> Vec<Resource> {
 
 type Price<'a> = &'a dyn Fn(Seller, Resource) -> i32;
 
-/// The cheapest way to pay. Between equal ones it finds the same as Python, so the search keeps its order.
+/// The cheapest way to pay. Between equal ones it finds the same as the C rules, so the search keeps its order.
 pub fn cheapest(required: &[(Resource, i32)], market: &Market, price: Price) -> Option<Payment> {
     let mut units = units(required);
     if units.len() <= market.waivers {

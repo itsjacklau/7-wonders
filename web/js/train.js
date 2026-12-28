@@ -19,7 +19,7 @@ const improvements = [
 ];
 const otherWays = [
   ["Start from more", "<code>learn.py</code> is a PyTorch trainer that can also learn by copying a stronger network. After 3 minutes, one finished ahead of the Expert in 45% of the games. There are environments for Gymnasium, <code>SevenWonders-v0</code>, and PettingZoo."],
-  ["Write the rules yourself", "Change the function <code>choose</code> in <code>play_agent.py</code>, then let it play the built-in bots. It can join a room here as an AI agent, but only trained networks can be sent here as a file.", "python3 match.py ../web/play_agent.py hard easy"],
+  ["Write the rules yourself", "Change the function <code>choose</code> in <code>play_agent.py</code>, then let it play the built-in bots here. It can also join a room here as an AI agent, but only trained networks can be sent here as a file.", `python3 ../web/play_agent.py --create ${location.origin} --level easy`],
 ];
 const fairness = [
   ["The same view", "A network sees what a player in its seat sees. It never sees the hands of others or hidden cards."],
@@ -36,7 +36,7 @@ const agentTask = `Train a neural network to play 7 Wonders for me, on this comp
 1. Clone ${kitAddress} and read training/README.md.
 2. In the training folder, run: make train versus
 3. Run: ./train my.net --minutes 10
-4. Run: ./versus my.net ../seven_wonders/expert.bin
+4. Run: ./versus my.net ../game/expert.bin
 5. Tell me how often my network finished ahead of the Expert, and where the file my.net is, so that I can send it to the leaderboard.
 6. Suggest one change that could make it stronger, and try it if I agree.`;
 
@@ -59,7 +59,7 @@ function trainingSteps() {
     return [
       [...compiler.slice(0, 1), `${compiler[1]} Or install nothing and <a target="_blank" rel="noopener" href="${notebook}">train in Google Colab ↗</a>.`, compiler[2]],
       ["Train for 10 minutes", "This downloads the game and starts training. Every few seconds a line shows how many games it has played. You can stop with Control-C, and it keeps what it learned.", copyable(`git clone ${kitAddress}\ncd 7-wonders/training\nmake train versus\n./train my.net --minutes 10`, "Copy the commands")],
-      ["See how good it is", "It plays 2,000 games against the Expert bot in a few seconds.", copyable("./versus my.net ../seven_wonders/expert.bin")],
+      ["See how good it is", "It plays 2,000 games against the Expert bot in a few seconds.", copyable("./versus my.net ../game/expert.bin")],
       send("It plays everyone else’s networks on this site."),
     ];
   return [
@@ -67,7 +67,7 @@ function trainingSteps() {
     ["Get the game", "This downloads the game and prepares Python.", copyable(`git clone ${kitAddress}\ncd 7-wonders/training\npython3 -m venv env\nsource env/bin/activate\npip install numpy`, "Copy the commands")],
     ["Run the example", "<code>starter.py</code> is a whole training program with only the basics. It plays against itself and makes the winners’ moves more likely.", copyable("python3 starter.py my.net --minutes 5")],
     ["Now do it your way", "Change the method in <code>starter.py</code>, or write your own with PyTorch, JAX or anything else. <code>save_network</code> writes the file that this site takes.", `<a class="button" target="_blank" rel="noopener" href="${kitGuide.replace("readme", "what-a-network-sees-and-answers")}">What a network sees and answers ↗</a>`],
-    ["Check it", "This tests the file like the site does, then plays the same kind of games as the leaderboard.", copyable("python3 match.py my.net expert hard medium --games 200")],
+    ["See how good it is", "It plays 2,000 games against the Expert bot in a few seconds.", copyable("make versus\n./versus my.net ../game/expert.bin")],
     send("Any method is welcome. All networks are compared in the same way."),
   ];
 }

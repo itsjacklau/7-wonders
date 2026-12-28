@@ -44,7 +44,7 @@ pub struct Champion {
 /// Every Expert so far, the newest last.
 pub fn champions() -> &'static [Champion] {
     static ALL: OnceLock<Vec<Champion>> = OnceLock::new();
-    ALL.get_or_init(|| serde_json::from_str(include_str!("../../seven_wonders/champions.json")).expect("champions"))
+    ALL.get_or_init(|| serde_json::from_str(include_str!("../../game/champions.json")).expect("champions"))
 }
 
 impl Champion {
@@ -102,8 +102,7 @@ pub fn bot_rating(level: &str, expansions: usize, when: Option<f64>) -> Option<f
 
 /// How often someone with this many points more wins, for each time that they lose.
 pub(crate) fn odds(points: f64) -> f64 {
-    // A plain 10 would become another function with another last bit than in Python.
-    std::hint::black_box(10f64).powf(points / 400.0)
+    10f64.powf(points / 400.0)
 }
 
 /// The seats whose scores count together, for each player: their team's, or only their own.
@@ -143,6 +142,19 @@ pub fn rated_as(score: &Value) -> Rated {
     }
 }
 
+/// What the points of one player depend on. `examples/benchmark.rs` measures how much each of these counts.
+pub fn features(expansions: &[&str], players: usize, rating: f64) -> Vec<f64> {
+    let strength = (rating - 1700.0) / 400.0;
+    let mut parts = vec![1.0];
+    parts.extend(MODULES.map(|m| f64::from(expansions.contains(&m) as u8)));
+    parts.extend([
+        players as f64 - 5.0,
+        strength,
+        strength * expansions.len() as f64 / MODULES.len() as f64,
+    ]);
+    parts
+}
+
 /// The points that someone with this rating scores on average, from the bots of `web/benchmark.json`.
 pub fn expected_points(expansions: &[Value], players: usize, rating: f64) -> f64 {
     static POINTS: OnceLock<Vec<f64>> = OnceLock::new();
@@ -150,22 +162,22 @@ pub fn expected_points(expansions: &[Value], players: usize, rating: f64) -> f64
         let all: Value = serde_json::from_str(include_str!("../../web/benchmark.json")).expect("the benchmark");
         list(&all["points"]).iter().map(number).collect()
     });
-    let strength = (rating - 1700.0) / 400.0;
-    let mut parts = vec![1.0];
-    parts.extend(MODULES.map(|m| f64::from(expansions.iter().any(|e| e == m) as u8)));
-    parts.extend([
-        players as f64 - 5.0,
-        strength,
-        strength * expansions.len() as f64 / MODULES.len() as f64,
-    ]);
+    let expansions: Vec<&str> = expansions.iter().filter_map(Value::as_str).collect();
+    let parts = features(&expansions, players, rating);
     sum(points.iter().zip(parts).map(|(a, b)| a * b))
+}
+
+static JUDGED: OnceLock<Value> = OnceLock::new();
+
+/// Use these numbers instead of the ones in `choices.json`, before the first rating. For `examples/check_rating.rs`.
+pub fn judge_with(choices: Value) {
+    JUDGED.set(choices).expect("no rating so far");
 }
 
 /// How strong a player is whose choices are this far from the Expert's on average.
 pub fn choices_rating(expansions: usize, gap: f64) -> f64 {
-    static JUDGED: OnceLock<Value> = OnceLock::new();
-    let judged = JUDGED
-        .get_or_init(|| serde_json::from_str(include_str!("../../seven_wonders/choices.json")).expect("the choices"));
+    let judged =
+        JUDGED.get_or_init(|| serde_json::from_str(include_str!("../../game/choices.json")).expect("the choices"));
     let [base, every] = ["base", "all"].map(|kind| number(&judged[kind][0]) + number(&judged[kind][1]) * gap);
     base + (every - base) * (expansions as f64 / MODULES.len() as f64)
 }
@@ -188,7 +200,7 @@ pub struct Rating<'a> {
 /// a few results. After `FADED` games only results count, since a good player with a style unlike the
 /// Expert's would stay too low. A new rating moves fast to find its level, and each game moves it less, down to a
 /// fifth of that. Bots keep their measured rating. Partners share one result and do not play against each other.
-/// `tools/check_rating.py` shows how well this finds the true order.
+/// `examples/check_rating.rs` shows how well this finds the true order.
 pub fn elo<'a>(results: impl IntoIterator<Item = &'a Value>) -> Vec<Rating<'a>> {
     let mut known: HashMap<Rated, (f64, u32)> = HashMap::new();
     let mut rated = vec![];
@@ -286,7 +298,7 @@ pub fn ranked_mode(room: &Value) -> Option<&'static str> {
     ["base", "all"].into_iter().find(same).filter(|_| is_ranked(room))
 }
 
-/// Whether something in a room is there and says more than nothing, as Python reads it.
+/// Whether something in a room is there and says more than nothing: not null, false, 0 or empty.
 pub(crate) fn truthy(v: &Value) -> bool {
     match v {
         Value::Null => false,
