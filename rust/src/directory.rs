@@ -81,7 +81,7 @@ fn ranking(results: &[Value], social: &Social) -> (Vec<Value>, Moved) {
             leader.rating = whole(r.ratings[k]);
             leader.row = json!({
                 "name": score["name"], "avatar": or(score, "avatar", json!(0)), "links": social.links_of(&score["uid"]),
-                "agent": social.agents.contains(&uid), "rating": leader.rating, "change": whole(r.changes[k]),
+                "agent": social.agents.contains(&uid), "rating": leader.rating, "change": leader.rating - whole(r.ratings[k] - r.changes[k]),
             });
             if let Some((owner, prompt)) = social.owners.get(&uid) {
                 leader.row["owner"] = json!(owner);

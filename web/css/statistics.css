@@ -20,7 +20,7 @@
 .head-to-head h2,
 .with-people h2 {
   margin: 0;
-  font: var(--strong) var(--text-md)/1.35 Figtree, sans-serif;
+  font: var(--strong) var(--text-lg)/1.35 Figtree, sans-serif;
 }
 .statistics p,
 .head-to-head > p,
@@ -155,7 +155,10 @@
 }
 .head-to-head,
 .with-people {
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
+}
+.with-people h2 {
+  margin-bottom: 0.625rem;
 }
 :is(.head-to-head, .heat) table {
   border-collapse: separate;

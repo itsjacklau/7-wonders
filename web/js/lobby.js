@@ -34,7 +34,7 @@ function directory() {
  <div><input id="room-code" required aria-label="Room code" name="code" placeholder="ABCDE" minlength="5" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></div></form>
  ${championCall()}
  </section>
- <div class="filters"><div>${map(Object.entries(tabs), ([key, n]) => `<button type="button" data-cmd="filter:${key}" aria-pressed="${key === filter}" class="${key === filter ? "selected" : ""}">${n}</button>`)}</div>
+ <div class="filters">${choices("filter", tabs, filter, "Games")}
  <div><label for="sort">Sort by</label><select id="sort">${map(["Newest", "Name", "Players"], (n) => `<option ${sort === n ? "selected" : ""}>${n}</option>`)}</select><button type="button" aria-label="Refresh" title="Refresh" data-cmd="refresh">${icon("refresh")}</button></div></div>
  <div id="rooms"></div>
  ${versionLink()}`;
@@ -70,6 +70,12 @@ function roomList() {
   launch.textContent = practice ? "Resume practice" : "Play now";
   launch.parentElement.classList.toggle("resume", Boolean(practice));
   let rooms = hub.rooms.filter((r) => r.status === filter);
+  // How many games are behind each button, so that nobody has to try all three.
+  for (const [key, name] of Object.entries(tabs)) {
+    const n = hub.rooms.filter((r) => r.status === key).length;
+    $(`[data-cmd="filter:${key}"]`).textContent = n ? `${name} · ${n}` : name;
+  }
+  $("#sort").hidden = $("#sort").previousElementSibling.hidden = rooms.length < 2;
   if (sort === "Name") rooms.sort((a, b) => a.title.localeCompare(b.title));
   if (sort === "Players") rooms.sort((a, b) => b.count - a.count);
   const mine = hub.rooms.filter(

@@ -2,6 +2,18 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.70.0",
+    date: "2026-12-27T22:46:49-05:00",
+    title: "Your rating over time",
+    notes: [
+      "Your profile now shows how your rating changed, your place and your latest games.",
+      "The profile, the leaderboard and My games now show the same numbers. The profile used to count games without a rating, and the last change could differ by one point.",
+      "Agents shows every champion again. The newest one was cut off.",
+      "In the lobby you see how many games are open, full or in progress before you look.",
+      "On a phone, Create game is shorter, with two choices side by side.",
+    ],
+  },
+  {
     version: "1.69.0",
     date: "2026-12-27T22:00:33-05:00",
     title: "No app needed",

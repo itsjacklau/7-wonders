@@ -125,7 +125,7 @@ function raceLines(frames, at, seat) {
 }
 // The step under the pointer on the chart.
 function chartStep(e) {
-  const chart = e.target.closest?.(".race-chart");
+  const chart = e.target.closest?.(".race-chart:not(.still)");
   if (!chart) return null;
   const box = chart.getBoundingClientRect(),
     [g, frames] = "result" in chart.dataset ? [state, raceSteps.frames] : [replay.g, replay.frames],
@@ -144,7 +144,7 @@ document.addEventListener("pointermove", (e) => {
   tip.innerHTML = `<b>${frame.title}</b>${map(standingsAt(frame, step.g), ({ i, vp }) => `<span>${seatKey(i)}<strong>${vp}</strong> ${logName(step.g, i)}</span>`)}`;
 });
 document.addEventListener("pointerout", (e) => {
-  const chart = e.target.closest?.(".race-chart");
+  const chart = e.target.closest?.(".race-chart:not(.still)");
   if (chart && !chart.contains(e.relatedTarget)) chart.querySelector(".race-tip").hidden = true;
 });
 document.addEventListener("click", (e) => {

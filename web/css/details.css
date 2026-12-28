@@ -466,7 +466,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.375rem;
-  margin-bottom: 1.375rem;
+  margin-bottom: 0.75rem;
   padding: 1.25rem 1.375rem;
   border: 1px solid var(--line);
   border-radius: var(--r-l);
@@ -498,6 +498,10 @@
 }
 .profile-numbers b {
   font-size: var(--text-xl);
+}
+.profile-card p {
+  margin: 0.5rem 0 0;
+  color: var(--text-2);
 }
 .profile-card .actions {
   display: flex;
@@ -830,6 +834,14 @@
   }
   .profile-card {
     padding: 1rem;
+  }
+  .profile-card .actions {
+    flex: 1 1 100%;
+  }
+  .profile-card .actions button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.5rem;
   }
   .profile-card .portrait,
   .profile-now .portrait {

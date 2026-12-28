@@ -440,7 +440,7 @@ body.auth {
 }
 .topline,
 .filters,
-.filters > div,
+.filters > div:last-child,
 .roomline,
 .actions {
   display: flex;
@@ -454,7 +454,7 @@ body.auth {
   margin-bottom: 1.25rem;
 }
 .topline:has(+ .ranking-tabs) {
-  min-height: 3.5rem;
+  min-height: 2.25rem;
 }
 .topline > button {
   flex: none;
@@ -468,24 +468,8 @@ body.auth {
   border: 0;
   box-shadow: none;
 }
-.filters > div {
+.filters > div:last-child {
   gap: 0.5rem;
-}
-.filters > div:first-child {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-}
-.filters > div:first-child button {
-  background: none;
-  border-radius: var(--r-m);
-  box-shadow: none;
-  border-color: transparent;
-}
-.filters > div:first-child button.selected {
-  background: var(--surface);
-  border-color: var(--line-strong);
-  box-shadow: var(--lift-1);
 }
 .filters label {
   font-family: inherit;
@@ -754,6 +738,12 @@ body.auth {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* Two side by side on a phone keep the form half as long. */
+@media (max-width: 660px) {
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* Five choices fit in one row on a computer. */
 @media (min-width: 1200px) {
   .options:has(> :nth-child(5):last-child) {
@@ -1007,18 +997,14 @@ th {
   .setting {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.6875rem;
-    padding: 0.625rem 0.875rem;
+    padding: 0.75rem 0;
   }
-  .filters > div:first-child button,
   .topline > button {
     min-height: 2.25rem;
     font-size: var(--text-sm);
     padding: 0.375rem 0.6875rem;
   }
-  .filters {
-    padding: 0.5rem;
-  }
-  .filters > div {
+  .filters > div:last-child {
     gap: 0.25rem;
   }
   main {
@@ -1063,9 +1049,15 @@ th {
     display: block;
     margin: 0.3125rem 0;
   }
-  .filters > div {
+  .filters > div:last-child {
     width: 100%;
-    justify-content: center;
+  }
+  /* Without the choice of an order, the button to refresh fits beside the others. */
+  .filters:has(#sort[hidden]) {
+    flex-wrap: nowrap;
+  }
+  .filters:has(#sort[hidden]) > div:last-child {
+    width: auto;
   }
   .filters > div:last-child {
     justify-content: flex-end;
@@ -1293,8 +1285,7 @@ button.confirm-delete:hover:not(:disabled) {
   .practice p {
     font-size: var(--text-sm);
   }
-  .lobby-play button,
-  .filters > div:first-child button[data-cmd] {
+  .lobby-play button {
     padding-inline: 0.75rem;
   }
 }
@@ -1310,11 +1301,6 @@ button.confirm-delete:hover:not(:disabled) {
   }
   .lobby .topline > button.primary {
     padding-inline: 0.625rem;
-  }
-  .filters > div:first-child button[data-cmd] {
-    flex: 1;
-    padding-inline: 0.25rem;
-    font-size: var(--text-xs);
   }
 }
 @media (max-width: 359px) {

@@ -460,7 +460,7 @@ def ranking(results):
             if score.get("uid") is None:
                 continue
             row = leaders.setdefault(score["uid"], dict(wins=0, played=[]))
-            row.update(name=score["name"], avatar=score.get("avatar", 0), links=social_links().get(score["uid"], {}), agent=score["uid"] in agent_accounts(), **dict(zip(("owner", "prompt"), agent_owners().get(score["uid"], ()))), rating=round(rating), change=round(change))
+            row.update(name=score["name"], avatar=score.get("avatar", 0), links=social_links().get(score["uid"], {}), agent=score["uid"] in agent_accounts(), **dict(zip(("owner", "prompt"), agent_owners().get(score["uid"], ()))), rating=round(rating), change=round(rating) - round(rating - change))
             row["wins"] += int(score["won"])
             row["played"].append([place, len(order) // (2 if "team" in score else 1), score["vp"]])
     for row in leaders.values():

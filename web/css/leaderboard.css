@@ -193,12 +193,12 @@
 }
 .champion-steps {
   display: flex;
-  overflow-x: auto;
 }
 .champion-steps li {
   position: relative;
-  flex: 1 0 7rem;
-  padding: 1.25rem 0.75rem 0 0;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 1.25rem 0.25rem 0 0;
 }
 /* A line with a dot for each champion */
 .champion-steps li::before,
@@ -272,8 +272,8 @@
 :where(table).ranks tbody th button.link {
   margin-left: 0.75rem;
 }
-.agent-list .scroll {
-  margin-top: 0;
+:is(.agent-list, .with-people, .head-to-head) table {
+  margin: 0;
 }
 .more-agents {
   margin-top: 0.75rem;
@@ -283,20 +283,54 @@
 .my-agents .actions {
   margin-top: 0.75rem;
 }
-.my-agents {
+.my-agents,
+.panel {
   margin-top: 0.75rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--line);
   border-radius: var(--r-l);
   background: var(--surface);
 }
-.my-agents h2 {
+:is(.my-agents, .panel) h2 {
   margin: 0;
   font-size: var(--text-lg);
 }
-.my-agents p {
+:is(.my-agents, .panel) p {
   margin: 0.25rem 0 0;
   color: var(--text-2);
+}
+.rating-line .race-chart {
+  height: 9rem;
+  margin: 1.25rem 0.375rem 0.75rem 2.5rem;
+  cursor: default;
+  --seat: var(--accent);
+}
+.rating-line .race-tick {
+  text-indent: -2.5rem;
+}
+.rating-line .race-dot {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.rating-days {
+  display: flex;
+  justify-content: space-between;
+  margin-left: 2.5rem;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.latest-games .list-head {
+  margin: 0 0 0.75rem;
+}
+.latest-games .room-games {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.latest-games .room-games > li:last-child {
+  padding-bottom: 0;
+}
+.ranks-admin {
+  justify-content: flex-end;
+  margin-top: 1.25rem;
 }
 .prompt {
   max-height: 18rem;
@@ -535,6 +569,12 @@
   }
   :where(table).ranks tbody th .portrait.portrait {
     display: none;
+  }
+  :where(table).ranks:not(.networks) tbody th > div {
+    flex-wrap: wrap;
+  }
+  :where(table).ranks:not(.networks) tbody th button.link {
+    margin-left: 0;
   }
   .networks td > div {
     grid-template-columns: 4.5rem;

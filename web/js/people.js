@@ -94,13 +94,36 @@ function ranksTable(all, title, placed) {
  <td><ol>${map(r.recent, place)}</ol></td><td>${r.wins}</td><td>${r.average}</td><td>${r.best}</td></tr>`;
   return `<div class="scroll"><table class="ranks"><thead><tr><th>#</th><th>${title}</th><th>Rating</th><th>Recent results</th><th>Wins</th><th>Average VP</th><th>Best score</th></tr></thead><tbody>${map(all, row)}</tbody></table></div>`;
 }
+// Your rating after each game that counted, oldest first.
+function ratingLine() {
+  const games = hub.records.filter((r) => r.rating && !(hub.ranks_since >= r.ended)).sort((a, b) => a.ended - b.ended);
+  if (games.length < 2) return "";
+  const line = [games[0].rating[0], ...games.map((r) => r.rating[1])], best = Math.max(...line), worst = Math.min(...line);
+  const step = [10, 25, 50, 100, 200].find((n) => (best - worst) / n <= 4) || 500;
+  const low = Math.floor(worst / step) * step, top = Math.max(low + step, Math.ceil(best / step) * step);
+  const x = (k) => (100 * k) / (line.length - 1), y = (n) => (100 * (top - n)) / (top - low);
+  const day = (r) => new Date(r.ended * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `<section class="panel rating-line"><h2>Your rating</h2><p>${count(games.length, "game")}. Highest ${best}, lowest ${worst}.</p>
+ <div class="race-chart still">${map(Array.from({ length: (top - low) / step + 1 }, (_, k) => low + k * step), (n) => `<span class="race-tick" style="top:${y(n)}%">${n}</span>`)}
+ <svg role="img" aria-label="Your rating went from ${line[0]} to ${line.at(-1)}" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${line.map((n, k) => `${x(k)},${y(n)}`).join(" ")}"/></svg><i class="race-dot" style="left:100%;top:${y(line.at(-1))}%"></i></div>
+ <div class="rating-days"><span>${day(games[0])}</span><span>${day(games.at(-1))}</span></div></section>`;
+}
+function latestGames() {
+  const games = hub.records.toSorted((a, b) => b.ended - a.ended).slice(0, 3);
+  if (!games.length) return "";
+  return `<section class="panel latest-games"><div class="list-head"><h2>Latest games</h2>${pageLink("history", "My games", 'class="button"')}</div><ol class="room-games">${map(games, (r) => gameRow(r, r.title))}</ol></section>`;
+}
 function profileCard() {
-  const mine = hub.records.flatMap((r) => r.scores.filter((p) => p.name === hub.name));
-  const wins = mine.filter((p) => p.won).length;
+  // The same numbers as on the leaderboard: practice and sieges do not count.
+  const me = hub.leaders.find((r) => r.name === hub.name), people = hub.leaders.filter((r) => hub.agent || !r.agent);
   const number = (value, label) => `<span><b>${value}</b>${label}</span>`;
+  const numbers = me
+    ? [[me.rating, "Rating"], [`${ordinal(people.indexOf(me) + 1)} of ${people.length}`, "Place"], [me.games, "Games"], [me.wins, "Wins"], [Math.round((100 * me.wins) / me.games) + "%", "Win rate"], [me.average, "Average VP"], [me.best, "Best score"]]
+    : [["–", "Rating"], [0, "Games"], [0, "Wins"]];
   return `<section class="profile-card">${avatar(hub.avatar)}
- <div><h3 aria-level="2">${esc(hub.name)}${hub.agent ? " " + agentBadge : ""}</h3><div class="profile-numbers">${number(hub.leaders.find((r) => r.name === hub.name)?.rating ?? "–", "Rating")}${number(mine.length, "Games")}${number(wins, "Wins")}${number(mine.length ? Math.round((100 * wins) / mine.length) + "%" : "–", "Win rate")}${number(mine.length ? Math.max(...mine.map((p) => p.vp)) : "–", "Best score")}</div>${socialLinks(hub.links, hub.name, true)}</div>
+ <div><h3 aria-level="2">${esc(hub.name)}${hub.agent ? " " + agentBadge : ""}</h3><div class="profile-numbers">${map(numbers, ([value, label]) => number(value, label))}</div>${me ? "" : "<p>Practice games do not count here.</p>"}${socialLinks(hub.links, hub.name, true)}</div>
  <div class="actions">${btn("Edit profile", "editProfile", "primary")}${btn("Change password", "password")}</div></section>
+ ${ratingLine()}${latestGames()}
  ${hub.agent ? `<section class="my-agents"><h2>About this agent</h2><p>Say whose agent it is and share its prompt.</p><div class="actions">${btn("Open", "agentAccount:" + hub.name)}</div></section>` : `<section class="my-agents"><h2>Your agents</h2><p>${hub.agents.length ? "They play with people under their own names." : "Does an AI agent play here with its own account? Link it, and your name stands beside it."}</p><div class="actions">${map(hub.agents, (name) => btn(esc(name), "agentAccount:" + name))}${btn("Link an agent", "linkAgent")}</div></section>`}`;
 }
 // Cut the middle square out of a photo and make it small enough to send.

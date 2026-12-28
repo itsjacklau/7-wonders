@@ -281,11 +281,11 @@ function howYouPlay(games) {
   const mean = (list, h) => average(list.map(h.value).filter((v) => v != null));
   const found = habitsOf((h) => mean(played, h), kind);
   const few = played.length < 3;
-  // With six games or more, the newer half shows if a habit is changing.
-  const cells = [["You", (h) => h.mine], ...(half >= 3 ? [["Newer half", (h) => mean(played.slice(0, half), h)]] : []), ...(found.some((h) => h.expert != null) ? [["Expert bot", (h) => h.expert]] : [])];
+  // With six games or more, the latest ones show if a habit is changing.
+  const cells = [["You", (h) => h.mine], ...(half >= 3 ? [[`Latest ${half}`, (h) => mean(played.slice(0, half), h)]] : []), ...(found.some((h) => h.expert != null) ? [["Expert bot", (h) => h.expert]] : [])];
   const weak = found.find((h) => h.mark === "weak");
   return `<section class="how-you-play"><h3>How you play</h3>
  ${kinds.length > 1 ? `<div class="filters">${map(kinds, (k) => `<button type="button" data-cmd="lately:${k}" aria-pressed="${k === kind}" class="${k === kind ? "selected" : ""}">${kindNames[k]} · ${of(k).length}</button>`)}</div>` : ""}
- <p>${played.length > 1 ? `Averages of your last ${played.length} games` : "Your last game"}${kinds.length > 1 ? "" : ` · ${kindNames[kind]}`}. ${few ? "One or two games are mostly luck. Play three to see what is typical for you." : weak ? `<b>Work on this next: ${weak.label[0].toLowerCase() + weak.label.slice(1)}.</b> ${weak.tip}` : "No habit is far behind the bots."}</p>
+ <p>${played.length > 1 ? `Averages of your last ${played.length} games` : "Your last game"}${kinds.length > 1 ? "" : ` · ${kindNames[kind]}`}. ${few ? "One or two games are mostly luck. Play three to see what is typical for you." : weak ? `<b>Work on this next: ${weak.label[0].toLowerCase() + weak.label.slice(1)}.</b> ${weak.tip}` : "Nothing stands out as a weakness."}</p>
  ${habitRows(few ? found.map((h) => ({ ...h, mark: "" })) : found, cells)}</section>`;
 }

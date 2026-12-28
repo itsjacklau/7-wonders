@@ -77,8 +77,6 @@ function records() {
       : "",
     networks
       ? `<div class="actions">${btn("Enter an AI agent", "enterAgent")}${arena && !arena.networks.some((n) => !n.bot) ? btn("Train a network", "nav:train", "primary") : btn("Send your network", "sendNetwork", "primary")}</div>`
-      : people && hub.admin
-      ? `<div class="actions">${createButton}${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset", "resetRanks", "admin-only", !hub.leaders.length)}</div>`
       : people
       ? createButton
       : "",
@@ -92,6 +90,8 @@ function records() {
     }
     const rows = hub.ranked_leaders[counting] || hub.leaders;
     main.innerHTML += rows.length ? leaderboard(rows) : myStanding([]) + humanGuide();
+    // Far from what people press every day.
+    if (hub.admin) main.innerHTML += `<div class="actions ranks-admin">${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset the leaderboard", "resetRanks", "admin-only", !hub.leaders.length)}</div>`;
     return;
   }
   if (page === "profile") {
@@ -134,7 +134,7 @@ function byRoom(mine) {
 // A room that was closed has only its games left. An admin can still reopen or delete it.
 function gamesOfRoom({ room, games }) {
   games.sort((a, b) => b.round - a.round);
-  const list = (some) => `<ol class="room-games">${map(some, gameRow)}</ol>`;
+  const list = (some) => `<ol class="room-games">${map(some, (r) => gameRow(r))}</ol>`;
   const inside = games.length
     ? `<div class="played">${list(games.slice(0, 3))}${games.length > 3 ? `<details data-fold="${games[0].code}"><summary>Earlier games · ${games.length - 3}</summary>${list(games.slice(3))}</details>` : ""}</div>`
     : "";
@@ -143,7 +143,7 @@ function gamesOfRoom({ room, games }) {
   return `<div class="roomline"><div><h3>${esc(g.title)} ${kindBadge(g)}</h3>Closed room · ${g.code}</div>${room ? `<span class="room-actions">${roomMore(room)}</span>` : ""}${inside}</div>`;
 }
 // A finished game: everyone's place and points, and what it did to your rating.
-function gameRow(r) {
+function gameRow(r, room = "") {
   const [before, after] = r.rating || [];
   const change = after - before;
   const rating = r.rating
@@ -154,7 +154,7 @@ function gameRow(r) {
   const actions = r.review && !r.variants?.includes("siege")
     ? pageLink("report", "Report", 'class="button"', "report:" + id, roomPath(r.code, r.round))
     : r.review ? btn("Replay", "replay:" + id) : r.scores.every((p) => p.breakdown) ? btn("Scores", "savedScores:" + id) : "";
-  return `<li><div><b>Game ${r.round}</b><small>${new Date(r.ended * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small></div>
+  return `<li><div><b>${room ? esc(room) + " · " : ""}Game ${r.round}</b><small>${new Date(r.ended * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small></div>
  ${r.scores[0].team == null ? `<ol class="record-scores">${map(r.scores, (p, i) => `<li class="${p.name === hub.name ? "me" : ""}"><small>${ordinal(places[i])}</small> ${esc(p.name)} <b>${p.vp}</b></li>`)}</ol>` : `<div>${teamLine(r.scores)}</div>`}<span class="record-rating">${rating}</span>${actions}</li>`;
 }
 // Places by points, then coins. Equal players share one.

@@ -473,7 +473,6 @@ document.addEventListener("click", async (e) => {
     case "filter":
       filter = arg;
       for (const tab of document.querySelectorAll('[data-cmd^="filter:"]')) {
-        tab.classList.toggle("selected", tab === el);
         tab.setAttribute("aria-pressed", tab === el);
       }
       roomList();

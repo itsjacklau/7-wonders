@@ -295,16 +295,16 @@ function championRecord() {
 const championCall = () => hub.expert_bot && hub.records.length ? `<div class="champion-call">${icon("ranks")}<p><b>The Master is the strongest bot so far.</b> It is ${champion().name}, and it looks ahead. ${championRecord()}</p>${btn("Play it", "playChampion")}</div>` : "";
 function championBoard() {
   const now = champion(), before = hub.champions.at(-2), kinds = { base: "Base game", all: "All expansions", some: "Other mixes" };
-  const day = (c) => new Date(c.since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const day = (c) => new Date(c.since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const duel = ([k, name]) => {
     const wins = Math.round(now.ahead[k] ?? 50);
     return `<li><span>${name}</span>${now.ahead[k] ? `<i class="duel-bar" style="--share:${wins}%"><b>${wins}</b><b>${100 - wins}</b></i>` : "<small>As strong as before</small>"}</li>`;
   };
   const shown = hub.champions.slice(-5), older = hub.champions.length - shown.length;
-  const step = (c, i) => `<li${c === now ? ' aria-current="true"' : ""} title="${esc(c.about)}"><b>${c.name}</b><strong>${c.rating[counting]}</strong><small>${day(c)}${i && c.rating[counting] > shown[i - 1].rating[counting] ? ` · +${c.rating[counting] - shown[i - 1].rating[counting]}` : ""}</small></li>`;
+  const step = (c, i) => `<li${c === now ? ' aria-current="true"' : ""} title="${esc(c.about)}"><b>${c.name}</b><strong>${c.rating[counting]}</strong><small>${day(c)}${i && c.rating[counting] > shown[i - 1].rating[counting] ? ` <span>+${c.rating[counting] - shown[i - 1].rating[counting]}</span>` : ""}</small></li>`;
   return `<section class="champion"><div class="champion-call">${icon("ranks")}<div><h2>${now.name}</h2><p>The strongest network here, trained by ${esc(now.by)}. The Master plays with it and looks ahead. ${championRecord()}</p></div>${hub.expert_bot ? btn("Play the Master", "playChampion") : ""}</div>
  <div class="champion-facts">${before ? `<div><h3>Who finishes ahead, out of 100 times</h3><p class="duel-key"><span>${now.name}</span><span>${before.name}</span></p><ul>${map(Object.entries(kinds).filter(([k]) => counting === "every" || k === counting), duel)}</ul></div>` : ""}
- <div><h3>Champions so far</h3><ol class="champion-steps" tabindex="0">${older ? `<li><small>${older} earlier</small></li>` : ""}${map(shown, step)}</ol>
+ <div><h3>Champions so far</h3><ol class="champion-steps">${older ? `<li><small>${older} earlier</small></li>` : ""}${map(shown, step)}</ol>
  <p>A higher number is stronger. A new champion must first win clearly in thousands of games.</p></div></div></section>`;
 }
 function playNetwork(id) {

@@ -80,7 +80,7 @@
 }
 .in-short ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(min(22rem, 100%), 34%), 1fr));
   gap: 0.75rem;
   margin: 0.75rem 0 0;
   padding: 0;
