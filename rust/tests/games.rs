@@ -191,9 +191,9 @@ fn mark(all: &Value) -> Value {
         .collect::<String>())
 }
 
-/// A room with any mix of expansions, house rules and revisions of the rules. Half of the rooms have the newest rules.
+/// A room with any mix of expansions, house rules and revisions of the rules. Many of the rooms have the newest rules.
 fn room(seed: u64, dice: &mut Rng) -> Value {
-    let revision = *dice.choice(&[7, 7, 7, 7, 7, 7, 1, 2, 3, 4, 5, 6]);
+    let revision = *dice.choice(&[8, 8, 8, 8, 8, 7, 1, 2, 3, 4, 5, 6]);
     let mixed = |k: usize| seed % 3 == 0 || seed >> k & 1 == 1;
     let expansions: Vec<&str> = (0..MODULES.len()).filter(|&k| mixed(k)).map(|k| MODULES[k]).collect();
     let fits = |clash: &[&str]| !clash.iter().any(|name| expansions.contains(name));

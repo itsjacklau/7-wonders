@@ -119,7 +119,7 @@ After each Age you compare shields with both neighbors. A win gives 1, 3 or 5 po
 
 **Team rooms** seat two partners side by side. The city of your partner says so in `seat`, and `partner` lists the cards and Leaders they hold. You never fight your partner. Against the neighbor on your other side you win or lose two military tokens instead of one. If you can build a card through its chain, you may not use another free build for it. Taxes, pirates and naval conflicts treat your partner like anyone else. At the end, `teams` lists the added points and coins of both partners. The most points win, then the most coins.
 
-**Promos rooms** add bonus guilds and, with Leaders, more Leaders and the Catan board. Catan has no starting resource but can use two equal resources from its own brown or grey cards as any one resource, once per turn. The listed prices already include this.
+**Promos rooms** add bonus guilds and, with Leaders, more Leaders and the Catan board. Catan has no starting resource but can use two equal resources from its own brown or gray cards as any one resource, once per turn. The listed prices already include this.
 
 ## Playing well
 

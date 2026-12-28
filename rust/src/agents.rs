@@ -910,7 +910,7 @@ fn hand_card(view: &Value, name: &str, structured: bool) -> Value {
 fn project_text(view: &Value, p: &Value) -> String {
     let lose = &p["penalty"];
     let fine = match (lose["color"].as_str(), lose["coins"].as_i64()) {
-        (Some(color), _) => format!("a {color} card"),
+        (Some(color), _) => format!("a {} card", color.replace("grey", "gray")),
         (_, Some(n)) => coins(n),
         _ => "2 victory tokens".into(),
     };

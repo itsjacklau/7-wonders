@@ -57,6 +57,12 @@ These are our own additions. Games with them count under **All games** and not i
 | **Age decrees** | One new rule in Age II and one in Age III, each announced an Age ahead | |
 | **Siege** | Attacks on every city replace the conflicts, and everyone wins or loses together | Cities, Babel, Armada, teams |
 
+### Is the deal random?
+
+Yes. The seats, the Wonders and the cards are drawn with new 128-bit numbers from the operating system's source of secret random numbers, which also makes passwords and keys. No browser ever receives them, and bots cannot see hidden cards either. [A test](../rust/tests/fairness.rs) deals thousands of games and fails if one seat gets a card or a Wonder more often than chance allows.
+
+A game keeps the number for its cards, so its replay shows the same cards again.
+
 ### Watch a game
 
 Anyone with an account can watch a game that has started, from **Lobby → In progress** or with its link. A room with a password asks for it, and practice games cannot be watched. Watchers see what the whole table sees and never a hand. The players see how many people watch.

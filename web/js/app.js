@@ -661,7 +661,7 @@ document.addEventListener("click", async (e) => {
       return city(+arg);
     case "reserve":
       return modal(
-        `<h2>Leaders in reserve</h2><div class="hand">${map(s.reserve, (n) => card(n, "info"))}</div>`,
+        `<h2>Leaders in reserve</h2><div class="hand few">${map(s.reserve, (n) => card(n, "info"))}</div>`,
       );
     case "roomChat":
       return $("#talk").click();

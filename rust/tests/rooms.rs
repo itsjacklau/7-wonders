@@ -60,7 +60,21 @@ fn started(folder: &Path, settings: &Value, now: &Arc<Mutex<f64>>, dice: Rng) ->
 }
 
 impl World {
+    /// A move at step "now" fits any deal: it is on the turn that the table is at, and one of the moves there.
+    fn on_this_turn(&mut self, by: u64, q: &Value) -> Result<Value> {
+        let mut q = q.clone();
+        if q["step"] == "now" {
+            let view = self.ask(by, &json!({ "op": "sync", "code": q["code"], "version": null }))?;
+            q["step"] = view["step"].clone();
+            if let (Some(k), Some(moves)) = (q["index"].as_u64(), view["actions"].as_array()) {
+                q["index"] = json!(k % moves.len().max(1) as u64);
+            }
+        }
+        Ok(q)
+    }
+
     fn ask(&mut self, by: u64, q: &Value) -> Result<Value> {
+        let q = &self.on_this_turn(by, q)?;
         let token = self.tokens.get(&by).cloned().unwrap_or_default();
         let op = q["op"].as_str().unwrap();
         match op {

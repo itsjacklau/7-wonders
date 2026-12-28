@@ -14,7 +14,6 @@ async function loadBenchmark() {
 // "Expert bot" is the level "neural", and so on.
 const botName = (level) => botLevels[level] + " bot";
 const levelOf = (name) => Object.keys(botLevels).find((k) => botName(k) === name);
-const sourceNames = { military: "Military", treasury: "Coins", wonders: "Wonder", civilian: "Blue cards", commercial: "Yellow cards", guilds: "Guilds", science: "Science", leaders: "Leaders", cities: "Cities", fleet: "Fleet", naval: "Naval battles", islands: "Islands", babel: "Tower of Babel", edifices: "Edifices" };
 const colorNames = { brown: "Brown", grey: "Gray", blue: "Blue", green: "Green", yellow: "Yellow", red: "Red", purple: "Guilds", black: "Black", white: "Leaders", stages: "Wonder stages" };
 // My points in finished games of this kind. Practice counts too, because the score is just as real.
 const myPoints = () =>
@@ -53,7 +52,7 @@ function scoresPage() {
  <ul class="stat-bars">${map(levels, (l) => `<li${l.me ? ' class="me"' : ""}><span>${l.name} <small>${l.range}</small></span>${bar(l.average, most)}<b>${l.average}</b></li>`)}</ul></section>
  <section><h2>Where winners get ahead</h2><p>Points from each source, between Experts. The biggest advantage is at the top.</p>
  <div class="legend"><span><i class="winner"></i>Winner</span><span><i></i>Other players</span></div>
- <ul class="stat-bars two">${map(sources, ([k, [winner, other]]) => `<li><span>${sourceNames[k]} <small>${signed(Math.round((winner - other) * 10) / 10)}</small></span><div>${bar(winner, highest, "winner")}<b>${winner}</b>${bar(other, highest)}<b>${other}</b></div></li>`)}</ul></section></div><div>
+ <ul class="stat-bars two">${map(sources, ([k, [winner, other]]) => `<li><span>${categories[k]} <small>${signed(Math.round((winner - other) * 10) / 10)}</small></span><div>${bar(winner, highest, "winner")}<b>${winner}</b>${bar(other, highest)}<b>${other}</b></div></li>`)}</ul></section></div><div>
  <section><h2>The score that wins</h2><p>The average winning score between Experts, by number of players.</p>
  <ul class="stat-bars">${map(Object.entries(b.winning), ([n, points]) => `<li><span>${n} players</span>${bar(points, Math.max(...Object.values(b.winning)), "winner")}<b>${points}</b></li>`)}</ul></section>
  <section><h2>Are you on pace?</h2><p>Points at the end of each Age, between Experts. Most points come in Age III.</p>

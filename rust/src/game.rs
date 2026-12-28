@@ -425,7 +425,7 @@ impl Game {
             expansions: expansions.iter().map(|&e| e.into()).collect(),
             content,
             rng: Rng::new(seed),
-            revision: 7,
+            revision: crate::room::REVISION,
             teams: false,
             age: 0,
             turn: 0,

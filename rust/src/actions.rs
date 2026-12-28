@@ -8,7 +8,7 @@ use crate::lobby::*;
 use crate::ratings::{is_ranked, keep_rules, mode_of, places, ranked_mode, truthy};
 use crate::review::{habits, hints};
 use crate::rng::Rng;
-use crate::room::Room;
+use crate::room::{Room, REVISION};
 use crate::rooms::{
     is_code, lock, make_folder, membership, read_json, room_code, write_save, Person, Server, AWAY, NO_ROOM, PING_PAUSE,
 };
@@ -334,7 +334,7 @@ impl Server {
         // So long that nobody can try them all to find the hidden cards.
         let seed = self.roll(|dice| u128::from(dice.bits(64)) | u128::from(dice.bits(64)) << 64);
         let start = json!({
-            "phase": "playing", "deal": null, "hands": null, "pings": {}, "reactions": [], "rules_revision": 7,
+            "phase": "playing", "deal": null, "hands": null, "pings": {}, "reactions": [], "rules_revision": REVISION,
             "timeouts": {}, "covered": {}, "seed": seed, "log": [], "pending": {},
         });
         update(room, start);

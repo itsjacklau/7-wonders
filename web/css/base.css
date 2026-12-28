@@ -229,6 +229,10 @@ fieldset label {
 .hand {
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
 }
+/* A few cards stay side by side instead of far apart. */
+.hand.few {
+  grid-template-columns: repeat(auto-fill, minmax(8.375rem, 9rem));
+}
 dialog {
   width: min(40rem, 95vw);
   overflow-wrap: anywhere;

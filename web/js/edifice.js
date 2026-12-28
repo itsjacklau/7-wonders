@@ -30,7 +30,7 @@ function penaltyMark(p) {
 }
 const penaltyText = (p) =>
   p.color
-    ? `lose a ${p.color} card`
+    ? `lose a ${p.color.replace("grey", "gray")} card`
     : p.coins
       ? `lose ${count(p.coins, "coin")}`
       : "lose two victory tokens";

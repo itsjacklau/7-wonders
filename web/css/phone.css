@@ -390,7 +390,7 @@
     font-size: var(--text-lg);
   }
   .seat-tabs {
-    grid-auto-columns: minmax(4.25rem, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     justify-content: stretch;
   }
   .seat-tabs button {
@@ -762,7 +762,15 @@
     padding-inline: 0.25rem;
     text-overflow: ellipsis;
   }
+  /* Names of islands need more room, so this one scrolls. */
+  .yard-panel .score-sheet {
+    table-layout: auto;
+  }
+  .yard-panel .score-sheet td {
+    overflow: visible;
+  }
   .score-sheet thead th + th {
+    padding-inline: 0.125rem;
     font-size: var(--text-xs);
     vertical-align: top;
   }

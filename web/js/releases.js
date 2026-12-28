@@ -2,6 +2,19 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.72.0",
+    date: "2026-12-28T09:40:57-05:00",
+    title: "Fair deals, checked",
+    notes: [
+      "We counted who gets which card and Wonder in 120,000 test games: every seat gets each of them equally often. This check now runs before every update.",
+      "New games have far more possible deals. Before, a computer could try them all in a few hours and work out the other hands from your own.",
+      "On a phone, the city window shows all seven players at once.",
+      "Points have the same names in the report and on the Scores page, such as Civilian and Commercial.",
+      "The shipyard explains what a tie in the naval conflict gives.",
+      "Long names, island names and wrong addresses are easier to read.",
+    ],
+  },
+  {
     version: "1.71.0",
     date: "2026-12-28T08:54:42-05:00",
     title: "One server, in Rust",

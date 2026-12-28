@@ -123,6 +123,15 @@ fn every_address_has_its_kind_of_answer() {
 }
 
 #[test]
+fn a_person_at_a_wrong_address_gets_a_way_back() {
+    let family = Family::new();
+    let accept = [("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")];
+    let reply = family.request("GET", "/nothing", &accept, b"");
+    assert_eq!((reply.status, reply.header("Content-Type")), (404, Some(HTML)));
+    assert!(reply.text().contains("<a href=/>"));
+}
+
+#[test]
 fn every_page_has_an_address() {
     let family = Family::new();
     let script = std::fs::read_to_string(root().join("web/js/app.js")).unwrap();

@@ -33,7 +33,8 @@ They are in `rust/tests/`, and `cargo test --manifest-path rust/Cargo.toml --tes
 | `rulebook`, `expansions` | One rule at a time, on a table that the test sets up |
 | `website` | What a browser gets, from a real server on a free port |
 | `agents_and_networks` | The same for AI agents, and the leaderboard of networks |
-| `native`, `search` | The C rules, move for move against the Rust rules |
+| `native` | The C rules, move for move against the Rust rules |
+| `fairness` | Every seat gets every card and Wonder equally often |
 | `generated` | The files that are made from the card data are up to date |
 | The others | The same requests and games as before give the same answers |
 

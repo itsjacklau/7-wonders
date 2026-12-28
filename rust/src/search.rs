@@ -165,7 +165,7 @@ impl Record {
         let (lists, v) = (lists(), &game.variants);
         let changed =
             v.quick || v.siege || v.last_age != 3 || v.walls > 0 || !v.goals.is_empty() || !v.decrees.is_empty();
-        if changed || game.revision != 7 || !supported() {
+        if changed || game.revision < 7 || !supported() {
             return None;
         }
         let modules = MODULES

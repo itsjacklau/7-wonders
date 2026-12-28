@@ -66,6 +66,11 @@ static PAGES: LazyLock<Regex> = LazyLock::new(|| {
     let pages = r"index\.html|create|leaderboard(?:/[\w-]+){0,2}|games|rulebooks|how-to-play(?:/\w+)?|train-an-ai|get-the-app|credits|profile|room/[A-Za-z2-9]{5}(?:/\d{1,4})?";
     regex(&format!("^/(?:{pages})?/?$"))
 });
+/// What someone sees who opens an address that does not exist.
+const LOST: &str = "<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>\
+<title>Page not found</title><style>body{margin:20vh auto;max-width:22rem;padding:0 1rem;text-align:center;\
+font:16px/1.5 system-ui,sans-serif;color:#1f2733;background:#f4f5f7}a{color:#b8420f}</style>\
+<h1>Page not found</h1><p>The address may have a typo.<p><a href=/>Go to the lobby</a></html>\n";
 static ASSETS: LazyLock<Regex> = LazyLock::new(|| regex(r"^(?:(?:css|js)/)?[\w-]+\.(?:js|css|json)$"));
 static LINKS: LazyLock<Regex> = LazyLock::new(|| regex(r#"(href|src)="([\w-]+\.\w+|(?:css|js)/[\w-]+\.(?:css|js))""#));
 
@@ -565,7 +570,14 @@ impl Site {
                 return Ok(self.script(request, &asset));
             }
         }
-        Ok(self.file(request))
+        let answer = self.file(request);
+        let opened = request
+            .header("Accept")
+            .is_some_and(|kinds| kinds.contains("text/html"));
+        if answer.status == 404 && opened {
+            return Ok(reply(request, 404, LOST, "text/html", "no-store"));
+        }
+        Ok(answer)
     }
 
     /// Send a visitor of an old address to the same page at the main one. Agents and open pages can go on at the old

@@ -14,7 +14,7 @@ function openGuide() {
     symbols: "Symbols",
   };
   modal(
-    `<div id="guide"><h2>Card guide</h2><div class="guide-tools"><select aria-label="Show">${map(Object.entries(filters), ([k, v]) => `<option value="${k}">${v}</option>`)}</select><input type="search" aria-label="Find a card or Wonder" placeholder="Search by name, cost or effect"></div><p id="guide-count"></p><div id="guide-results"></div></div>`,
+    `<div id="guide"><h2>Card guide</h2><div class="guide-tools"><select aria-label="Show">${map(Object.entries(filters), ([k, v]) => `<option value="${k}">${v}</option>`)}</select><input type="search" aria-label="Find a card or Wonder" placeholder="Name, cost or effect"></div><p id="guide-count"></p><div id="guide-results"></div></div>`,
   );
   const field = $("#guide input"),
     select = $("#guide select"),

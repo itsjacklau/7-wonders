@@ -157,7 +157,7 @@ button.fleet-name:focus-visible {
 }
 .my-islands {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, 8.5rem);
   align-items: center;
   gap: 0.25rem;
 }

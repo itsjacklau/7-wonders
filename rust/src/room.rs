@@ -61,6 +61,9 @@ pub struct Logged {
     pub moves: BTreeMap<String, Vec<Value>>,
 }
 
+/// The rules of a new game. A saved one keeps the revision that it started with.
+pub const REVISION: u8 = 8;
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct Room {
     pub seed: u128,
@@ -155,7 +158,12 @@ impl Room {
             }
         };
         let bots = (0..self.players.len()).map(bot).collect();
-        let seed = rng.below(1 << 31) as u128;
+        // Games before revision 8 have one of two billion deals. Someone who knows their own hand could try them all.
+        let seed = if revision < 8 {
+            rng.below(1 << 31) as u128
+        } else {
+            u128::from(rng.bits(64)) | u128::from(rng.bits(64)) << 64
+        };
         let mut game = Game::new(&setups, &expansions, Arc::new(content), seed);
         game.set_revision(revision);
         game.teams = self.teams;
