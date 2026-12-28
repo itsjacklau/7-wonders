@@ -224,7 +224,7 @@ pub fn offered_boards(room: &Value, player: usize) -> Map<String, Value> {
 }
 
 /// Reactions and pings name seats by number, so they end when seats move.
-fn forget_seats(room: &mut Value) {
+pub(crate) fn forget_seats(room: &mut Value) {
     update(room, json!({ "reactions": [], "pings": {} }));
 }
 
@@ -391,6 +391,14 @@ pub fn draft_offer(room: &Value, seat: usize) -> Vec<String> {
     deal.retain(|w| people(room).iter().all(|p| p["wonder"] != *w));
     deal.truncate(3);
     named(deal)
+}
+
+/// Take someone out of a waiting room. Without them the draft starts over.
+pub(crate) fn give_up_seat(room: &mut Value, seat: usize) {
+    people_mut(room).remove(seat);
+    if truthy(&room["deal"]) {
+        reset_draft(room, Value::Null);
+    }
 }
 
 pub fn reset_draft(room: &mut Value, deal: Value) {

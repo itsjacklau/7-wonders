@@ -50,9 +50,7 @@ p,
   line-height: 1.55;
   color: var(--text-2);
 }
-form,
-aside,
-dialog {
+aside {
   padding: 1.5rem;
 }
 form {
@@ -62,11 +60,13 @@ button,
 input {
   font: inherit;
   color: inherit;
+  min-width: 0;
+}
+input {
   border: 1px solid var(--line);
   padding: 0.625rem 0.9375rem;
   border-radius: var(--r-m);
   background: var(--hover);
-  min-width: 0;
 }
 button {
   transition:
@@ -74,7 +74,6 @@ button {
     border-color 0.16s,
     transform 0.16s;
 }
-button:hover:not(:disabled),
 .action:hover {
   border-color: var(--label);
   background-color: var(--hover);
@@ -125,12 +124,8 @@ fieldset label {
   color: var(--text);
   cursor: pointer;
 }
-.subtle,
 .clear {
-  background: none;
   color: var(--label);
-  border: 0;
-  padding: 0.3125rem;
 }
 .bar {
   margin-bottom: 1.0625rem;
@@ -155,13 +150,6 @@ fieldset label {
 .choice,
 .city {
   background-color: #203745;
-  background-size: cover, cover;
-  background-position:
-    center,
-    center 33%;
-}
-.choice,
-.city {
   text-align: left;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -320,9 +308,6 @@ th:first-child {
   pointer-events: none;
 }
 @media (max-width: 950px) {
-  .lobbyGrid {
-    grid-template-columns: 1fr;
-  }
   .lobbyGrid:not(.choosing) aside {
     grid-row: 1;
   }
@@ -337,13 +322,6 @@ th:first-child {
   }
 }
 @media (max-width: 610px) {
-  form,
-  dialog {
-    padding: 1rem;
-  }
-  form {
-    gap: 1rem;
-  }
   fieldset {
     gap: 0.625rem;
   }
@@ -360,19 +338,10 @@ th:first-child {
   .cities {
     grid-template-columns: 1fr 1fr;
   }
-  .city {
-    padding: 0.625rem;
-  }
   .play {
     grid-template-columns: 1fr;
   }
   .hand {
     gap: 0.5rem;
-  }
-  .city strong {
-    font-size: var(--text-md);
-  }
-  h3 {
-    font-size: var(--text-lg);
   }
 }

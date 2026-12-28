@@ -27,8 +27,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Dict, Iterable, List, Optional
 
-from seven_wonders.engine.bots.heuristic import DEFAULT_WEIGHTS, HeuristicAgent, _num
-from seven_wonders.engine.bots.strategies import _appeal_to
+from seven_wonders.engine.bots.heuristic import DEFAULT_WEIGHTS, HeuristicAgent, _appeal_to, _num
 from seven_wonders.engine.rules.actions import Action, ActionKind
 from seven_wonders.engine.rules.observation import CardView, CityView, Observation
 

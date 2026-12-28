@@ -2,21 +2,12 @@
 //! as the table, and give a move that is legal there. `GAMES=2000` plays more of them.
 
 use serde_json::json;
+use seven_wonders::expert::MODULES;
 use seven_wonders::game::Moves;
 use seven_wonders::rng::Rng;
 use seven_wonders::room::Room;
 use seven_wonders::search::Record;
 use seven_wonders::table::Table;
-
-const MODULES: [&str; 7] = [
-    "leaders",
-    "cities",
-    "wonderpack",
-    "edifice",
-    "promos",
-    "babel",
-    "armada",
-];
 
 /// Random moves with every way to pay, and at some decisions what the bot would do.
 fn play(seed: u64) -> usize {

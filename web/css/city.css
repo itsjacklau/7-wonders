@@ -60,15 +60,9 @@ body.playing main {
   .cities .stats {
     font-size: var(--text-xs);
   }
-  .cities .city strong {
-    font-size: var(--text-sm);
-  }
   .cities .city small {
     letter-spacing: 0.04em;
     font-size: var(--text-xs);
-  }
-  .playing main > .bar h2 {
-    font-size: var(--text-xl);
   }
 }
 @media (max-width: 550px) {
@@ -76,9 +70,6 @@ body.playing main {
   .finished .cities {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.3125rem;
-  }
-  .playing main > .bar h2 {
-    font-size: var(--text-lg);
   }
   .playing main > .bar button {
     font-size: var(--text-xs);
@@ -203,7 +194,7 @@ body.playing main {
   border-radius: 0.5cqw;
   box-shadow: 0 2px 4px #160e0980;
   color: #251b16;
-  font: var(--strong) 2cqw/1 var(--title);
+  font: var(--strong) 2cqw/1 var(--font);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -291,9 +282,7 @@ body.playing main {
   border: 1px solid #c4a561;
   border-bottom: none;
   color: white;
-  font:
-    var(--medium) 1.9cqw/1 Figtree,
-    sans-serif;
+  font: var(--medium) 1.9cqw/1 var(--font);
 }
 .stage-ink:after {
   content: "";
@@ -600,9 +589,6 @@ body.playing main {
   .tableau > .pile.white {
     margin: 0;
   }
-  .playing main > .hand {
-    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
-  }
   .playing main > .bar.top > div:first-child {
     min-width: 48%;
   }
@@ -680,10 +666,6 @@ body.playing main {
 @media (max-width: 550px) {
   .cities .city strong {
     font-size: var(--text-sm);
-  }
-  .cities .city .stats {
-    gap: 3px 0.3125rem;
-    font-size: var(--text-xs);
   }
   .seat-strip small {
     font-size: var(--text-xs);

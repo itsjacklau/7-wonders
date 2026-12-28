@@ -9,15 +9,17 @@ const benchmarkLoaded = () =>
 async function loadBenchmark() {
   if (await benchmarkLoaded()) {
     if (page === "ranks" && ranking !== "players") records();
-  } else notify("Connection lost. Try again.");
+  } else notify(lostConnection);
 }
-const levelNames = { neural: "Expert bot", adaptive: "Hard bot", greedy: "Medium bot", random: "Easy bot" };
+// "Expert bot" is the level "neural", and so on.
+const botName = (level) => botLevels[level] + " bot";
+const levelOf = (name) => Object.keys(botLevels).find((k) => botName(k) === name);
 const sourceNames = { military: "Military", treasury: "Coins", wonders: "Wonder", civilian: "Blue cards", commercial: "Yellow cards", guilds: "Guilds", science: "Science", leaders: "Leaders", cities: "Cities", fleet: "Fleet", naval: "Naval battles", islands: "Islands", babel: "Tower of Babel", edifices: "Edifices" };
 const colorNames = { brown: "Brown", grey: "Gray", blue: "Blue", green: "Green", yellow: "Yellow", red: "Red", purple: "Guilds", black: "Black", white: "Leaders", stages: "Wonder stages" };
 // My points in finished games of this kind. Practice counts too, because the score is just as real.
 const myPoints = () =>
   hub.records
-    .filter((r) => (r.expansions ? (mix === "base" ? !r.expansions.length : r.expansions.length === Object.keys(expand).length - 1) : r.ranked === mix) && !r.variants?.length)
+    .filter((r) => (r.expansions ? kindOf(r.expansions) : r.ranked) === mix && !r.variants?.length)
     .flatMap((r) => r.scores.filter((p) => p.name === hub.name).map((p) => p.vp));
 function scoresPage() {
   if (!benchmark) {
@@ -25,7 +27,7 @@ function scoresPage() {
     return '<div class="empty">Loading…</div>';
   }
   const b = benchmark[mix], mine = myPoints();
-  const levels = Object.entries(b.levels).map(([k, [average, low, high]]) => ({ name: levelNames[k], average, range: `${low}–${high}` }));
+  const levels = Object.entries(b.levels).map(([k, [average, low, high]]) => ({ name: botName(k), average, range: `${low}–${high}` }));
   if (mine.length) levels.push({ name: "You", me: true, average: Math.round(mine.reduce((a, x) => a + x, 0) / mine.length), range: count(mine.length, "game") });
   levels.sort((x, y) => y.average - x.average);
   const most = Math.max(...levels.map((l) => l.average));
@@ -45,7 +47,7 @@ function scoresPage() {
     const found = b.colors[k].find(([m]) => m === n);
     return cell(found && [found[2], found[1]], "cities", "");
   })}</tr>`;
-  const ages = ["I", "II", "III"];
+  const ages = numerals.slice(1, 4);
   return `<div class="statistics"><div>
  <section><h2>What is a good score?</h2><p>The average score of each bot, and the range that half of its games fall in.</p>
  <ul class="stat-bars">${map(levels, (l) => `<li${l.me ? ' class="me"' : ""}><span>${l.name} <small>${l.range}</small></span>${bar(l.average, most)}<b>${l.average}</b></li>`)}</ul></section>
@@ -64,7 +66,7 @@ function scoresPage() {
  <p class="stat-note">These cities also differ in other ways, so read it as a hint and not as a rule.</p></section>
  <section class="wide heat"><h2>The strongest Wonders</h2><p>How often each side finishes ahead of a rival, between Experts. 50% is average.</p>
  <div class="wonder-tables">${wonders(Object.entries(sides).slice(0, half))}${wonders(Object.entries(sides).slice(half))}</div></section></div>
- <p class="stat-note">Measured with ${champion().name} in ${b.games.toLocaleString("en-US")} games between bots, on ${new Date(benchmark.made + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}. A stronger Expert finds better ways to play, so these numbers are measured again with each new champion.</p>`;
+ <p class="stat-note">Measured with ${champion().name} in ${b.games.toLocaleString("en-US")} games between bots, on ${shortDate(benchmark.made + "T12:00", true)}. A stronger Expert finds better ways to play, so these numbers are measured again with each new champion.</p>`;
 }
 // How often each entry finishes ahead of each other one. Bots that have not met here yet show their games in the benchmark.
 function headToHead() {
@@ -73,14 +75,13 @@ function headToHead() {
   // The bots, the best three, your best and those you add. More would not fit on a screen.
   const picked = new Set([...agents.slice(0, 3), agents.find((n) => n.mine), ...agents.filter((n) => compared.includes(n.id))]);
   const shown = known.filter((n) => n.bot || picked.has(n)), others = agents.filter((n) => !picked.has(n));
-  const levelOf = { "Expert bot": "neural", "Hard bot": "adaptive", "Medium bot": "greedy" };
   const share = (a, b) => {
     for (const [x, y, games, ahead] of arena.met) {
       if (x === a.id && y === b.id) return [games, ahead];
       if (x === b.id && y === a.id) return [games, 100 - ahead];
     }
     if (!a.bot || !b.bot) return null;
-    const known = ["base", "all"].map((k) => benchmark[k].ahead[`${levelOf[a.name]} ${levelOf[b.name]}`]).filter(Boolean);
+    const known = ["base", "all"].map((k) => benchmark[k].ahead[`${levelOf(a.name)} ${levelOf(b.name)}`]).filter(Boolean);
     const games = known.reduce((sum, [n]) => sum + n, 0);
     return games ? [games, Math.round(known.reduce((sum, [n, p]) => sum + n * p, 0) / games)] : null;
   };
@@ -96,7 +97,7 @@ function headToHead() {
 }
 // A bot's rating in one kind of game before it has played one here.
 function benchmarkRating(name, mode) {
-  const level = Object.keys(levelNames).find((k) => levelNames[k] === name);
+  const level = levelOf(name);
   const top = champion().rating[mode];
   if (level === "neural") return top;
   const share = benchmark?.[mode].ahead[level + " neural"]?.[1] / 100;

@@ -48,8 +48,6 @@ function copyable(text, label = "Copy the command") {
   const id = "train-" + ++copyables;
   return `<div class="copyable"><pre id="${id}">${esc(text)}</pre><button type="button" title="${label}" data-cmd="copyText:${id}">Copy</button></div>`;
 }
-const choices = (cmd, all, chosen, label) =>
-  `<div class="switch" role="group" aria-label="${label}">${map(Object.entries(all), ([k, name]) => `<button type="button" data-cmd="${cmd}:${k}" aria-pressed="${k === chosen}">${name}</button>`)}</div>`;
 
 function trainingSteps() {
   const [, how, install] = systems[trainSystem];

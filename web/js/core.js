@@ -20,6 +20,37 @@ const txt = (s) =>
   esc(s).replaceAll("Victory pts", "VP").replaceAll("Victory pt", "VP");
 const btn = (label, cmd, cl = "", disabled = false) =>
   `<button type="button" class="${cl}" data-cmd="${esc(cmd)}" ${disabled ? "disabled" : ""}>${label}</button>`;
+const choices = (cmd, all, chosen, label) =>
+  `<div class="switch" role="group" aria-label="${label}">${map(Object.entries(all), ([k, name]) => `<button type="button" data-cmd="${cmd}:${k}" aria-pressed="${k === chosen}">${name}</button>`)}</div>`;
+const count = (n, unit) => `${n} ${unit}${Number(n) === 1 ? "" : "s"}`;
+const signed = (n) => (n < 0 ? "−" : n ? "+" : "") + Math.abs(n);
+const ordinal = (n) =>
+  n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+const numerals = ["", "I", "II", "III", "IV"];
+// Such as "Dec 28", or "Dec 28, 2026".
+const shortDate = (time, year) =>
+  new Date(time).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(year && { year: "numeric" }) });
+const ago = (time) => {
+  const minutes = Math.max(0, Math.round((Date.now() / 1000 - time) / 60));
+  return minutes < 1 ? "Just now" : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : `${Math.floor(minutes / 1440)} d ago`;
+};
+const trainedLevels = ["neural", "search"]; // the levels that EXPERT_BOT can keep to its owner
+const botLevels = { random: "Easy", greedy: "Medium", adaptive: "Hard", warlord: "Warlord", merchant: "Merchant", scholar: "Scholar", neural: "Expert", search: "Master" };
+// What this browser keeps for its own user.
+const remember = {
+  get(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {} // a private window forgets
+  },
+};
 const picture = (n) => `url("/art/r-${String(n).padStart(2, "0")}.jpg")`;
 const cityName = (w) => w?.split(/ of | in /).pop() || "Random";
 const scene = (w) =>
@@ -91,16 +122,16 @@ const expand = {
   babel: "Tower of Babel",
   armada: "Armada",
 };
+const allExpansions = Object.keys(expand).slice(1);
 // The way to learn the game: start with the base game and add one expansion at a time.
 const steps = [
   ["Base game", []],
   ["Leaders", ["leaders"]],
   ["Leaders and Cities", ["leaders", "cities"]],
-  ["All expansions", Object.keys(expand).slice(1)],
+  ["All expansions", allExpansions],
 ];
 // Cities and Armada each add a card to every hand.
 const handSize = (modules) => 7 + modules.includes("cities") + modules.includes("armada");
-const names = ["", "I", "II", "III"];
 const promptText = {
   play: "Your turn · Choose a card",
   loss: "Coin loss",
@@ -120,6 +151,29 @@ function notify(s) {
   $("#notice").textContent = s;
   clearTimeout(timer);
   timer = setTimeout(() => ($("#notice").textContent = ""), 4500);
+}
+const lostConnection = "Connection lost. Try again.";
+const onThisComputer = ["localhost", "127.0.0.1"].includes(location.hostname);
+// Draw a page again after a choice on it, and keep the keyboard on that choice.
+function redraw(button, draw) {
+  const { cmd } = button.dataset;
+  draw();
+  main.querySelector(`[data-cmd="${cmd}"]`)?.focus({ preventScroll: true });
+}
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch {
+    notify("Select the text and copy it.");
+  }
+}
+function download(blob, name) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 // `pages` holds the other tabs of the same box, and `parts` the pieces that take the height of the tallest tab.
 // Everything then stays where it is when someone goes from tab to tab.

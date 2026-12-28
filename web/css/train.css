@@ -156,7 +156,7 @@
 .train-goals dt small,
 .network-panel dt small {
   color: var(--text-2);
-  font: var(--regular) var(--text-sm) / 1.4 Figtree, sans-serif;
+  font: var(--regular) var(--text-sm) / 1.4 var(--font);
 }
 .train-goals dd,
 .network-panel dd {

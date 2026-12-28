@@ -760,13 +760,8 @@ impl Site {
             return Ok(Answer::error(400));
         }
         let body = connection.body(request);
-        let mut result = guarded(|| self.action(&body, &client, &self.session(request))).unwrap_or_else(|e| match e {
-            Error::Refused(why) => json!({ "error": why }),
-            Error::Broken(why) => {
-                eprintln!("request: {why}");
-                json!({ "error": "Could not process that move. Refresh to reconnect." })
-            }
-        });
+        let mut result = guarded(|| self.action(&body, &client, &self.session(request)))
+            .unwrap_or_else(|e| told(e, "request", "Could not process that move. Refresh to reconnect."));
         let cookie = result.as_object_mut().and_then(|all| all.shift_remove("_cookie"));
         let answer = in_json(request, &result);
         let Some(cookie) = cookie.as_ref().and_then(Value::as_str) else {
@@ -846,12 +841,17 @@ impl Site {
             check(data.len() == size, "The file did not arrive completely. Try again.")?;
             self.rooms.receive_network(&token, &name, &data)
         });
-        Ok(saved.unwrap_or_else(|e| match e {
-            Error::Refused(why) => json!({ "error": why }),
-            Error::Broken(why) => {
-                eprintln!("network: {why}");
-                json!({ "error": "Could not save the network. Try again." })
-            }
-        }))
+        Ok(saved.unwrap_or_else(|e| told(e, "network", "Could not save the network. Try again.")))
+    }
+}
+
+/// What the page says when a request was not done. The reason of a fault goes only to the log.
+fn told(error: Error, what: &str, sorry: &str) -> Value {
+    match error {
+        Error::Refused(why) => json!({ "error": why }),
+        Error::Broken(why) => {
+            eprintln!("{what}: {why}");
+            json!({ "error": sorry })
+        }
     }
 }

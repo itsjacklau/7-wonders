@@ -9,7 +9,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from seven_wonders import rooms
 from web import play_agent
-from test_game import FamilyRoom
+from family import Family
 from seven_wonders.table import EXPANSIONS, lobby_boards
 
 
@@ -72,7 +72,7 @@ def main():
     args = parser.parse_args()
     if args.games < 1 or args.interval < 0:
         parser.error("Use a positive game count and a non-negative interval.")
-    client = FamilyRoom()
+    client = Family()
     client.setUp()
     try:
         host = client.register("Host")

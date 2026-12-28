@@ -44,11 +44,15 @@ def reference():
     return json.loads((Path(__file__).resolve().parent.parent / "web/benchmark.json").read_text())["points"]
 
 
+def features(expansions, players, rating):
+    """What the points of one player depend on. tools/benchmark.py measures how much each of these counts."""
+    strength = (rating - 1700) / 400
+    return [1, *(int(m in expansions) for m in arena.neural.MODULES), players - 5, strength, strength * len(expansions) / len(arena.neural.MODULES)]
+
+
 def expected_points(expansions, players, rating):
     """The points that someone with this rating scores on average in a game with these expansions and players."""
-    strength = (rating - 1700) / 400
-    parts = [1, *(int(m in expansions) for m in arena.neural.MODULES), players - 5, strength, strength * len(expansions) / len(arena.neural.MODULES)]
-    return sum(a * b for a, b in zip(reference(), parts))
+    return sum(a * b for a, b in zip(reference(), features(expansions, players, rating)))
 
 
 @lru_cache
@@ -74,7 +78,7 @@ def elo(results):
     A third of each rating is who finished ahead, a third is by how many points, which is full at 40% of the
     table average, and a third is how the points compare with ``expected_points``. The first two are a match against
     each opponent. The last one tells how strong a group is that only plays each other. It is left out when
-    house rules or teams change what points mean. In someone's first games the quality of their choices counts too,
+    house rules change what points mean. In someone's first games the quality of their choices counts too,
     because luck hides it in a few results: ``CHOICES`` of the first game and less in each one after it. After ``FADED``
     games only results count, since a good player with a style unlike the Expert's would stay too low. Beating a stronger
     opponent moves both ratings more. A new rating moves fast to find its level, and
@@ -113,7 +117,7 @@ def elo(results):
                 surplus += (won + min(1, max(0, margin))) / 2 - expected
             speed = max(16, 800 / (10 + games[key]))
             surplus /= max(1, len(keys) - len(teams[i]))
-            if "expansions" in result and not result.get("variants") and len(teams) == len(scores):
+            if "expansions" in result and not result.get("variants"):
                 above = (points[i] - expected_points(result["expansions"], len(scores), before[i])) / reach
                 surplus = (2 * surplus + min(0.5, max(-0.5, above))) / 3
                 weight = CHOICES * max(0, 1 - games[key] / FADED)
@@ -146,8 +150,8 @@ def is_ranked(room):
     return room.get("ranked", not room.get("variants"))
 
 
-def counted(room, since, mode=None):
-    """The results of a room that move the ratings: of all games, or only of the ranked ones of one mode.
+def counted(room, since):
+    """The results of a room that move the ratings. ``mode_of`` tells which of them are ranked.
 
     In a siege everyone wins or loses together, so it says nothing about who plays better.
     """
@@ -157,7 +161,7 @@ def counted(room, since, mode=None):
     rules = dict(expansions=room["expansions"][1:], variants=room.get("variants", []))
     return [
         dict(rules, **r) for r in room.get("results", [])
-        if r["ended"] > since and not together(r["scores"]) and (mode is None or mode == mode_of(room, r))
+        if r["ended"] > since and not together(r["scores"])
     ]
 
 

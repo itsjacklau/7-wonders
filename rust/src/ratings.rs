@@ -1,6 +1,8 @@
 //! Who won, which games are ranked and how every game moves the Elo ratings. It only reads finished results.
 
-use crate::expert::sum;
+use crate::directory::number;
+use crate::expert::{sum, MODULES};
+use crate::lobby::list;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -11,16 +13,6 @@ pub const BOT_NAMES: [&str; 7] = ["Athena", "Atlas", "Helios", "Iris", "Hermes",
 pub const EXPANSIONS: [&str; 7] = [
     "cities",
     "leaders",
-    "wonderpack",
-    "edifice",
-    "promos",
-    "babel",
-    "armada",
-];
-/// In the order of `web/benchmark.json`.
-pub(crate) const MODULES: [&str; 7] = [
-    "leaders",
-    "cities",
     "wonderpack",
     "edifice",
     "promos",
@@ -45,7 +37,6 @@ const FADED: f64 = 20.0;
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Champion {
-    pub name: String,
     since: String,
     rating: HashMap<String, f64>,
 }
@@ -84,6 +75,15 @@ fn seconds(time: &str) -> Option<f64> {
     Some((days * 86400 + clock - zone) as f64)
 }
 
+/// Which kind of game this many expansions make.
+pub(crate) fn game_kind(expansions: usize) -> &'static str {
+    match expansions {
+        0 => "base",
+        n if n == MODULES.len() => "all",
+        _ => "some",
+    }
+}
+
 /// The rating of a level of bot with these expansions. `when` is the time of an older game, which had the Expert of
 /// that time.
 pub fn bot_rating(level: &str, expansions: usize, when: Option<f64>) -> Option<f64> {
@@ -92,11 +92,7 @@ pub fn bot_rating(level: &str, expansions: usize, when: Option<f64>) -> Option<f
     }
     let known = champions();
     let then = known.iter().rfind(|c| when.is_none_or(|w| c.since() <= w));
-    let kind = match expansions {
-        0 => "base",
-        n if n == MODULES.len() => "all",
-        _ => "some",
-    };
+    let kind = game_kind(expansions);
     let more = AHEAD
         .iter()
         .find(|a| level == "search" && a.0 == kind)
@@ -108,14 +104,6 @@ pub fn bot_rating(level: &str, expansions: usize, when: Option<f64>) -> Option<f
 pub(crate) fn odds(points: f64) -> f64 {
     // A plain 10 would become another function with another last bit than in Python.
     std::hint::black_box(10f64).powf(points / 400.0)
-}
-
-fn list(v: &Value) -> &[Value] {
-    v.as_array().map_or(&[], Vec::as_slice)
-}
-
-fn number(v: &Value) -> f64 {
-    v.as_f64().unwrap_or(0.0)
 }
 
 /// The seats whose scores count together, for each player: their team's, or only their own.
@@ -196,8 +184,8 @@ pub struct Rating<'a> {
 /// A third of each rating is who finished ahead, a third is by how many points, which is full at 40% of the table
 /// average, and a third is how the points compare with [`expected_points`]. The first two are a match against each
 /// opponent. The last one tells how strong a group is that only plays each other. It is left out when house rules
-/// change what points mean, but not for teams, as in Python, whose text says otherwise. In someone's first games the quality of their choices counts too, because luck
-/// hides it in a few results. After `FADED` games only results count, since a good player with a style unlike the
+/// change what points mean. In someone's first games the quality of their choices counts too, because luck hides it in
+/// a few results. After `FADED` games only results count, since a good player with a style unlike the
 /// Expert's would stay too low. A new rating moves fast to find its level, and each game moves it less, down to a
 /// fifth of that. Bots keep their measured rating. Partners share one result and do not play against each other.
 /// `tools/check_rating.py` shows how well this finds the true order.
@@ -326,19 +314,16 @@ pub fn mode_of(room: &Value, result: &Value) -> Value {
     result.get("mode").cloned().unwrap_or_else(|| json!(ranked_mode(room)))
 }
 
-/// The results of a room that move the ratings: of all games, or only of the ranked ones of one mode.
+/// The results of a room that move the ratings. [`mode_of`] tells which of them are ranked.
 ///
 /// In a siege everyone wins or loses together, so it says nothing about who plays better.
-pub fn counted(room: &Value, since: f64, mode: Option<&str>) -> Vec<Value> {
+pub fn counted(room: &Value, since: f64) -> Vec<Value> {
     let gone = room.get("created").is_none() || room.get("deleted_at").is_some();
     if gone || truthy(&room["solo"]) || truthy(&room["agents_only"]) {
         return vec![];
     }
     let together = |scores: &[Value]| scores.len() > 1 && scores.iter().all(|p| p["won"] == scores[0]["won"]);
-    let counts = |r: &&Value| {
-        let fits = mode.is_none_or(|mode| mode_of(room, r) == mode);
-        number(&r["ended"]) > since && !together(list(&r["scores"])) && fits
-    };
+    let counts = |r: &&Value| number(&r["ended"]) > since && !together(list(&r["scores"]));
     let mut found: Vec<Value> = list(&room["results"]).iter().filter(counts).cloned().collect();
     found.iter_mut().for_each(|r| add_rules(room, r));
     found

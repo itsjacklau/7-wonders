@@ -402,7 +402,7 @@ document.addEventListener("keydown", () => (byKeyboard = true), true);
 document.addEventListener("pointerdown", () => (byKeyboard = false), true);
 // A screen reader says when you have to choose, because it cannot see the table change.
 function sayTurn(s, myTurn) {
-  const say = s.phase === "finished" ? "The game is over." : myTurn && !s.watching ? `Age ${names[s.age]}, turn ${s.turn}. ${promptText[s.decision]}` : "";
+  const say = s.phase === "finished" ? "The game is over." : myTurn && !s.watching ? `Age ${numerals[s.age]}, turn ${s.turn}. ${promptText[s.decision]}` : "";
   if (say && $("#turn").textContent !== say) $("#turn").textContent = say;
 }
 // Someone is waiting for you. Say so once, also when this tab is in the background.
@@ -481,8 +481,6 @@ document.addEventListener("click", async (e) => {
       return manageGame("delete", arg);
     case "restoreRoom":
       return manageGame("restore", arg);
-    case "cancelManage":
-      return dialog.close();
     case "open":
       return api("inspect", { code: arg });
     case "chatWith":
@@ -514,7 +512,7 @@ document.addEventListener("click", async (e) => {
         );
       return api("leave");
     case "copy":
-      if (["localhost", "127.0.0.1"].includes(location.hostname))
+      if (onThisComputer)
         return modal(
           "<h3>Play on your home network</h3><p>This address only works on this computer. For Docker, set GAME_BIND to your computer’s Wi-Fi IPv4 address in .env and run docker compose up -d again. For the Mac launcher, use Host on Wi-Fi.command. Everyone should open the same Wi-Fi address and port, then join with the room code.</p>",
         );
@@ -658,7 +656,7 @@ document.addEventListener("click", async (e) => {
       return;
     }
     case "board":
-      return inspectBoard(arg, s);
+      return inspectBoard(+arg, s);
     case "city":
       return city(+arg);
     case "reserve":

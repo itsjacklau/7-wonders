@@ -63,7 +63,7 @@ def play(seed):
              for r, places, after, changes in ratings.elo(results)]
     return dict(
         seed=seed, rooms=rooms, since=since, kept=kept, elo=moved, modes=[ratings.ranked_mode(r) for r in rooms],
-        counted=[[ratings.counted(r, since, mode) for mode in (None, "base", "all")] for r in rooms],
+        counted=[[found, [ratings.mode_of(r, x) for x in found]] for r in rooms for found in [ratings.counted(r, since)]],
         bots=[[level, n, when, float(bot_rating(level, range(n), when))] for level in LEVELS for n in (0, 3, 7) for when in (None, 0, 1798250000, 1798305000, 1798350000, 1798400000)],
     )
 

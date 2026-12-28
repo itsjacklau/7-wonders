@@ -4,14 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from seven_wonders.expert import COLORS, MODULES, RESOURCES, SCIENCE  # noqa: E402
 from seven_wonders.table import BONUS, EXPERT  # noqa: E402
 from seven_wonders.engine.cards.content import build_card, build_edifice, build_wonder, read_expansion  # noqa: E402
 from seven_wonders.engine.rules.armada import SHIPYARDS, TRACKS  # noqa: E402
 
-MODULES = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
-RESOURCES = ["wood", "stone", "bricks", "ore", "glass", "linen", "paper"]
-COLORS = ["brown", "grey", "blue", "yellow", "red", "green", "purple", "black", "white"]
-SCIENCE = ["tablet", "gear", "compass"]
 SCOPES = {"self": 1, "neighbours": 2, "both": 3, "others": 4}
 OLYMPIA = {"first-color": 1, "first": 2, "last": 4}
 COUNTS = ["", "colors", "wonder_stages", "defeat_tokens", "tokens", "victory_tokens", "coins", "resource_symbols"]

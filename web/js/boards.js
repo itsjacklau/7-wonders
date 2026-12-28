@@ -25,7 +25,7 @@ function stageText(st) {
   return [st.cost === "free" ? "Free" : stageCost(st), effects];
 }
 function stageButton(st, i) {
-  const number = ["I", "II", "III", "IV"][i];
+  const number = numerals[i + 1];
   const [cost, reward] = stageText(st);
   return `<button type="button" class="stage-key" aria-pressed="false"
     aria-label="Stage ${number}. Cost ${txt(cost)}. Reward ${txt(reward)}"
@@ -125,9 +125,7 @@ document.addEventListener("contextmenu", (e) => {
   const currentBoard = e.target.closest("main .city-core .wonder");
   if (currentBoard && state?.cities) {
     e.preventDefault();
-    return inspectBoard(
-      currentBoard.querySelector(".board-detail").dataset.cmd.split(":")[1],
-    );
+    return inspectBoard(+currentBoard.querySelector(".board-detail").dataset.cmd.split(":")[1]);
   }
   const card = e.target.closest('main :is(.hand [data-cmd^="card:"], .built-card, .band)');
   if (card && state?.cities) {

@@ -497,7 +497,7 @@ function cardFront(n, view = state) {
     paintedScenes[c.color === "white" ? "Court" : "Castrum"];
   const cost =
     (d.coins || c.color === "white"
-      ? medallion(d.coins || (n === "Stevie" ? "X" : names[view.age] || "I"), "gold")
+      ? medallion(d.coins || (n === "Stevie" ? "X" : numerals[view.age] || "I"), "gold")
       : "") + map(d.cost || [], (k) => piece(k));
   return `<span class="face ${c.color}">
  <span class="painting" style="${artStyle}"></span>
@@ -507,7 +507,6 @@ function cardFront(n, view = state) {
  ${cost ? `<span class="price">${cost}</span>` : ""}
  ${d.requires ? `<span class="needs">${linkMark(n)}</span>` : ""}${threshold}</span>`;
 }
-const count = (n, unit) => `${n} ${unit}${Number(n) === 1 ? "" : "s"}`;
 const tallied = {
   coins: "3 coins",
   "wonder stages": "Wonder stage",
@@ -756,23 +755,19 @@ function choicesFor(actions, name) {
     return true;
   });
 }
-const hintTextSafe = (h) => (h ? hintText(h) : "");
 function card(n, cmd, playable = true, view = state, chosen = false) {
-  const hint =
-    cmd.startsWith("card:") && typeof hintFor === "function"
-      ? hintFor(n)
-      : null;
+  const hint = cmd.startsWith("card:") ? hintFor(n) : null;
   const chained =
     cmd.startsWith("card:") &&
     view.actions.some((a) => a.name === n && a.detail === "Chain");
   const label = esc(
     cardLines(n, view).join(" · ") +
       (playable ? "" : " · Cannot build") +
-      (hintTextSafe(hint) ? " · " + hintTextSafe(hint) : ""),
+      (hint ? " · " + hintText(hint) : ""),
   );
   // The printed name is tiny at hand size, so repeat it over the illustration.
   const caption = cmd.startsWith("card:")
-    ? `${typeof gainBadge === "function" ? gainBadge(view, n) : ""}<span class="card-name${n.length > 18 ? " long" : ""}" style="--longest:${Math.max(...n.split(/[ -]/).map((word) => word.length))}">${esc(n)}</span>`
+    ? `${gainBadge(view, n)}<span class="card-name${n.length > 18 ? " long" : ""}" style="--longest:${Math.max(...n.split(/[ -]/).map((word) => word.length))}">${esc(n)}</span>`
     : "";
   const content = `<span class="front" aria-hidden="true">${cardFront(n, view)}${caption}</span>`;
   if (cmd === "info")
@@ -783,7 +778,6 @@ function coinCount(n) {
   const unit = n === 1 ? "coin" : "coins";
   return `<span class="balance" aria-label="${n} ${unit}">${n} ${piece("coin", unit)}</span>`;
 }
-const signed = (n) => (n < 0 ? "−" : n ? "+" : "") + Math.abs(n);
 // Points on one military token, or on all of them: green for a gain, red for a loss.
 const warPoints = (n, title = "") =>
   `<span class="war-points ${n > 0 ? "win" : n < 0 ? "loss" : ""}"${title ? ` title="${title}"` : ""}>${signed(n)}</span>`;
@@ -844,8 +838,10 @@ const debtStat = (c) =>
 function stats(c, brief = false) {
   return `<span class="stats">${coinStat(c)}${shieldStat(c)}${navalStat(c)}${c.diplomacy ? stat("peace", "Diplomacy", emblem("c37"), "Diplomacy: skips the next military conflict") : ""}${brief ? debtStat(c) : pointStats(c)}</span>`;
 }
+const resourceName = (k) =>
+  ({ bricks: "clay", paper: "papyrus", linen: "loom" })[k] || k;
 function resources(c, tradeOnly = false) {
-  return `<span class="production" title="${tradeOnly ? "Tradeable production" : "Production"}">${map(tradeOnly ? c.trade_production || c.production : c.production, (slot) => `<span${slot.length > 1 ? ' class="either" title="One of these each turn"' : ""}>${slot.map((r) => piece(r, { bricks: "clay", paper: "papyrus", linen: "loom" }[r] || r)).join("/")}${slot.length === 1 && c.plenty?.includes(slot[0]) ? "<i>∞</i>" : ""}</span>`)}</span>`;
+  return `<span class="production" title="${tradeOnly ? "Tradeable production" : "Production"}">${map(tradeOnly ? c.trade_production || c.production : c.production, (slot) => `<span${slot.length > 1 ? ' class="either" title="One of these each turn"' : ""}>${slot.map((r) => piece(r, resourceName(r))).join("/")}${slot.length === 1 && c.plenty?.includes(slot[0]) ? "<i>∞</i>" : ""}</span>`)}</span>`;
 }
 
 // Stage descriptions are supplied as display strings by the board API.

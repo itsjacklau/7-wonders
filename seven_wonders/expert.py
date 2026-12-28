@@ -17,8 +17,8 @@ from seven_wonders.engine.cards.content import read_expansion
 from seven_wonders.engine.rules.actions import Action, ActionKind
 from seven_wonders.engine.rules.armada import SHIPYARDS, TRACKS
 
-# The Expert is three networks, and each one plays the games in which it is the strongest. The last two learned only one kind
-# of game and are weak in the others. tools/crown.py replaces one when a new network beats it.
+# The Expert is four networks, and each one plays the games in which it is the strongest. All but the first learned only one
+# kind of game and are weak in the others. tools/crown.py replaces one when a new network beats it.
 FILES = {kind: Path(__file__).with_name(name) for kind, name in dict(some="expert.bin", base="expert-base.bin", all="expert-all.bin", three="expert-three.bin").items()}
 WEIGHTS = FILES["some"]
 # From a seat's value to its chance to win: training/judge fitted these on each network's games against itself.
@@ -308,7 +308,7 @@ def digest():
 
 
 def kind_of(game):
-    """Which of the networks plays this game. Measured for every mix: training/README.md has the results."""
+    """Which of the networks plays this game. Measured for every mix: training/expert.md has the results."""
     modules = [m for m in game.expansions if m != "base"]
     if game.teams:
         return "some"
@@ -355,13 +355,20 @@ def same_move(kind, name):
     return ("build" if kind == "free" else kind), name
 
 
+def favorites(advised):
+    """``({choice: how often the network makes it}, {choice: its likeliest action})``, the likeliest first."""
+    shares, actions = {}, {}
+    for share, action in advised:
+        key = same_move(action.kind.value, action.card.name)
+        shares[key] = shares.get(key, 0) + share
+        actions.setdefault(key, action)
+    return shares, actions
+
+
 def gap(game, seat, cards, action, known=None):
     """How far a choice is from the Expert's, from 0 for the same one to 1 for one it would never make. None without a choice.
 
     It is how much more often the network would play its own favorite. ``known`` is its advice, if that was worked out before."""
-    shares = {}
-    for share, move in (known or advice(game, seat, cards))[0]:
-        key = same_move(move.kind.value, move.card.name)
-        shares[key] = shares.get(key, 0) + share
+    shares = favorites((known or advice(game, seat, cards))[0])[0]
     if len(shares) > 1:
         return max(shares.values()) - shares.get(same_move(action.kind.value, action.card.name), 0)

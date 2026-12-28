@@ -57,7 +57,7 @@ impl Server {
                 None => return Ok(json!({ "signedOut": true, "_cookie": "" })),
             }
         }
-        // The first changes a name at every table and the second removes files that others read.
+        // This changes a name at every table, so nobody else may use the rooms meanwhile.
         if op == "profile" {
             let _rooms = self.alone();
             return self.signed_in(q, op, &token);
@@ -298,7 +298,7 @@ impl Server {
                 .into_iter()
                 .flatten()
             {
-                let path = self.review_path(&format!("{code}-{}", result["round"]));
+                let path = self.log_path(&code, &result["round"]);
                 let own = result["scores"]
                     .as_array_mut()
                     .into_iter()

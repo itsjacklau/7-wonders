@@ -11,7 +11,7 @@ const ship = (track) =>
 const anchor =
   '<svg class="anchor" viewBox="0 0 24 24" role="img" aria-label="naval strength"><path d="M12 1a3.5 3.5 0 0 1 1.5 6.7V10H17v3h-3.5v6.3c2.5-.6 4.3-2.3 5-4.3l-2-.3 3.7-4.7 2.800 5.300-1.700-.3C20 19.500 16.500 23 12 23S4 19.500 2.700 15l-1.700.3L3.800 10l3.700 4.700-2 .3c.7 2 2.500 3.700 5 4.300V13H7v-3h3.500V7.700A3.500 3.500 0 0 1 12 1Zm0 2.200a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600Z"/></svg>';
 const isle = (level) =>
-  `<span class="isle" role="img" aria-label="level ${level} island"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 8c3-3 6-3 8-1-3 0-5 1-6 3 2 1 3 3 2 6-1-3-3-4-4-5l-1 6c4 0 7 2 9 5H3c2-3 4-5 7-5l1-6c-2 0-4 1-5 4-1-3 0-5 3-6-2-1-4-1-6 0 2-3 6-3 8-1-1-2 0-4 3-5-1 2-1 3 0 5Z"/></svg><b>${names[level]}</b></span>`;
+  `<span class="isle" role="img" aria-label="level ${level} island"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 8c3-3 6-3 8-1-3 0-5 1-6 3 2 1 3 3 2 6-1-3-3-4-4-5l-1 6c4 0 7 2 9 5H3c2-3 4-5 7-5l1-6c-2 0-4 1-5 4-1-3 0-5 3-6-2-1-4-1-6 0 2-3 6-3 8-1-1-2 0-4 3-5-1 2-1 3 0 5Z"/></svg><b>${numerals[level]}</b></span>`;
 const level = (n) => `<span class="trade-level" role="img" aria-label="commercial level ${n}">${"◆".repeat(n) || "◇"}</span>`;
 // The symbol for an Armada effect, given its sentence.
 function seaMark(line) {
@@ -124,7 +124,7 @@ function shipyardPanel(s, i) {
   modal(`<div class="yard-panel"><h2>${place}</h2>${videoButton("armada")}
  <h3>How to move a fleet</h3>
  <ul><li>Build a <b>red, yellow, blue or green card</b> and also pay for the next space of the fleet with that color.</li><li>Build a <b>Wonder stage</b> to move the ${y.linked} fleet ${ship(y.linked)}, for the same extra price.</li><li><b>Discard a card</b> to move the yellow fleet ${ship("yellow")} for free, instead of taking 3 coins.</li></ul>
- ${now ? `<h3>${anchor} Naval conflict</h3><p>At the end of each Age, everyone compares naval strength. In Age ${names[Math.max(s.age, 1)]} the strongest city wins ${warPoints(2 * Math.max(s.age, 1) + 1)}, the second ${warPoints(2 * Math.max(s.age, 1) - 1)}, and the weakest gets ${warPoints(-Math.max(s.age, 1))}.</p>
+ ${now ? `<h3>${anchor} Naval conflict</h3><p>At the end of each Age, everyone compares naval strength. In Age ${numerals[Math.max(s.age, 1)]} the strongest city wins ${warPoints(2 * Math.max(s.age, 1) + 1)}, the second ${warPoints(2 * Math.max(s.age, 1) - 1)}, and the weakest gets ${warPoints(-Math.max(s.age, 1))}.</p>
  <div class="naval-now">${map(s.cities.map((c, j) => [c, j]).sort((a, b) => b[0].shipyard.naval - a[0].shipyard.naval), ([c, j]) => `<div class="${j === i ? "here" : ""}"><span>${logName(s, j)}</span><b>${c.shipyard.naval} ${anchor}</b><span>${now[j] ? warPoints(now[j]) : "–"}</span></div>`)}</div><p class="muted">The last column shows the points if the Age ended now.</p>` : ""}
  <h3>The four fleets</h3>
  <p>Each box is one space. The top half is what you <b>get</b>. The bottom half is what the space <b>costs</b>: you do not receive those resources, you use them as you would for a card.</p>
@@ -136,9 +136,7 @@ const islandView = { cards: catalogData.islands };
 const islandPanel = (n) => modal(`<div class="play">${card(n, "info", true, islandView)}<div class="play-info">${details(n, islandView)}</div></div>`);
 // Move a fleet for free, or keep one of the islands found.
 const fleetChoices = (s) =>
-  `<section class="settle fleet-choices">${map(s.actions, (a) => {
-    return btn(`${s.pick === a.index ? "<em>✓ Chosen</em>" : ""}${ship(a.name)}<span>${esc(a.label)}<small>${nextSpace(s, a.name)}</small></span>`, "pick:" + a.index, "action", s.pick === a.index);
-  })}</section>`;
+  `<section class="settle fleet-choices">${map(s.actions, (a) => pickButton(s, a, `${ship(a.name)}<span>${esc(a.label)}<small>${nextSpace(s, a.name)}</small></span>`))}</section>`;
 const islandChoices = (s) =>
   `<section class="settle island-choices">${map(s.actions, (a) => `<div>${card(a.name, "pick:" + a.index, true, s, s.pick === a.index)}<p>${map(cardLines(a.name, s).slice(1), (l) => `<span>${esc(l)}</span>`)}</p></div>`)}</section>`;
 // What the next space costs you, in resources or coins.
@@ -173,7 +171,7 @@ function seaEvents(s, e, show) {
 function navalReport(s, b) {
   const order = b.active.toSorted((i, j) => b.strength[j] - b.strength[i]),
     away = s.players.flatMap((_, i) => (b.active.includes(i) ? [] : [logName(s, i)]));
-  return `<div class="log-war"><h4>Naval conflict at the end of Age ${names[b.age]}</h4>${map(order, (i) => `<div><span>${logName(s, i)} <b>${b.strength[i]}</b> ${anchor}</span>${map(b.tokens[i], (v) => warPoints(v))}</div>`)}${away.length ? `<div>${away.join(", ")} stayed out.</div>` : ""}</div>`;
+  return `<div class="log-war"><h4>Naval conflict at the end of Age ${numerals[b.age]}</h4>${map(order, (i) => `<div><span>${logName(s, i)} <b>${b.strength[i]}</b> ${anchor}</span>${map(b.tokens[i], (v) => warPoints(v))}</div>`)}${away.length ? `<div>${away.join(", ")} stayed out.</div>` : ""}</div>`;
 }
 // The shipyards of a replay start empty and follow the log.
 const newShipyard = (y) => ({ ...y, fleets: { red: 0, yellow: 0, blue: 0, green: 0 }, islands: [], tokens: [], boarded: [], naval: null });

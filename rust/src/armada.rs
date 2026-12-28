@@ -6,8 +6,8 @@
 use crate::cards::{Card, Cost, Island, Power, Resource, Side};
 use crate::edifice::combinations;
 use crate::game::{Action, Cause, Chosen, Decision, Game, Hand, Kind, Moves, Source, Step};
-use crate::player::{take, Shipyard, Step as Price, Track};
-use crate::trade::{keep_cheaper, undominated, Payment};
+use crate::player::{take, Shipyard, StepPrice, Track};
+use crate::trade::{keep_cheaper, undominated, units, Payment};
 use std::sync::Arc;
 
 /// Spaces after the start.
@@ -72,8 +72,8 @@ fn shipyard(k: usize, early: bool) -> Arc<Shipyard> {
         }
     };
     let step = |step: &str| match step.parse() {
-        Ok(coins) => Price::Coins(coins),
-        Err(_) => Price::Resources(step.chars().map(resource).collect()),
+        Ok(coins) => StepPrice::Coins(coins),
+        Err(_) => StepPrice::Resources(step.chars().map(resource).collect()),
     };
     Arc::new(Shipyard {
         costs: tracks.map(|track| track.split(' ').map(step).collect()),
@@ -163,11 +163,11 @@ impl Game {
         let player = &self.players[i];
         let shipyard = player.shipyard.as_ref().expect("a shipyard");
         match &shipyard.costs[track as usize][player.fleets[track as usize]] {
-            Price::Coins(coins) => vec![Cost {
+            StepPrice::Coins(coins) => vec![Cost {
                 coins: *coins,
                 resources: vec![],
             }],
-            Price::Resources(units) => {
+            StepPrice::Resources(units) => {
                 let costs = without(units.clone(), player.island_powers(Island::Discount) as usize);
                 costs
                     .into_iter()
@@ -199,16 +199,10 @@ impl Game {
                 (cost, coins, player.resource_discount(Some(card.color)))
             }
         };
-        let units = |cost: &Cost| {
-            cost.resources
-                .iter()
-                .flat_map(|&(r, n)| vec![r; n as usize])
-                .collect::<Vec<_>>()
-        };
         let naval = self.naval_costs(i, track);
         let mut found = vec![];
         for step in &naval {
-            for own in without(units(&base), waivers) {
+            for own in without(units(&base.resources), waivers) {
                 let mut needs = own;
                 step.resources.iter().for_each(|&(r, n)| add(&mut needs, r, n));
                 let ways = if needs.is_empty() {

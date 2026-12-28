@@ -8,14 +8,12 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
-import test_game
+from family import Family
 from seven_wonders import agents, ratings, rooms
 from seven_wonders.table import EXPANSIONS, Table
 
 
-class Crowd(unittest.TestCase):
-    setUp, tearDown = test_game.FamilyRoom.setUp, test_game.FamilyRoom.tearDown
-    send, register = test_game.FamilyRoom.send, test_game.FamilyRoom.register
+class Crowd(Family):
 
     def ask(self, op, token, code="", **data):
         """Like ``send``, for a room of its own."""

@@ -27,7 +27,7 @@ from seven_wonders.engine.bots.leader_values import LEADER_VALUES
 from seven_wonders.engine.cards.base import Card, ScienceSymbol
 from seven_wonders.engine.rules.actions import Action, ActionKind
 from seven_wonders.engine.rules.game import CONFLICT_VALUE, DEFEAT_VALUE, science_score
-from seven_wonders.engine.rules.observation import CardView, Observation
+from seven_wonders.engine.rules.observation import CardView, CityView, Observation
 
 # Tuned by random search against a fixed gauntlet of baseline lineups (3-5 players)
 # with the original project's benchmark and validated on held-out seeds.
@@ -53,6 +53,19 @@ _SYMBOLS = {'tablet': ScienceSymbol.TABLET, 'gear': ScienceSymbol.GEAR, 'compass
 def _num(value: object) -> float:
     """Effect-summary values are loosely typed; read numbers safely."""
     return float(value) if isinstance(value, (int, float)) else 0.0
+
+
+def _appeal_to(card: CardView, neighbor: CityView) -> float:
+    """Rough estimate of how much ``neighbor`` would want ``card`` (for denial)."""
+    appeal = float(neighbor.cards_by_color.get(card.color, 0))  # fits their current focus
+    for e in card.effects:
+        appeal += _num(e.get('victory_points')) * 0.5
+        appeal += _num(e.get('shields')) * 1.5  # escalates a military neighbor
+        if e.get('science'):
+            appeal += 3.0 + sum(neighbor.science.values())  # science compounds hard
+        if e.get('science_wild'):
+            appeal += 3.0
+    return appeal
 
 
 class HeuristicAgent(Agent):

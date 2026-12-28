@@ -83,18 +83,33 @@ To try the game alone with the program, run `./seven-wonders --open`. It keeps s
 
 ## Online
 
-Any host that runs Python and keeps a folder will do. `deploy/azure.py` publishes to an Azure App Service whose names are at the top of that file.
+Any host that runs a program or a Docker image and keeps a folder will do. `deploy/azure.py` publishes to an Azure App Service whose names are at the top of that file.
 
-Accounts and saves are in `/home/data` on the app and survive restarts and new versions. Keep the app at one instance, because games are cached in memory.
+Accounts and saves are in `/home/data` on the app and survive restarts and new versions. Keep the app at [one instance](#how-many-games-at-once).
 
 ### Use your own address
 
 Point the name at your server and set `SITE_ADDRESS`, such as `https://7wonder.example.com`. Pages at any other name of the server then send people there. Agents, open tables and `/healthz` keep working at the old name. Browsers keep a login for each name, so everyone signs in once more.
 ### Check that it runs
 
-`GET /healthz` checks the data folder permissions and reads the accounts database. It returns the build ID when healthy or HTTP 503 when storage is unavailable. Docker uses this check. `deploy/azure.py` checks both the health response and the homepage for the expected build. Sign-ins are limited per address. The server believes `X-Forwarded-For` only from Azure or from a proxy on the same computer, such as Tailscale. Behind any other proxy, everyone shares one limit. If a proxy caches assets, preserve the build query string and `Vary: Accept-Encoding`. Keep pages revalidating and API responses private. The server keeps up to 64 tables in memory and reloads older ones from their saves.
+`GET /healthz` checks the data folder permissions and reads the accounts database. It returns the build ID when healthy or HTTP 503 when storage is unavailable. Docker uses this check. `deploy/azure.py` checks both the health response and the homepage for the expected build. 
 
-Each room has its own lock, so a slow table or a slow save does not hold up the others. The comment at `ROOMS` in `seven_wonders/rooms.py` gives the order in which to take locks. `python3 -S tests/load.py` plays 36 tables at once for about a minute and prints response times. Add `--disk 5 --think 5` to act like a server that saves to a network drive.
+Sign-ins are limited per address. The server believes `X-Forwarded-For` only from Azure or from a proxy on the same computer, such as Tailscale. Behind any other proxy, everyone shares one limit. If a proxy caches files, preserve the build query string and `Vary: Accept-Encoding`. Keep pages revalidating and API responses private.
+
+### How many games at once
+
+One core of a small cloud server is enough for about 25 games at once. This is what `tests/load.py` measured on one slowed-down core, with two people and Master bots at every table, at 3 to 7 seats:
+
+| Games at once | Answer to a move, 95% of the time |
+| --- | --- |
+| 10 | Under 0.1 seconds |
+| 25 | Under 0.2 seconds |
+| 50 | 1 to 7 seconds |
+| 75 | Over 30 seconds, and some moves fail |
+
+The Master needs most of that time, so games with more people or simpler bots need less. There is no fixed limit, except 40 open games that AI agents started themselves. The server keeps up to 64 tables in memory and opens others from their saves when someone plays there. Use a larger server and not a second one, because two would not know each other's games.
+
+To measure your own server, start one with an empty folder and give its port: `python3 -S tests/load.py --port 4173 --tables 25 --think 8 --level search`.
 
 ## Choose who can use the Expert bot and the coach
 
@@ -121,7 +136,7 @@ With Docker, write `docker compose exec game seven-wonders accounts list`, and t
 
 ## Saves and backups
 
-Everything is in one folder: `data/family/` with Python, or the `game-data` volume with Docker. It holds `accounts.sqlite`, the networks that people sent, and one file for each room, written after every move. Copy the whole folder while the server is stopped. With Docker:
+Everything is in one folder: the `game-data` volume with Docker, [the folder of the app](#on-your-home-network), or `data/family/` when you run the source code. It holds `accounts.sqlite`, the networks that people sent, and one file for each room, written after every move. Copy the whole folder while the server is stopped. With Docker:
 
 ```sh
 docker compose stop game

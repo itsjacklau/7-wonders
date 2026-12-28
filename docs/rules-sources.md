@@ -76,9 +76,30 @@ Partners may show each other their hand and Leaders, so the game always shows th
 
 The pictures of the 24 Armada cards, the 27 Islands and both sides of Siracusa are paintings generated with Azure OpenAI from each name and effect. They are not the printed illustrations.
 
+## Other choices of the game
+
+- For Telesilla, opponents choose which victory token to give up when they have more than one kind.
+- In games with Cities, players pay a loss with coins, or press a coin to take 1 debt instead, as the [Cities rules](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf) allow. A debt that nobody can avoid is taken without asking.
+- Bots, and players whose time ran out, spend coins first and return the lowest victory token.
+- Science symbols that can be any symbol count as the best one.
+
 ## Where the engine, cards and pictures come from
 
-- The rules engine, the server, the website, the C version and the training kit are part of this project. The Python rules engine includes code under its own [MIT license file](../seven_wonders/engine/LICENSE).
-- Base deck and chains follow the supplied list. The seven base boards, costs, player thresholds, chains, guilds and effects include second-edition updates. Additional cost and board checks used [Armanvr/wonders](https://github.com/Armanvr/wonders/tree/main/packages/game-data/src). The reference sheets, rulebook examples and game pieces came from the supplied PDFs. [Figtree](../web/css/figtree-license.txt) is bundled locally.
-- Cities, Leaders, Wonder Pack, [Edifice](#edifice), [Promos](#promos), [Tower of Babel](#tower-of-babel) and [Armada](#armada) are optional. Some Edifice values are our own. Armada rooms with 4 or 6 seats can also play in teams of two. Leaders enables Abu Simbel and an optional set of 15 Expert Leaders. With both Leaders and Cities, you can also toggle six Cities Leaders.
-- Card fronts use full or partial rulebook examples where available. Cropped examples extend the scene below the printed band. Other cards use locally bundled generated paintings, including 55 Leader portraits, 42 Cities scenes, 24 Armada cards and 27 Islands. Sound effects are bundled WAV files. The Leaders' voices are made with ElevenLabs by a script, and no real voice is copied. [voices.js](../web/js/voices.js) gives the source of every line. Leaders named after modern people have none. The music of the open-source copy is original and synthesized by [compose_music.mjs](../tools/compose_music.mjs). The seven base Day boards use full illustrations from the rulebook. The Night boards, the Day boards of Petra, Byzantium, the Great Wall, Stonehenge, Manneken Pis, Carthage, Ur and Siracusa, the Edifice and Armada pictures and all Leader portraits except Amytis are paintings generated with Azure OpenAI. Abu Simbel uses its printed art on both sides. For Telesilla, opponents choose which victory value to give up when more than one is available. Cities players pay a coin loss with coins, or press a coin to take 1 debt instead, as the [Cities rules](https://cdn.svc.asmodee.net/production-rprod/storage/downloads/games/7wonders-cities/en/7ci-en02-rules-1598902741Hvn9n.pdf) allow. Mandatory debt and losses with no coins left resolve automatically. Bots and expired timers spend available coins first and return the lowest victory value. Science substitutions are optimized automatically.
+**Code.** The engine, the servers, the website, the C rules and the training kit are part of this project. The Python rules engine includes code under its own [MIT license file](../seven_wonders/engine/LICENSE).
+
+**Cards and boards.** The base deck and its chains follow the supplied list, with the updates of the second edition. More costs and boards were checked against [Armanvr/wonders](https://github.com/Armanvr/wonders/tree/main/packages/game-data/src).
+
+**Pictures.**
+
+| What | Where it comes from |
+| --- | --- |
+| Card fronts | The rulebooks where they show the card, extended below the printed band if it was cut off. All others are generated paintings, such as 55 Leaders, 42 Cities cards, 24 Armada cards and 27 Islands |
+| The seven base boards, Day side | The rulebook |
+| Abu Simbel, both sides | Its printed art |
+| All other boards | Paintings generated with Azure OpenAI |
+| Leaders | Paintings generated with Azure OpenAI, except Amytis |
+| Game pieces and reference sheets | The supplied PDFs |
+
+**Sound.** The effects are WAV files in `web/sounds`. The voices of the Leaders are made with ElevenLabs, and no real voice is copied. [voices.js](../web/js/voices.js) gives the source of every line. Leaders named after modern people have none. The music of the open-source copy is original, and [compose_music.mjs](../tools/compose_music.mjs) makes it.
+
+**Font.** [Figtree](../web/css/figtree-license.txt) comes with the site.

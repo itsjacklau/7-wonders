@@ -34,7 +34,7 @@ const habitKinds = [
   { key: "chains", label: "Free cards through a chain", better: 1, slack: 1, value: (h) => h.chains, tip: "A card shows which later cards it makes free. Between two equal cards, take the one that unlocks something you want." },
   { key: "trade", label: "Coins won or lost in trade", better: 1, slack: 6, value: (h) => h.trade, tip: "Build the resource you buy most. A yellow trading card makes the others cheaper." },
 ];
-const kindOf = (expansions) => (!expansions.length ? "base" : expansions.length === Object.keys(expand).length - 1 ? "all" : "some");
+const kindOf = (expansions) => (!expansions.length ? "base" : expansions.length === allExpansions.length ? "all" : "some");
 // Each habit of a player with what the bots reach in such a game. House rules and teams change the game, so they have no bots to compare with.
 function habitsOf(value, kind) {
   const known = kind && benchmark?.habits?.[kind];
@@ -92,7 +92,7 @@ function inShort(s, rows, seat, found) {
   const line = (cls, label, text) => `<li class="${cls}"><small>${label}</small><span>${text}</span></li>`;
   return `<section class="in-short">${seat === mySeat(s) ? "" : resultLine(s, rows, seat)}<ul>
  ${biggest.length ? line("", ahead ? "Where the lead came from" : "Where the gap came from", biggest.map(points).join(" and ")) : ""}
- ${ages.length > 1 && ages[0].v !== ages[0].w ? line("", "When", `Most of it in Age ${names[ages[0].i + 1]}: ${minus(ages[0].v)} points against ${minus(ages[0].w)}`) : ""}
+ ${ages.length > 1 && ages[0].v !== ages[0].w ? line("", "When", `Most of it in Age ${numerals[ages[0].i + 1]}: ${minus(ages[0].v)} points against ${minus(ages[0].w)}`) : ""}
  ${better || strong ? line("strong", "Went well", [better && `${points(better)} against ${logName(s, other.seat, "you")}.`, strong && `${strong.label}: ${habitNumber(strong, strong.mine)}. The Expert bot: ${habitNumber(strong, strong.expert)} on average.`].filter(Boolean).join(" ")) : ""}
  ${weak ? line("weak", "Work on this next", `<b>${weak.label}: ${habitNumber(weak, weak.mine)}.</b> The Expert bot: ${habitNumber(weak, weak.expert)} on average. ${weak.tip}`) : ""}</ul></section>`;
 }
@@ -131,7 +131,7 @@ function numbersTable(s, rows, numbers) {
     const top = best(...all), differ = all.some((v) => v !== top);
     return `<tr><th scope="row">${label}</th>${map(all, (v) => `<td class="${differ && v === top ? "row-best" : ""}">${show(v)}</td>`)}</tr>`;
   };
-  const ages = numbers[0].ages.map((_, age) => line(`Points in Age ${names[age + 1]}`, (n) => n.ages[age], (v) => signed(v) || 0));
+  const ages = numbers[0].ages.map((_, age) => line(`Points in Age ${numerals[age + 1]}`, (n) => n.ages[age], (v) => signed(v) || 0));
   return `<section class="numbers"><h3>All players in numbers</h3><div class="scroll"><table class="habits everyone"><thead><tr><th><span class="sr">Habit</span></th>${map(rows, (r) => `<th>${logName(s, r.seat)}</th>`)}</tr></thead><tbody>${ages.join("")}
  ${line("Cards built", (n) => n.cards)}${line("Built free through a chain", (n) => n.chains)}${line("Wonder stages built", (n) => n.stages)}${line("Cards discarded for coins", (n) => n.sold, undefined, Math.min)}${line("Coins earned from the bank", (n) => n.income)}${line("Coins won or lost in trade", (n) => n.trade, (v) => signed(v) || 0)}${line("Military victories", (n) => n.won)}${line("Military defeats", (n) => n.lost, undefined, Math.min)}${line("Coins left at the end", (n) => n.coins)}</tbody></table></div></section>`;
 }
@@ -163,7 +163,7 @@ function choicesBoard(s) {
   const move = (label, m, t, best) => `<div class="option${best ? " best" : ""}">${m.kind === "skip" ? "" : card(m.name, "info", true, catalogData)}<div><small>${label}</small><b>${{ skip: "Skip", wonder: `Build a Wonder stage with ${esc(m.name)}`, tower: `Lay a Babel tile with ${esc(m.name)}` }[m.kind] || `${moveWord(m.kind, t.decision)} ${esc(m.name)}`}</b><ul>${why(t, m)}</ul></div></div>`;
   const turn = (t) => {
     const known = t.gain != null, better = known && t.gain < 0;
-    return `<li class="${known ? (better ? "good" : "cost") : ""}"><header><b>Age ${names[t.age]} · ${t.decision === "recruit" ? "Leaders" : `Turn ${t.turn}`}</b>${known ? `<strong>${better ? `Your choice was about ${count(Math.round(-t.gain), "point")} better` : `Cost you about ${count(Math.round(t.gain), "point")}`}</strong>` : ""}${better || (s.past && !s.kept) ? "" : btn("Try again from here", "branch:" + t.step)}</header>
+    return `<li class="${known ? (better ? "good" : "cost") : ""}"><header><b>Age ${numerals[t.age]} · ${t.decision === "recruit" ? "Leaders" : `Turn ${t.turn}`}</b>${known ? `<strong>${better ? `Your choice was about ${count(Math.round(-t.gain), "point")} better` : `Cost you about ${count(Math.round(t.gain), "point")}`}</strong>` : ""}${better || (s.past && !s.kept) ? "" : btn("Try again from here", "branch:" + t.step)}</header>
  <div class="options-seen">${move("You", t.chose, t, better)}${move(known && !better ? "Better" : "The Expert’s idea", t.other, t, !better)}</div>
  <details><summary>The hand you had</summary><p>${map(t.hand, (name) => cardChip({ cards: catalogData.cards }, name))}</p></details></li>`;
   };
@@ -257,13 +257,15 @@ async function checkChoices() {
 // -- Over several games ----------------------------------------------------------------------------
 // One game is mostly luck. The same habits over your latest games show what you are good at.
 let lately = null,
-  latelyKind = null;
+  latelyKind = null,
+  latelyOf = ""; // whose games they are, and which was the last
 async function loadLately() {
   const box = $("#how-you-play");
-  if (!box) return;
+  const now = [hub.name, hub.records.length, Math.max(...hub.records.map((r) => r.ended))].join();
+  if (!box || now === latelyOf) return;
   try {
     const [answer] = await Promise.all([post({ op: "played" }), benchmarkLoaded()]);
-    if (answer.played) lately = answer.played;
+    if (answer.played) [lately, latelyOf] = [answer.played, now];
   } catch {} // My games works without it.
   drawLately();
 }

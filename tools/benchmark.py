@@ -23,6 +23,7 @@ sys.path[:0] = [str(ROOT)]
 from seven_wonders import arena  # noqa: E402
 from seven_wonders.engine.rules.actions import ActionKind  # noqa: E402
 from seven_wonders.expert import MODULES, digest  # noqa: E402
+from seven_wonders.ratings import features  # noqa: E402
 from seven_wonders.review import habits  # noqa: E402
 
 MOST = 8  # cards of one color; more count as this many
@@ -54,12 +55,6 @@ def game(seed):
     for seat, p in zip(seats, table.env.game.players):
         seat["built"] = dict(Counter(c.color.value for c in p.cards), stages=len(p.stages_built))
     return dict(mixed=mixed, expansions=expansions, seats=seats, first=[[age, *hand] for (_, age), hand in first.items()])
-
-
-def features(expansions, players, rating):
-    """What the points of one player depend on. seven_wonders/ratings.py multiplies the same numbers."""
-    strength = (rating - 1700) / 400
-    return [1, *(int(m in expansions) for m in MODULES), players - 5, strength, strength * len(expansions) / len(MODULES)]
 
 
 def least_squares(rows, values):

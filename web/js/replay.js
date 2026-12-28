@@ -14,7 +14,7 @@ const eventTitle = (e) => {
     copy_leader: "Copied Leader",
     choice: "Special choice",
   }[e.decision];
-  return `Age ${names[e.age]} · ${e.decision === "recruit" ? "Leaders" : "Turn " + e.turn}${special ? " · " + special : ""}`;
+  return `Age ${numerals[e.age]} · ${e.decision === "recruit" ? "Leaders" : "Turn " + e.turn}${special ? " · " + special : ""}`;
 };
 function replayFrames(g) {
   const cities = g.cities.map((c, i) => ({
@@ -118,7 +118,7 @@ function raceLines(frames, at, seat) {
   const ticks = Array.from({ length: (top - low) / step + 1 }, (_, k) => low + k * step);
   return `${map(ticks, (vp) => `<span class="race-tick" style="top:${y(vp)}%">${vp}</span>`)}${map([1, 2, 3], (age) => {
    const from = frames.findIndex((f) => f.age === age);
-   return from < 0 ? "" : `<span class="race-age" style="left:${x(from)}%">${names[age]}</span>`;
+   return from < 0 ? "" : `<span class="race-age" style="left:${x(from)}%">${numerals[age]}</span>`;
  })}
  <svg role="img" aria-label="Points of every player at each step" viewBox="0 0 100 100" preserveAspectRatio="none">${map(seats, (i) => `<g style="--seat:${seatColors[i]}"${i === seat ? ' class="selected"' : ""}><g class="ahead">${line(i, at, last)}</g>${line(i, 0, at)}</g>`)}</svg>
  ${map(seats, (i) => `<i class="race-dot" style="--seat:${seatColors[i]};left:${x(at)}%;top:${y(frames[at].points[i])}%"></i>`)}`;
@@ -176,7 +176,7 @@ function openReplay(g, about) {
  )}</div>
  <div class="replay-line"><div class="replay-ages">${map([0, 1, 2, 3], (age) => {
    const steps = replay.frames.filter((f) => f.age === age).length;
-   return steps ? `<button type="button" style="flex-grow:${steps}" data-cmd="replayAge:${age}">${age ? "Age " + names[age] : "<span class='sr'>Setup</span>"}</button>` : "";
+   return steps ? `<button type="button" style="flex-grow:${steps}" data-cmd="replayAge:${age}">${age ? "Age " + numerals[age] : "<span class='sr'>Setup</span>"}</button>` : "";
  })}</div><input type="range" min="0" max="${replay.frames.length - 1}" step="1" aria-label="Step of the game"></div></footer>`;
   box.hidden = false;
   root.dataset.replay = "";
@@ -220,13 +220,13 @@ function showFrame(at) {
   $("#replay .replay-stage").innerHTML = `<div class="replay-seats">${map(
     frame.cities,
     (c, i) =>
-      `<button type="button" data-cmd="replaySeat:${i}" class="${i === seat ? "selected" : ""}" aria-pressed="${i === seat}">${avatar(g.players[i].avatar ?? i)}<span><b>${logName(g, i)}</b>${g.teams ? ` <small>Team ${(i >> 1) + 1}</small>` : ""}<span class="did-now">${did(i)}</span></span>${frame.points ? `<strong>${frame.points[i]} VP</strong>` : ""}</button>`,
+      `<button type="button" data-cmd="replaySeat:${i}" class="${i === seat ? "selected" : ""}" aria-pressed="${i === seat}">${seatAvatar(g, i)}<span><b>${logName(g, i)}</b>${g.teams ? ` <small>Team ${(i >> 1) + 1}</small>` : ""}<span class="did-now">${did(i)}</span></span>${frame.points ? `<strong>${frame.points[i]} VP</strong>` : ""}</button>`,
   )}</div>
  <div class="replay-city" data-seat="${seat}">${cityView(s, frame.cities[seat], before)}${shipyardRow(s, seat)}</div>
  <aside class="replay-side">${standingsChart()}<div class="log-entries" aria-live="polite">${
    frame.event
      ? logEvent({ ...log, journal: [frame.event] }, frame.event)
-     : `<section class="turn"><h4>Setup</h4>${map(frame.cities, (c, i) => `<div class="move">${avatar(g.players[i].avatar ?? i)}<div><p><b>${logName(g, i)}</b> ${esc(cityName(c.wonder))} · ${day(c.wonder_side)}</p></div><span class="after">${coinCount(c.coins)}</span></div>`)}</section>`
+     : `<section class="turn"><h4>Setup</h4>${map(frame.cities, (c, i) => `<div class="move">${seatAvatar(g, i)}<div><p><b>${logName(g, i)}</b> ${esc(cityName(c.wonder))} · ${day(c.wonder_side)}</p></div><span class="after">${coinCount(c.coins)}</span></div>`)}</section>`
  }</div></aside>`;
   const slider = $("#replay input");
   slider.value = replay.at;
@@ -315,13 +315,6 @@ function logText(g, about) {
     );
   }
   return parts.join("\n\n") + "\n";
-}
-function download(blob, name) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function saveLog({ g, about }) {
   download(new Blob([logText(g, about)], { type: "text/plain" }), `7-wonders-${about.code}-game-${about.round}.txt`);

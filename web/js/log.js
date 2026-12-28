@@ -1,9 +1,8 @@
 // The last turn and the game log.
-// -- The last turn and the log ------------------------------------------------
 // A move reads the same in both: who, what, and what it cost.
 const mySeat = (s) =>
   s.watching ? -1 : s.me ??
-  s.players.findIndex((p) => typeof hub !== "undefined" && p.name === hub?.name);
+  s.players.findIndex((p) => p.name === hub?.name);
 const isYou = (s, i) => i === mySeat(s);
 const logName = (s, i, you = "You") =>
   i === mySeat(s) ? you : esc(s.players[i].name);
@@ -26,7 +25,7 @@ const moveVerb = (e, m) =>
   (["recruit", "leader_build", "choice"].includes(e.decision) ? "recruited" : "built");
 function moveObject(s, m) {
   if (m.kind === "wonder")
-    return `<span class="chip stage">${["", "I", "II", "III", "IV"][m.stage]}</span>`;
+    return `<span class="chip stage">${numerals[m.stage]}</span>`;
   if (m.kind === "loss") return coinCount(m.value);
   if (m.kind === "victory") return piece(m.value, m.value + " points");
   if (m.tokens) return map(m.tokens, (v) => warPoints(v));
@@ -48,7 +47,7 @@ function lastTurn(s) {
       e.moves.filter((m) => m.seat === i).map((m) => [e, m]),
     );
     return moves.length
-      ? `<span class="did ${i === s.me ? "mine" : ""}">${avatar(s.players[i].avatar ?? i)}${map(moves, ([e, m]) => ({ discard: "<span>discarded</span>", tower: "<span>laid a tile</span>", skip: e.decision === "discard_build" ? "built nothing" : "no extra Leader" }[m.kind] || moveObject(s, m)) + (m.join ? pawn(last.age, true) : "") + (m.sail ? ship(m.sail) : ""))}</span>`
+      ? `<span class="did ${i === s.me ? "mine" : ""}">${seatAvatar(s, i)}${map(moves, ([e, m]) => ({ discard: "<span>discarded</span>", tower: "<span>laid a tile</span>", skip: e.decision === "discard_build" ? "built nothing" : "no extra Leader" }[m.kind] || moveObject(s, m)) + (m.join ? pawn(last.age, true) : "") + (m.sail ? ship(m.sail) : ""))}</span>`
       : "";
   };
   const unused = map(
@@ -138,7 +137,7 @@ function logConflict(s, b, only) {
         : `<div>${side(i)}${warPoints(won, won < 0 ? `Loses ${-won} VP` : `Wins ${won} VP`)}<i>beat</i>${side(j, "you")}${lost - given ? warPoints(given - lost, `Loses ${lost - given} VP`) : ""}</div>`;
     });
   const peace = s.players.flatMap((_, i) => (seats.includes(i) ? [] : [logName(s, i)]));
-  return `<div class="log-war"><h4>Military conflict at the end of Age ${names[b.age]}</h4>${rows.join("") || "<div>Nobody had anyone to fight.</div>"}${peace.length ? `<div>${peace.join(", ")} ${b.fronts ? "used" : "stayed out with"} diplomacy.</div>` : ""}</div>`;
+  return `<div class="log-war"><h4>Military conflict at the end of Age ${numerals[b.age]}</h4>${rows.join("") || "<div>Nobody had anyone to fight.</div>"}${peace.length ? `<div>${peace.join(", ")} ${b.fronts ? "used" : "stayed out with"} diplomacy.</div>` : ""}</div>`;
 }
 function logEvent(s, e, only) {
   const show = (i) => !only || only.includes(i);
@@ -220,7 +219,7 @@ function renderLog(s, filter, who) {
   }
   const entries = turns.flat();
   const person = (i, text) =>
-    `<div class="move ${i === me ? "mine" : ""}">${avatar(s.players[i].avatar ?? i)}<div><p><b>${logName(s, i)}</b> ${text}</p></div>`;
+    `<div class="move ${i === me ? "mine" : ""}">${seatAvatar(s, i)}<div><p><b>${logName(s, i)}</b> ${text}</p></div>`;
   const setup =
     age === "all"
       ? `<section class="turn"><h4>Setup</h4>${map(s.cities, (c, i) => (only && !only.includes(i) ? "" : person(i, `${esc(cityName(c.wonder))} · ${day(c.wonder_side)}`) + `<span class="after">${coinCount(s.opening[i])}</span></div>`))}</section>`
@@ -232,7 +231,7 @@ function renderLog(s, filter, who) {
       : "";
   const html = finish + map(entries, (e) => logEvent(s, e, only)) + setup;
   log.innerHTML = `<div class="bar"><h3>Game log<small>Newest turn first</small></h3>${btn("Replay", "replayLog")}${btn("Save", "saveLog")}<button data-cmd="logClose" aria-label="Close log">×</button></div>
- <div class="log-tabs">${map(["all", "1", "2", "3"], (k) => btn(k === "all" ? "All" : "Age " + names[k], "logAge:" + k, k === age ? "primary" : ""))}</div>
+ <div class="log-tabs">${map(["all", "1", "2", "3"], (k) => btn(k === "all" ? "All" : "Age " + numerals[k], "logAge:" + k, k === age ? "primary" : ""))}</div>
  ${me < 0 ? "" : `<div class="log-tabs who">${map(Object.entries(logViews), ([k, label]) => btn(label, "logWho:" + k, k === view ? "primary" : ""))}</div>`}
  <div class="log-entries" tabindex="0" role="log">${html || `<p>${+age > s.age ? "This Age has not started yet." : "No turns yet."}</p>`}</div>
  ${s.phase === "finished" ? "" : `<div class="log-status">${waitingLine(s)}</div>`}`;

@@ -10,13 +10,13 @@ use crate::edifice::{combinations, Event as ProjectEvent, Lost, PAWNS};
 use crate::expert::{self, Advice, Network};
 use crate::game::{Action, Cause, Conflict, Decision, Game, Kind, Moves, Source};
 use crate::offers::Offer;
-use crate::player::{Player, Step as Price, Track, PLENTY};
+use crate::player::{Player, StepPrice, Track, PLENTY};
 use crate::ratings::truthy;
 use crate::rng::Rng;
 use crate::room::{read_moves, write_move, Room, Seat};
 use crate::search::Record;
 use crate::text::{card_info, effect_lines, plural, resource, sorted, stage_info};
-use crate::trade::{Payment, Seller};
+use crate::trade::{units, Payment, Seller};
 use crate::variants::{AMBITION_POINTS, DECREES};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -196,7 +196,7 @@ pub fn deserted(room: &Value) -> bool {
 
 /// The choices that the coach and the ratings judge.
 pub(crate) fn judged(decision: Decision) -> bool {
-    matches!(decision, Decision::Play | Decision::LastCard | Decision::Recruit)
+    decision.is_turn()
 }
 
 /// How long people wait at most for bots that look ahead, when everybody chose before the bots had thought.
@@ -529,13 +529,8 @@ impl Table {
             && card.pays_stage()
             && matches!(g.decision, Decision::Recruit | Decision::LeaderBuild)
         {
-            let options = 0..g.players[i].stage_options().len();
-            let cheapest = || {
-                options
-                    .min_by_key(|&k| g.cash_price(i, Some(k)))
-                    .expect("an open stage")
-            };
-            moves.push(self.stage_move(i, action.stage.unwrap_or_else(cheapest), 0));
+            let option = action.stage.unwrap_or_else(|| g.cheapest_stage(i));
+            moves.push(self.stage_move(i, option, 0));
         }
         let taken = g.decision == Decision::Choice && g.question == "take";
         if taken && self.card(&card.name).is_some_and(|c| c.pays_stage()) && g.players[i].stage_options().len() == 1 {
@@ -723,14 +718,6 @@ impl Table {
 
     // -- the coach
 
-    /// The option that a Medium bot would take, paid the cheapest way.
-    pub fn practice_hint(&self, i: usize) -> usize {
-        let pick = Bot::Medium.act(&self.game, i);
-        let same = |o: &(usize, Offer)| o.1.action.kind == pick.kind && o.1.action.card.name == pick.card.name;
-        let offers = self.game.offers(i).into_iter().enumerate().filter(same);
-        offers.min_by_key(|(_, o)| o.cost).expect("an offered move").0
-    }
-
     /// What the Expert would do in this seat, best first, and the chance of the seat to win.
     pub fn coach(&self, i: usize) -> Value {
         let g = &self.game;
@@ -783,9 +770,9 @@ impl Table {
         let by_track = |of: &dyn Fn(Track) -> Value| -> Map<String, Value> {
             Track::ALL.into_iter().map(|t| (t.name().into(), of(t))).collect()
         };
-        let price = |step: &Price| match step {
-            Price::Coins(coins) => json!(coins),
-            Price::Resources(units) => units.iter().map(|r| r.name()).collect(),
+        let price = |step: &StepPrice| match step {
+            StepPrice::Coins(coins) => json!(coins),
+            StepPrice::Resources(units) => units.iter().map(|r| r.name()).collect(),
         };
         Some(json!({
             "fleets": by_track(&|t| json!(p.fleets[t as usize])),
@@ -844,7 +831,6 @@ impl Table {
             let slots = slots.iter().enumerate().filter(once);
             slots.map(|(_, slot)| resources(*slot)).collect::<Vec<_>>()
         };
-        let by_color = Color::ALL.into_iter().map(|c| (c.name(), p.colored(c)));
         let by_symbol = SYMBOLS.into_iter().zip(p.science());
         let some = |counts: &mut dyn Iterator<Item = (&'static str, i32)>| -> Map<String, Value> {
             counts
@@ -854,15 +840,14 @@ impl Table {
         };
         let guild =
             |(name, counts, points): (String, i32, i32)| json!({ "name": name, "counts": counts, "points": points });
-        let slots: Vec<_> = p.built_slots.iter().zip(&p.built_variants).collect();
         let mut city = json!({
             "seat": i, "name": p.name, "coins": p.coins, "wonder": p.wonder.name, "wonder_side": p.wonder.side,
             "stages_built": p.stages_built.len(), "stages_total": p.wonder.stages.len(), "shields": p.shields(),
-            "cards": names(&p.cards), "cards_by_color": some(&mut by_color.into_iter()),
+            "cards": names(&p.cards),
             "science": some(&mut by_symbol.into_iter()), "score": score["total"], "tokens": p.tokens, "debt": p.debt,
             "diplomacy": p.diplomacy, "science_wilds": p.science_wilds(), "production": shown(&made),
             "trade_production": shown(&p.for_sale()), "score_breakdown": score, "copied_leaders": names(&p.copied_leaders),
-            "stage_slots": slots, "science_detail": self.science(i),
+            "science_detail": self.science(i),
             "guild_detail": g.guild_detail(i).into_iter().map(guild).collect::<Vec<_>>(), "board": self.board(i),
             "plenty": plenty, "tiles_laid": p.tiles_laid, "edifice_debt": p.edifice_debt.iter().sum::<i32>(),
             "passes_defeats": p.redirects_defeats(),
@@ -1065,11 +1050,7 @@ impl Table {
 
     /// The fewest resources that are missing. A slot of several resources pays for one unit only.
     fn shortage(&self, i: usize, price: &Cost, waivers: usize, bank: i32) -> Value {
-        let units: Vec<Resource> = price
-            .resources
-            .iter()
-            .flat_map(|&(r, n)| std::iter::repeat_n(r, n as usize))
-            .collect();
+        let units = units(&price.resources);
         for count in 0..=units.len() {
             let pays = |missing: Vec<Resource>| {
                 let left = |&(r, n): &(Resource, i32)| (r, n - missing.iter().filter(|&&m| m == r).count() as i32);

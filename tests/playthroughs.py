@@ -7,6 +7,7 @@ import random
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from seven_wonders.expert import MODULES
 from seven_wonders.table import Table, load_content
 
 
@@ -37,8 +38,7 @@ def verify_scores(view):
 def run(seed, coverage):
     rng = random.Random(seed)
     seats = 3 + seed % 5
-    modules = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
-    expansions = ["base"] + [e for j, e in enumerate(modules) if seed // 5 & (1 << j)]
+    expansions = ["base"] + [e for j, e in enumerate(MODULES) if seed // 5 & (1 << j)]
     room = dict(
         seed=seed,
         log=[],

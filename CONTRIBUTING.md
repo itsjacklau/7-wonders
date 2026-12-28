@@ -5,7 +5,7 @@ Bug reports, ideas and pull requests are welcome.
 - **A bug in a game:** open an issue with the version, from the bottom of the lobby, the expansions, what happened and what the rulebook says. A picture helps.
 - **A security problem:** report it privately, as [Security](SECURITY.md) explains.
 - **A change to the code:** read [Development](docs/development.md). It says which file does what and how to run the tests. GitHub runs the same tests on your pull request.
-- **A rule:** it exists in Python and in C. Change both, and `tests/test_native.py` compares them.
+- **A rule:** it exists in Python, in Rust and in C. Change all three, and the tests compare them.
 - **A better training method:** open an issue with your command, the time it took, your computer and the result of `./versus`.
 
 Do not add scans or pictures of the printed game, or anything else that you may not give away.

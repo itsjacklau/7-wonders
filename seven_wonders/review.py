@@ -132,11 +132,7 @@ def doubtful_turns(room, seat, show=False):
         move = step["moves"].get(str(seat))
         if move and step["decision"] in JUDGED_DECISIONS and k not in skipped:
             game, hand = table.env.game, table.env.options(seat)
-            shares, actions = {}, {}
-            for share, action in neural.advice(game, seat, hand)[0]:
-                key = same_move(action.kind.value, action.card.name)
-                shares[key] = shares.get(key, 0) + share
-                actions.setdefault(key, action)
+            shares, actions = neural.favorites(neural.advice(game, seat, hand)[0])
             mine, best = same_move(move[0], move[1]), max(shares, key=shares.get)
             total += 1
             agreed += mine == best

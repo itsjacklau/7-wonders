@@ -20,8 +20,7 @@
   background: linear-gradient(#2f5345, #15382f);
   color: #fff9dc;
   font:
-    var(--strong) clamp(0.625rem, 11cqw, 0.875rem) / 1.2 Figtree,
-    sans-serif;
+    var(--strong) clamp(0.625rem, 11cqw, 0.875rem) / 1.2 var(--font);
   text-transform: none;
   letter-spacing: 0;
   border-top: 1px solid #f1d393a8;
@@ -45,7 +44,7 @@
   background: #4e4042;
 }
 .hand .price-tag .cross {
-  font: var(--strong) var(--text-md)/0.9375rem Figtree;
+  font: var(--strong) var(--text-md)/0.9375rem var(--font);
   border-radius: 50%;
   border: 1px solid #fff0d0;
   width: 1.0625rem;
@@ -69,8 +68,7 @@
   background: #fffbee;
   color: #14532d;
   font:
-    var(--strong) clamp(0.6875rem, 10cqw, 0.875rem) / 1.3 Figtree,
-    sans-serif;
+    var(--strong) clamp(0.6875rem, 10cqw, 0.875rem) / 1.3 var(--font);
   box-shadow: 0 1px 3px #0006;
 }
 .gain-badge .piece {
@@ -86,8 +84,7 @@
   background: linear-gradient(#0000, #1b120bdb 55%);
   color: #fffbee;
   font:
-    var(--strong) clamp(0.6875rem, 10.5cqw, 0.9375rem) / 1.15 Figtree,
-    sans-serif;
+    var(--strong) clamp(0.6875rem, 10.5cqw, 0.9375rem) / 1.15 var(--font);
   letter-spacing: 0;
   text-align: center;
   text-transform: none;
@@ -102,9 +99,7 @@
   background: var(--surface);
   color: var(--label);
   border-radius: var(--r-m);
-  font:
-    var(--medium) var(--text-sm)/1.4 Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-sm)/1.4 var(--font);
 }
 .tip button {
   flex-shrink: 0;
@@ -124,7 +119,7 @@
 }
 .stage-slot.complete .buried:after {
   content: "✓";
-  font: var(--strong) 4cqw/1 Figtree;
+  font: var(--strong) 4cqw/1 var(--font);
   display: grid;
   place-items: center;
   color: #fff7bc;
@@ -229,9 +224,7 @@
   gap: 0.3125rem 3px;
   margin-top: auto;
   padding-top: 0.3125rem;
-  font:
-    var(--strong) var(--text-xs)/1 Figtree,
-    sans-serif;
+  font: var(--strong) var(--text-xs)/1 var(--font);
 }
 .stage-count {
   margin-left: auto;
@@ -257,7 +250,7 @@
     0 calc(-2px * var(--layers)) var(--tint);
 }
 :is(.mini-piles, .peek) .green,
-:is(.swatch, .kind).green {
+:is(.swatch, .kind, .chip).green {
   --tint: #26704c;
 }
 :is(.mini-piles, .peek) .grey,
@@ -265,15 +258,15 @@
   --tint: #797677;
 }
 :is(.mini-piles, .peek) .blue,
-:is(.swatch, .kind).blue {
+:is(.swatch, .kind, .chip).blue {
   --tint: #276599;
 }
 :is(.mini-piles, .peek) .red,
-:is(.swatch, .kind).red {
+:is(.swatch, .kind, .chip).red {
   --tint: #a83325;
 }
 :is(.mini-piles, .peek) .yellow,
-:is(.swatch, .kind).yellow {
+:is(.swatch, .kind, .chip).yellow {
   --tint: #96610a;
 }
 :is(.mini-piles, .peek) .white,
@@ -283,15 +276,15 @@
   text-shadow: none;
 }
 :is(.mini-piles, .peek) .purple,
-:is(.swatch, .kind).purple {
+:is(.swatch, .kind, .chip).purple {
   --tint: #7b448c;
 }
 :is(.mini-piles, .peek) .black,
-:is(.swatch, .kind).black {
+:is(.swatch, .kind, .chip).black {
   --tint: #101014;
 }
 :is(.mini-piles, .peek) .brown,
-:is(.swatch, .kind).brown {
+:is(.swatch, .kind, .chip).brown {
   --tint: #864828;
 }
 .peek {
@@ -320,7 +313,7 @@
 .peek small {
   color: var(--label);
   letter-spacing: 0;
-  font: var(--strong) var(--text-xs)/1.5 Figtree;
+  font: var(--strong) var(--text-xs)/1.5 var(--font);
 }
 .peek-card {
   padding: 0.25rem 0.3125rem;
@@ -479,9 +472,7 @@
   border-radius: 50%;
   background: var(--surface-2);
   color: var(--text);
-  font:
-    var(--strong) var(--text-md)/1 Figtree,
-    sans-serif;
+  font: var(--strong) var(--text-md)/1 var(--font);
 }
 .loss-tokens .owed,
 .loss-tokens .owed:hover:not(:disabled) {
@@ -518,7 +509,7 @@
 }
 .score-sheet th small {
   display: block;
-  font: var(--medium) var(--text-xs)/1.5 Figtree;
+  font: var(--medium) var(--text-xs)/1.5 var(--font);
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
@@ -619,9 +610,7 @@ summary:hover {
 .table-controls span {
   display: block;
   margin-top: 3px;
-  font:
-    var(--medium) var(--text-xs)/1 Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-xs)/1 var(--font);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -731,9 +720,7 @@ summary:hover {
   box-shadow: var(--lift-3);
   overflow: hidden;
   padding: 0;
-  font:
-    var(--text-md)/1.45 Figtree,
-    sans-serif;
+  font: var(--text-md)/1.45 var(--font);
 }
 #game-log .bar {
   background: var(--surface);
@@ -754,7 +741,7 @@ summary:hover {
 #game-log h3 small {
   display: block;
   color: var(--text-2);
-  font: var(--regular) var(--text-xs) / 1.3 Figtree, sans-serif;
+  font: var(--regular) var(--text-xs) / 1.3 var(--font);
 }
 #game-log .bar h3 {
   flex: 1;
@@ -810,9 +797,7 @@ summary:hover {
 .lobbyGrid select[data-bot] {
   width: auto;
   padding: 0.375rem 1.875rem 0.375rem 0.5625rem;
-  font:
-    var(--medium) var(--text-sm) Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-sm) var(--font);
 }
 
 #panel:has(#guide) {
@@ -859,9 +844,7 @@ summary:hover {
 }
 .guide-card .card-details {
   margin: 0.375rem 0 0;
-  font:
-    var(--text-sm)/1.4 Figtree,
-    sans-serif;
+  font: var(--text-sm)/1.4 var(--font);
   overflow-wrap: anywhere;
 }
 .guide-card .card-details {
@@ -903,9 +886,7 @@ summary:hover {
   align-items: center;
   gap: 0.75rem;
   margin: 0;
-  font:
-    var(--text-md)/1.35 Figtree,
-    sans-serif;
+  font: var(--text-md)/1.35 var(--font);
 }
 #guide-results.show-symbols img {
   flex: 0 0 2.375rem;
@@ -927,7 +908,7 @@ summary:hover {
 }
 .contents h3 {
   margin: 0 0 0.25rem;
-  font: var(--strong) var(--text-md)/1.35 Figtree, sans-serif;
+  font: var(--strong) var(--text-md)/1.35 var(--font);
 }
 .contents ul {
   display: grid;
@@ -1028,9 +1009,7 @@ summary:hover {
 }
 .samples figcaption {
   margin-top: 0.375rem;
-  font:
-    var(--medium) var(--text-sm)/1.4 Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-sm)/1.4 var(--font);
 }
 .rules-table {
   width: auto;
@@ -1072,9 +1051,7 @@ summary:hover {
 .presets button {
   min-height: 3.5rem;
   color: var(--text-2);
-  font:
-    var(--regular) var(--text-sm)/1.35 Figtree,
-    sans-serif;
+  font: var(--regular) var(--text-sm)/1.35 var(--font);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1224,9 +1201,7 @@ summary:hover {
   border-radius: var(--r-l);
   background: var(--tint);
   color: var(--text);
-  font:
-    var(--strong) var(--text-xs)/1.3 Figtree,
-    sans-serif;
+  font: var(--strong) var(--text-xs)/1.3 var(--font);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1288,9 +1263,7 @@ summary:hover {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  font:
-    var(--medium) var(--text-sm)/1 Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-sm)/1 var(--font);
 }
 #panel:has(.play) {
   width: min(47.5rem, 96vw);
@@ -1375,9 +1348,7 @@ summary:hover {
   align-items: center;
   justify-content: center;
   gap: 0.375rem 1.625rem;
-  font:
-    var(--medium) var(--text-sm)/1.4 Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-sm)/1.4 var(--font);
 }
 .versus .market {
   display: flex;
@@ -1438,9 +1409,7 @@ summary:hover {
     background: var(--surface);
   box-shadow: none;
     color: var(--text);
-    font:
-      var(--medium) var(--text-sm)/1.3 Figtree,
-      sans-serif;
+    font: var(--medium) var(--text-sm)/1.3 var(--font);
   }
   .rival.left {
     left: var(--rail);
@@ -1568,9 +1537,7 @@ summary:hover {
   padding: 0.25rem 0.6875rem 0.25rem 0.5625rem;
   border-radius: var(--r-l);
   background: var(--hover);
-  font:
-    var(--medium) var(--text-sm)/1.3 Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-sm)/1.3 var(--font);
 }
 .unlock {
   display: flex;
@@ -1626,9 +1593,7 @@ summary:hover {
     overflow: hidden;
     background: var(--surface);
     color: var(--text);
-    font:
-      var(--medium) var(--text-sm)/1.3 Figtree,
-      sans-serif;
+    font: var(--medium) var(--text-sm)/1.3 var(--font);
   }
   .rival > :not(.rival-head, .rival-numbers) {
     display: none;
@@ -1702,9 +1667,7 @@ summary:hover {
   }
 }
 #sound-form label span {
-  font:
-    var(--medium) var(--text-sm)/1.4 Figtree,
-    sans-serif;
+  font: var(--medium) var(--text-sm)/1.4 var(--font);
   letter-spacing: 0;
   text-transform: none;
 }

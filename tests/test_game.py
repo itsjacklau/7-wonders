@@ -3,7 +3,6 @@ import gzip
 import json
 import re
 import tempfile
-import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +13,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from deploy import azure as deploy
+from family import Family
 from seven_wonders import lobby, ratings, rooms, server
 from seven_wonders.table import load_content, lobby_boards, Table
 from seven_wonders.engine.cards.content import build_age_deck
@@ -143,49 +143,7 @@ class Rules(unittest.TestCase):
                         self.assertIn(stage["back"], [1, 2, 3, "leader"])
 
 
-class FamilyRoom(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.prev = rooms.DATA
-        rooms.DATA = Path(self.tmp.name)
-        self.http = server.Server(("127.0.0.1", 0), server.Handler)
-        self.url = f"http://127.0.0.1:{self.http.server_port}"
-        self.thread = threading.Thread(target=self.http.serve_forever, daemon=True)
-        self.thread.start()
-
-    def tearDown(self):
-        self.http.shutdown()
-        self.thread.join()
-        self.http.server_close()
-        rooms.DATA = self.prev
-        rooms.games.clear()
-        rooms.attempts.clear()
-        rooms.seen.clear()
-        self.tmp.cleanup()
-
-    def send(self, op, token="", **data):
-        if op in ("create", "settings"):
-            # These tests name seats by number.
-            data.setdefault("seating", "fixed")
-        body = json.dumps(dict(op=op, code=getattr(self, "code", ""), **data)).encode()
-        req = Request(
-            self.url + "/api",
-            data=body,
-            headers={"Content-Type": "application/json", "Cookie": token},
-        )
-        with urlopen(req, timeout=5) as response:
-            result = json.load(response)
-            if response.headers.get("Set-Cookie"):
-                result["cookie"] = response.headers["Set-Cookie"].split(";")[0]
-            return result
-
-    def register(self, name, admin=False):
-        key = self.send("register", name=name, password="test-only")["cookie"]
-        if admin:
-            with rooms.accounts.database(rooms.DATA) as db:
-                db.execute("INSERT INTO admins SELECT id FROM users WHERE name=?", (name,))
-        return key
-
+class FamilyRoom(Family):
     def test_a_browser_can_ask_for_part_of_a_video(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(server, "WEB", Path(folder)):
             (Path(folder) / "videos").mkdir()

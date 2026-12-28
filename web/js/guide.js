@@ -39,7 +39,7 @@ function openGuide() {
         .filter((p) => contains([p.name, ...p.reward, ...p.reward.map((l) => plain(l)), penaltyText(p.penalty)].join(" ")))
         .map(
           (p) =>
-            `<div class="guide-card guide-project">${projectArt(p)}<div><small>Age ${names[p.age]} · Edifice</small><h3>${esc(p.name)}</h3>${projectFacts(p)}</div></div>`,
+            `<div class="guide-card guide-project">${projectArt(p)}<div><small>Age ${numerals[p.age]} · Edifice</small><h3>${esc(p.name)}</h3>${projectFacts(p)}</div></div>`,
         );
     } else if (group === "islands") {
       unit = "islands";
@@ -111,7 +111,7 @@ function openGuide() {
             .map(
               (d) =>
                 "Age " +
-                names[d.age] +
+                numerals[d.age] +
                 (d.players.length
                   ? " · " + d.players.map((k) => k + "+").join(" / ")
                   : " · Added at random"),

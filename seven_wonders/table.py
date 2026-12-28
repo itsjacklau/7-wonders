@@ -1053,8 +1053,9 @@ class Table(Session):
         g = self.env.game
         cities = [city.to_dict() for city in public_table(g)]
         partner = i ^ 1 if g.teams else None
-        boards = self.boards([[k for k, _ in c["stage_slots"]] for c in cities])
+        boards = self.boards([[k for k, _ in c.pop("stage_slots")] for c in cities])
         for j, c in enumerate(cities):
+            del c["cards_by_color"]  # only the bots read it
             c["score_breakdown"] = g.score(j).as_dict()
             c["science_detail"] = g.science_detail(j)
             c["guild_detail"] = g.guild_detail(j)

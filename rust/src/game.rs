@@ -73,6 +73,11 @@ impl Decision {
     pub fn is_turn(self) -> bool {
         matches!(self, Decision::Play | Decision::LastCard | Decision::Recruit)
     }
+
+    /// The decisions that can put a card in the city, with its price.
+    pub(crate) fn builds(self) -> bool {
+        self.is_turn() || matches!(self, Decision::DiscardBuild | Decision::LeaderBuild)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -1090,14 +1095,17 @@ impl Game {
             },
         );
         if card.pays_stage() {
-            let options = self.players[i].stage_options();
-            let cheapest = || {
-                (0..options.len())
-                    .min_by_key(|&k| self.cash_price(i, Some(k)))
-                    .expect("an open stage")
-            };
-            self.build_stage(i, options[option.unwrap_or_else(cheapest)], card, &price.pay);
+            let option = option.unwrap_or_else(|| self.cheapest_stage(i));
+            self.build_stage(i, self.players[i].stage_options()[option], card, &price.pay);
         }
+    }
+
+    /// The stage that Stevie builds when the move does not name one.
+    pub(crate) fn cheapest_stage(&self, i: usize) -> usize {
+        let options = 0..self.players[i].stage_options().len();
+        options
+            .min_by_key(|&k| self.cash_price(i, Some(k)))
+            .expect("an open stage")
     }
 
     /// Build from the discard pile, or from the hand without paying (Olympia).

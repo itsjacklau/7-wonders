@@ -1,6 +1,5 @@
 // Points: what counts now, the final table and saved results.
-// Whether a game counts, in the same words and colors everywhere.
-// What a game does to the ratings.
+// What a game does to the ratings, in the same words everywhere.
 const countsText = (s) =>
   s.variants?.includes("siege") ? "A siege does not change your rating, because everyone wins or loses together." : s.ranked ? `This game counts for two ratings: All games and Ranked: ${rankedModes[s.ranked].toLowerCase()}.` : "This game counts for your rating under All games.";
 const rankedModes = { base: "Base game", all: "All expansions" };
@@ -191,7 +190,7 @@ const guides = {
     "Highest score wins. More coins break a tie. Equal scores and coins share the win. In teams, both partners’ points and coins are added.",
 };
 const myColumn = (c) =>
-  typeof hub !== "undefined" && hub?.name === c.name ? "my-column" : "";
+  hub?.name === c.name ? "my-column" : "";
 function categoryLabel(key) {
   return `<span class="score-key" data-category="${esc(key)}" title="${esc(guides[key])}">${esc(categories[key] || key)}</span>`;
 }
@@ -354,12 +353,10 @@ function tradeBoard(s, rows) {
 // How this game moved everyone's place on the leaderboard. Bots have a fixed rating.
 function ratingBoard(s, rows) {
   if (!s.ratings?.some(Boolean)) return "";
-  const levels = { search: "Master bot", neural: "Expert bot", adaptive: "Hard bot", greedy: "Medium bot", random: "Easy bot", warlord: "Warlord bot", merchant: "Merchant bot", scholar: "Scholar bot" };
   return `<section class="rating-board"><h3>Ratings after this game</h3><ul>${map(rows.filter((c) => s.ratings[c.seat]), (c) => {
     const [before, after] = s.ratings[c.seat],
-      p = s.players[c.seat],
-      change = after - before;
-    return `<li>${avatar(p.avatar ?? c.seat)}<span><b>${esc(p.name)}</b><small>${p.bot ? `${levels[p.strategy || "adaptive"]}, fixed` : `Before ${before}`}</small></span><strong>${after}</strong>${p.bot ? "" : `<em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`}</li>`;
+      p = s.players[c.seat];
+    return `<li>${avatar(p.avatar ?? c.seat)}<span><b>${esc(p.name)}</b><small>${p.bot ? `${botLevels[p.strategy || "adaptive"]} bot, fixed` : `Before ${before}`}</small></span><strong>${after}</strong>${p.bot ? "" : `${ratingChange(before, after)}`}</li>`;
   })}</ul><p>You gain when you do better than your rating predicts against this table. Losing to a Master or Expert bot costs little, and beating one earns a lot.</p></section>`;
 }
 // What a finished game is called: the code of its room and its number there. It is also the end of its address.

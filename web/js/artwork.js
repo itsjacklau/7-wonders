@@ -1,6 +1,6 @@
 // The game can draw with two sets of pictures. The private site shows the publisher's printed boards, cards
 // and symbols. The open-source copy may not include those, so it uses only paintings and symbols of our own.
-// scripts/export_public.py turns this off in the copy that it makes.
+// tools/export_public.py turns this off in the copy that it makes.
 const printedArt = false;
 document.documentElement.dataset.art = printedArt ? "printed" : "own";
 

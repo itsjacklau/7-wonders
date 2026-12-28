@@ -3,15 +3,13 @@ import json
 import re
 import unittest
 
-import test_game
-from test_game import server
+from family import Family
+from seven_wonders import server
 
 SECRET = ("hand", "actions", "reserve", "causes", "hints", "outlook", "blocked_stages")
 
 
-class Watching(unittest.TestCase):
-    setUp, tearDown = test_game.FamilyRoom.setUp, test_game.FamilyRoom.tearDown
-    send, register = test_game.FamilyRoom.send, test_game.FamilyRoom.register
+class Watching(Family):
 
     def open_table(self, **options):
         host, guest, friend = map(self.register, ("Host", "Guest", "Friend"))

@@ -7,6 +7,7 @@
 use crate::bots::Bot;
 use crate::expert::{advice, think, Champion};
 use crate::game::{Action, Decision, Game, Kind, Moves};
+use crate::lobby::list;
 use crate::ratings::truthy;
 use crate::rng::Rng;
 use crate::room::{read_moves, write_move, Logged, Room};
@@ -34,7 +35,6 @@ const LONGEST: Duration = Duration::from_secs(600);
 /// and III. `tools/benchmark.py` measures what bots reach.
 pub fn habits(record: &Value) -> Option<Vec<Value>> {
     record["opening"].as_array()?;
-    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
     let number = |v: &Value| v.as_i64().unwrap_or(0);
     let numbers = |v: &Value| list(v).iter().map(number).collect::<Vec<_>>();
     let cities = list(&record["cities"]);
@@ -203,6 +203,7 @@ fn doubtful_turns(room: &Room, seat: usize, show: bool) -> Result<Doubts, String
         has(&room.timeouts) || has(&room.covered)
     };
     let kind = |k: Kind| if k == Kind::Free { "build" } else { k.name() };
+    let seeds = room.deal().1;
     let (mut turns, mut agreed, mut total) = (vec![], 0, 0);
     for (k, step) in room.log.iter().enumerate() {
         let moves = read_moves(&table.game, step).map_err(|e| format!("step {k}: {e}"))?;
@@ -250,7 +251,7 @@ fn doubtful_turns(room: &Room, seat: usize, show: bool) -> Result<Doubts, String
                     other: write_move(&action),
                     start: Start {
                         game: game.clone(),
-                        seeds: room.deal().1,
+                        seeds: seeds.clone(),
                     },
                 });
             }

@@ -44,8 +44,9 @@ impl Track {
     }
 }
 
+/// What a fleet pays to move one space.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Step {
+pub enum StepPrice {
     Coins(i32),
     Resources(Vec<Resource>),
 }
@@ -53,7 +54,7 @@ pub enum Step {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shipyard {
     /// The price of each step, by track.
-    pub costs: [Vec<Step>; 4],
+    pub costs: [Vec<StepPrice>; 4],
     /// The fleet that moves with Wonder stages.
     pub linked: Track,
     /// The place among the printed boards. The first early board is also a printed one.
@@ -501,30 +502,13 @@ impl Player {
         let mut slots = self.start();
         slots.extend(self.wonder.effects.iter().flat_map(|e| made(&e.power)));
         slots.extend(self.cards.iter().flat_map(|c| self.card_slots(c)));
-        slots.extend(
-            self.stages_built
-                .iter()
-                .flat_map(|s| &s.effects)
-                .flat_map(|e| made(&e.power)),
-        );
-        slots.extend(
-            self.copied_leaders
-                .iter()
-                .flat_map(|c| &c.effects)
-                .flat_map(|e| made(&e.power)),
-        );
-        slots.extend(
-            self.edifices
-                .iter()
-                .flat_map(|x| &x.effects)
-                .flat_map(|e| made(&e.power)),
-        );
-        slots.extend(
-            self.islands
-                .iter()
-                .flat_map(|c| &c.effects)
-                .flat_map(|e| made(&e.power)),
-        );
+        // In this order, because between equal payments the first one counts.
+        let stages = self.stages_built.iter().flat_map(|s| &s.effects);
+        let leaders = self.copied_leaders.iter().flat_map(|c| &c.effects);
+        let projects = self.edifices.iter().flat_map(|x| &x.effects);
+        let islands = self.islands.iter().flat_map(|c| &c.effects);
+        let others = stages.chain(leaders).chain(projects).chain(islands);
+        slots.extend(others.flat_map(|e| made(&e.power)));
         slots
     }
 

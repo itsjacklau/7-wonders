@@ -5,11 +5,12 @@
 //! a process of its own at the lowest priority.
 
 use crate::accounts::{column, digest, hex, is_name, random, seconds, with, Accounts, User};
+use crate::directory::whole;
 use crate::error::{broken, check, refuse, Result};
-use crate::expert::{sum, Champion, Network};
+use crate::expert::{sum, Champion, Network, MODULES};
 use crate::game::Moves;
 use crate::lobby::list;
-use crate::ratings::{bot_rating, champions, odds, truthy, MODULES};
+use crate::ratings::{bot_rating, champions, game_kind, odds, truthy};
 use crate::rng::Rng;
 use crate::table::Table;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -65,11 +66,6 @@ fn anchor() -> f64 {
 
 fn bot(number: i64) -> Option<(&'static str, &'static str)> {
     BOTS.iter().find(|b| b.0 == number).map(|b| (b.1, b.2))
-}
-
-/// A whole number, as Python rounds it.
-fn whole(value: f64) -> i64 {
-    value.round_ties_even() as i64
 }
 
 // -- files
@@ -504,12 +500,7 @@ pub fn margins(pairs: &[Pair], ratings: &HashMap<i64, f64>) -> HashMap<i64, f64>
 
 /// The two kinds that a game counts for: its mix of expansions and the size of its table.
 fn kinds(expansions: usize, players: usize) -> [&'static str; 2] {
-    let mix = match expansions {
-        0 => "base",
-        n if n == MODULES.len() => "all",
-        _ => "some",
-    };
-    [mix, if players < 5 { "few" } else { "many" }]
+    [game_kind(expansions), if players < 5 { "few" } else { "many" }]
 }
 
 /// The strongest built-in bot that an entry is surely stronger than, once it has played its games.
@@ -594,8 +585,7 @@ pub fn standings(db: &Accounts, user: &User, compare: &[Value]) -> Result<Value>
     };
     Ok(json!({
         "networks": rows.iter().map(show).collect::<Vec<_>>(), "met": met, "matches": matches(db, 8, None)?,
-        "target": GAMES, "agent_games": AGENT_GAMES, "until_placed": PLACED, "each": EACH, "widest": WIDEST,
-        "largest": largest(),
+        "target": GAMES, "until_placed": PLACED, "each": EACH,
     }))
 }
 
@@ -650,8 +640,8 @@ pub fn matches(db: &Accounts, most: usize, number: Option<i64>) -> Result<Vec<Va
 }
 
 /// Everything one person sent, the oldest first. Only they see what they withdrew.
-fn versions(db: &Accounts, user: &User, uid: i64) -> Result<Vec<Value>> {
-    let margin = margins(&pairs(db)?, &ratings(db)?);
+fn versions(db: &Accounts, user: &User, uid: i64, pairs: &[Pair]) -> Result<Vec<Value>> {
+    let margin = margins(pairs, &ratings(db)?);
     let sql = format!("SELECT {ENTRY} FROM networks WHERE uid=? AND (active OR uid=?) ORDER BY id");
     let show = |n: Entry| {
         json!({
@@ -667,8 +657,8 @@ pub fn profile(db: &Accounts, user: &User, number: &Value) -> Result<Value> {
     let Some(row) = find(db, number, "")? else {
         return refuse(GONE);
     };
-    let mut against = vec![];
-    for (a, b, games, ahead) in pairs(db)?.into_iter().filter(|p| p.0 == row.id || p.1 == row.id) {
+    let (pairs, mut against) = (pairs(db)?, vec![]);
+    for &(a, b, games, ahead) in pairs.iter().filter(|p| p.0 == row.id || p.1 == row.id) {
         let (other, ahead) = if a == row.id {
             (b, ahead)
         } else {
@@ -686,7 +676,7 @@ pub fn profile(db: &Accounts, user: &User, number: &Value) -> Result<Value> {
         Ok((r.get(0)?, json!({ "games": games, "ahead": percent(r.get(2)?, games) })))
     };
     let kinds: Map<String, Value> = db.all(sql, [row.id], read)?.into_iter().collect();
-    let versions = row.uid.map_or(Ok(vec![]), |uid| versions(db, user, uid))?;
+    let versions = row.uid.map_or(Ok(vec![]), |uid| versions(db, user, uid, &pairs))?;
     Ok(json!({
         "id": row.id, "name": row.name, "prompt": row.prompt,
         "against": against.into_iter().map(|a| a.1).collect::<Vec<_>>(), "matches": matches(db, 10, Some(row.id))?,

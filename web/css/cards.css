@@ -41,9 +41,7 @@ article .hand {
   border-radius: 50%;
   width: 15cqw;
   height: 15cqw;
-  font:
-    700 14cqw/1 Figtree,
-    sans-serif;
+  font: 700 14cqw/1 var(--font);
   display: grid;
   place-content: center;
   box-shadow: 0 1px 4px #0008;
@@ -66,9 +64,7 @@ button.printed:is(:hover, :focus-visible) {
   aspect-ratio: 264/406;
   text-align: center;
   letter-spacing: 0;
-  font:
-    500 6cqw/1 Figtree,
-    sans-serif;
+  font: 500 6cqw/1 var(--font);
   color: white;
   overflow: hidden;
 }
@@ -263,9 +259,7 @@ button.printed:is(:hover, :focus-visible) {
   paint-order: stroke fill;
 }
 .power {
-  font:
-    bold 5cqw/1 Figtree,
-    sans-serif;
+  font: bold 5cqw/1 var(--font);
   text-transform: uppercase;
 }
 .piece {
@@ -289,9 +283,7 @@ button.printed:is(:hover, :focus-visible) {
   position: relative;
   background: #fbf9ef;
   color: #1b1308;
-  font:
-    950 0.56em/1 Figtree,
-    sans-serif;
+  font: 950 0.56em/1 var(--font);
   display: grid;
   place-content: center;
   width: 0.93em;
@@ -362,19 +354,12 @@ button.printed:is(:hover, :focus-visible) {
     grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
     gap: 0.4375rem;
   }
-  .stats {
-    gap: 3px 0.375rem;
-  }
   .production .piece {
     height: 1rem;
     width: 1rem;
   }
 }
 @media (max-width: 610px) {
-  .card-details {
-    font-size: var(--text-sm);
-    margin: 0;
-  }
   .hand .printed {
     max-width: 9.0625rem;
   }
@@ -454,7 +439,5 @@ button.printed:is(:hover, :focus-visible) {
   overflow: hidden;
 }
 .mark.drawn::first-line {
-  font:
-    800 0.5em/1 Figtree,
-    sans-serif;
+  font: 800 0.5em/1 var(--font);
 }

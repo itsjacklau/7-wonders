@@ -8,7 +8,7 @@ use crate::review::habits;
 use crate::rooms::{membership, read_json, Changes, Person, Server, Social};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// The title of a practice game that starts in the middle of a finished one.
 pub(crate) const ANOTHER_TRY: &str = "Another try";
@@ -16,7 +16,8 @@ pub(crate) const ANOTHER_TRY: &str = "Another try";
 const PLAYED: usize = 20;
 const MODES: [&str; 2] = ["base", "all"];
 
-fn whole(value: f64) -> i64 {
+/// A whole number, as Python rounds it.
+pub(crate) fn whole(value: f64) -> i64 {
     value.round_ties_even() as i64
 }
 
@@ -24,7 +25,7 @@ pub(crate) fn or(room: &Value, key: &str, usual: Value) -> Value {
     room.get(key).cloned().unwrap_or(usual)
 }
 
-fn number(v: &Value) -> f64 {
+pub(crate) fn number(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 
@@ -43,7 +44,7 @@ fn change(r: &Rating, k: usize) -> Value {
 type Moved = HashMap<String, HashMap<i64, Value>>;
 
 /// The leaderboard of people after these games, and what each game did.
-fn ranking(results: &[Value], social: &Social) -> (Vec<Value>, Moved) {
+fn ranking<'a>(results: impl IntoIterator<Item = &'a Value>, social: &Social) -> (Vec<Value>, Moved) {
     struct Leader {
         uid: i64,
         row: Value,
@@ -170,7 +171,7 @@ impl Server {
         }
         let mut results = vec![];
         for (other, room) in self.every_room()? {
-            let mut found = counted(&room, since, None);
+            let mut found = counted(&room, since);
             found.retain(|r| number(&r["ended"]) <= ended);
             for result in &mut found {
                 result["here"] = json!(other == code && number(&result["ended"]) == ended);
@@ -191,7 +192,6 @@ impl Server {
     pub(crate) fn directory(&self, user: &User, stats: Presence, since: f64) -> Result<Value> {
         let (me, social) = (Person::from(user), self.social()?);
         let (mut rooms, mut deleted, mut records, mut rated) = (vec![], vec![], vec![], vec![]);
-        let mut ranked = MODES.map(|mode| (mode, vec![]));
         let newest = champions().last().expect("an Expert").since();
         let (mut played, mut won) = (0, 0);
         for (code, room) in self.every_room()? {
@@ -236,12 +236,9 @@ impl Server {
                     records.push((game_key(result), record));
                 }
             }
-            rated.extend(counted(&room, since, None));
-            for (mode, results) in &mut ranked {
-                results.extend(counted(&room, since, Some(mode)));
-            }
+            rated.extend(counted(&room, since).into_iter().map(|r| (mode_of(&room, &r), r)));
         }
-        let (leaders, moved) = ranking(&rated, &social);
+        let (leaders, moved) = ranking(rated.iter().map(|(_, r)| r), &social);
         let own = |(key, mut record): (String, Value)| {
             record["rating"] = json!(moved.get(&key).and_then(|game| game.get(&user.id)));
             record
@@ -257,14 +254,15 @@ impl Server {
             rules["expansions"] = json!(ranked_expansions(mode));
             (mode.to_string(), rules)
         };
-        let boards = ranked
-            .iter()
-            .map(|(mode, results)| (mode.to_string(), json!(ranking(results, &social).0)));
+        let board = |mode: &str| {
+            let results = rated.iter().filter(|(of, _)| of == mode).map(|(_, r)| r);
+            (mode.to_string(), json!(ranking(results, &social).0))
+        };
         Ok(json!({
             "name": user.name, "admin": user.admin, "board_pools": board_pools(),
             "ranked_rules": MODES.map(rules).into_iter().collect::<Map<_, _>>(),
             "rooms": rooms, "deleted": deleted, "records": records, "leaders": leaders,
-            "ranked_leaders": boards.collect::<Map<_, _>>(), "ranks_since": since, "champions": champion_list(),
+            "ranked_leaders": MODES.map(board).into_iter().collect::<Map<_, _>>(), "ranks_since": since, "champions": champion_list().clone(),
             "against_champion": { "played": played, "won": won }, "online": stats.online, "playing": stats.playing,
         }))
     }
@@ -286,7 +284,7 @@ impl Server {
         }
         games.sort_by(|a, b| number(&b.1["ended"]).total_cmp(&number(&a.1["ended"])));
         let did = |(code, result, seat): &(String, Value, Value)| {
-            let saved = read_json(&self.review_path(&format!("{code}-{}", result["round"]))).ok()?;
+            let saved = read_json(&self.log_path(code, &result["round"])).ok()?;
             let at = list(&saved["players"]).iter().position(|p| p["name"] == seat["name"])?;
             let mut found = habits(&saved)?.into_iter().nth(at)?;
             found["ended"] = result["ended"].clone();
@@ -300,10 +298,14 @@ impl Server {
 }
 
 /// Every Expert so far for the page, with the time in seconds.
-fn champion_list() -> Value {
-    let mut all: Value = serde_json::from_str(include_str!("../../seven_wonders/champions.json")).expect("champions");
-    for (champion, known) in all.as_array_mut().expect("a list").iter_mut().zip(champions()) {
-        champion["since"] = json!(known.since());
-    }
-    all
+fn champion_list() -> &'static Value {
+    static ALL: OnceLock<Value> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut all: Value =
+            serde_json::from_str(include_str!("../../seven_wonders/champions.json")).expect("champions");
+        for (champion, known) in all.as_array_mut().expect("a list").iter_mut().zip(champions()) {
+            champion["since"] = json!(known.since());
+        }
+        all
+    })
 }

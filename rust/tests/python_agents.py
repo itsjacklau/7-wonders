@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from python_rooms import EXPANSIONS, START, Dice, new_world, restart
+from python_rooms import EXPANSIONS, START, new_world, restart
 from seven_wonders import agents, lobby, rooms
 
 # Not the Master: it looks ahead only in Rust.

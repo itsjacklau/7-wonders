@@ -38,8 +38,7 @@ function options(name, values, descriptions, selected) {
 }
 const tile = (type, name, value, on, title, about, extra = "") =>
   `<label class="tile"><input type="${type}" name="${name}" value="${value}" ${on ? "checked" : ""}><div><i class="tick"></i><span><b>${title}</b>${about}</span></div>${extra}</label>`;
-// The rulebook suggests Day sides and random boards for the first few games.
-// The base game starts with the Day sides, as its rulebook advises.
+// The rulebook suggests Day sides and random Wonders for the first few games.
 const presets = Object.fromEntries(
   steps.map(([name, expansions], i) => ["step" + i, {
     name,
@@ -178,17 +177,18 @@ function watchForm(op, seated = 0) {
       seat.checked = n === Math.min(desiredSeats, limit);
     }
     applies("#team-options", teamSeats(readForm(form)), "#team-note", "Needs Armada, and 4 or 6 players.");
+    const now = readForm(form); // with the seats and teams as they are after these changes
     $("#seat-note").textContent = limit < 7 ? `Up to ${limit}, so that everyone gets ${g.choice_count} of the ${pool} Wonders to choose from.` : "Bots can fill empty seats.";
     $("#offer-limit").textContent = pool < 9 ? "Choosing from 3 needs more Wonders. Add an expansion that has some." : `${pool} Wonders are in the game.`;
     $("#game-summary").innerHTML =
-      `<b>${g.ranked ? "Ranked" : "Normal"} · ${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${readForm(form).teams ? " · Teams of two" : ""}${readForm(form).variants.length ? " · " + ruleNames(readForm(form).variants) : ""} · ${paces[g.pace]}`;
+      `<b>${g.ranked ? "Ranked" : "Normal"} · ${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${now.teams ? " · Teams of two" : ""}${now.variants.length ? " · " + ruleNames(now.variants) : ""} · ${paces[g.pace]}`;
     for (const [k, p] of Object.entries(presets))
       $(`[data-cmd="preset:${k}"]`).classList.toggle(
         "selected",
         g.mode === "random" &&
           g.pace === "off" &&
           g.sides === p.sides &&
-          !readForm(form).variants.length &&
+          !now.variants.length &&
           modules === [...p.expansions].sort().join(","),
       );
   }
@@ -232,10 +232,7 @@ function sideSetup(s) {
  <div class="setup-seats">${map(s.players, (p, i) => `<div>${avatar(p.avatar)} <b>${esc(p.name)}</b> · ${esc(cityName(p.wonder))} · ${s.chosen.includes(i) ? "✓ Ready" : p.away ? "Away · Bot chooses" : "Choosing…"}${pingButton(s, i)}</div>`)}</div>
  ${btn("Leave game", "leaveRoom", "subtle")}</div>`;
 }
-function toolButton(symbol, label, command, visible = "") {
-  return `<button type="button" class="tool-btn" title="${esc(label)}" aria-label="${esc(label)}" data-cmd="${esc(command)}">${icon(symbol)}${esc(visible)}</button>`;
-}
-function wonderTile(s, w, { command, taken, chosen } = {}) {
+function wonderTile(s, w, { command, taken, chosen }) {
   const index = Object.keys(s.wonders).indexOf(w);
   const products = w
     ? [...new Set(Object.values(s.wonders[w]).map((b) => b.produces))]
@@ -245,7 +242,7 @@ function wonderTile(s, w, { command, taken, chosen } = {}) {
     <button type="button" class="choice ${chosen ? "chosen" : ""}" aria-pressed="${!!chosen}" aria-label="${esc(label)}" style='--image:${boardScenery(w)};--focus:${{ Alexandria: 20, Halicarnassus: 82, Rhodes: 85 }[cityName(w)] ?? 50}%' data-cmd="${command || ""}" ${command ? "" : "disabled"}>
     <span class="tile-res">${map(products, resourceMark)}</span>
     <b>${esc(cityName(w))}</b>${taken ? `<span>${esc(taken.name)}</span>` : ""}</button>
-    ${w ? toolButton("magnify", "Compare sides · " + cityName(w), "compare:" + index, "Compare") : ""}
+    ${w ? `<button type="button" class="tool-btn" title="Compare sides · ${esc(cityName(w))}" aria-label="Compare sides · ${esc(cityName(w))}" data-cmd="compare:${index}">${icon("magnify")}Compare</button>` : ""}
   </div>`;
 }
 function wonderOffer(s, me) {
@@ -271,8 +268,6 @@ function draftProgress(s, me) {
       `<li class="${p === picking ? "now" : p.wonder ? "done" : ""}">${avatar(p.avatar)}<span><b>${p === me ? "You" : esc(p.name)}</b>${p.wonder ? esc(cityName(p.wonder)) : p === picking ? "Choosing now" : "Waiting"}</span></li>`,
   )}</ol>${me.wonder ? compareBoards(s, me.wonder) : ""}`;
 }
-const trainedLevels = ["neural", "search"]; // the levels that EXPERT_BOT can keep to its owner
-const botLevels = { random: "Easy", greedy: "Medium", adaptive: "Hard", warlord: "Warlord", merchant: "Merchant", scholar: "Scholar", neural: "Expert", search: "Master" };
 function botControl(p, i, host) {
   const level = p.strategy || "adaptive";
   if (!host) return esc(botLevels[level]) + " bot";
@@ -300,7 +295,6 @@ function lobby(s) {
   const enough = s.teams ? [4, 6].includes(s.players.length) : s.players.length >= 3;
   const canStart =
     enough && (!offer || me.wonder) && !unready.length;
-  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   const picker = drafting ? esc(s.players[s.drafting[0]].name) : "";
   const prompt = gathering
     ? canStart
@@ -384,7 +378,7 @@ function lobby(s) {
               ? "Ready"
               : "Not ready";
   return `<div class="bar"><div><h2>${esc(s.title)}</h2></div>
- <div class="code"><small>Room code</small><strong>${s.code}</strong>${btn(local ? "Invite players" : "Copy link", "copy")}</div></div>
+ <div class="code"><small>Room code</small><strong>${s.code}</strong>${btn(onThisComputer ? "Invite players" : "Copy link", "copy")}</div></div>
  ${roomOptions(s)}
  <div class="lobbyGrid ${drafting || (offer && !me.wonder) ? "choosing" : ""}"><section>${gathering ? "" : `<header class="room-prompt"><h3>${prompt}</h3>${note && `<p>${note}</p>`}</header>`}
  ${gathering ? beforeStart(s) : choose ? wonderOffer(s, me) : draftProgress(s, me)}</section>
@@ -431,11 +425,10 @@ const mcpMark =
   '<svg class="brand" role="img" aria-label="MCP" viewBox="14 8 146 164" fill="none" stroke="currentColor" stroke-width="11.0667" stroke-linecap="round"><title>MCP</title><path d="M23.6 85.25 86.2 22.65c8.65-8.64 22.66-8.64 31.3 0 8.65 8.64 8.65 22.66 0 31.3L70.23 101.23M70.88 100.58 117.5 53.95c8.65-8.64 22.66-8.64 31.31 0l.32.33c8.65 8.64 8.65 22.66 0 31.3L92.51 142.2c-2.88 2.88-2.88 7.55 0 10.43l11.63 11.63M101.85 38.3 55.55 84.6c-8.64 8.65-8.64 22.66 0 31.3 8.65 8.65 22.66 8.65 31.3 0l46.3-46.3"/></svg>';
 function agentPanel(s) {
   const timed = ["blitz", "normal"].includes(s.pace);
-  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   const origin = esc(location.origin);
   modal(`<div class="invite-agent">
  <h2>Invite an agent</h2>
- <p>${local ? "Send this to an agent on this computer that can make HTTP requests." : "Send this to an agent that can make HTTP requests to this server."}</p>
+ <p>${onThisComputer ? "Send this to an agent on this computer that can make HTTP requests." : "Send this to an agent that can make HTTP requests to this server."}</p>
  <blockquote id="agent-message">Play 7 Wonders with us. Join room ${s.code} and play until the game ends.${s.locked ? " Ask me privately for the room password." : ""} Read the guide first at ${origin}/agent.md</blockquote>
  ${btn("Copy message", "copyText:agent-message", "primary wide")}
  ${timed ? "<p>For slower agents, set the turn timer to Slow or No timer.</p>" : ""}
@@ -445,20 +438,6 @@ function agentPanel(s) {
  ${btn("Copy command", "copyText:agent-python")}</details>
  <details><summary>Connect through ${mcpMark}</summary><p>Use <code>${origin}/mcp</code> as the MCP address in your client. In Claude Code, run this command once.</p><blockquote id="agent-mcp"><code>claude mcp add --transport http seven-wonders ${origin}/mcp</code></blockquote>${btn("Copy command", "copyText:agent-mcp")}</details>
  <details><summary>Let agents play without you</summary><p>An agent can start its own game against bots or other agents. You cannot watch that game. Send it this message.</p><blockquote id="agent-alone">Read ${origin}/agent.md, open your own 7 Wonders table against bots and play until the game is over.</blockquote>${btn("Copy message", "copyText:agent-alone")}</details></div>`);
-}
-// Draw a page again after a choice on it, and keep the keyboard on that choice.
-function redraw(button, draw) {
-  const { cmd } = button.dataset;
-  draw();
-  main.querySelector(`[data-cmd="${cmd}"]`)?.focus({ preventScroll: true });
-}
-async function copyText(text, button) {
-  try {
-    await navigator.clipboard.writeText(text);
-    button.textContent = "Copied";
-  } catch {
-    notify("Select the text and copy it.");
-  }
 }
 // Show the whole board before asking for a draft pick.
 function offerPanel(i) {

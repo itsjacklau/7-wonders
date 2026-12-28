@@ -9,7 +9,6 @@ const core = read("core.js");
 const script = [
   "var document = { addEventListener() {}, documentElement: { dataset: {} } }, window = document, state = null, hub = null;",
   core.slice(core.indexOf("const esc ="), core.indexOf("const cityName =")),
-  core.match(/^const names = .*$/m)[0],
   ...["artwork.js", "card-data.js", "card-prints.js", "cards.js", "wonders.js", "edifice.js", "babel.js", "armada.js", "people.js", "scores.js", "log.js", "table.js", "replay.js"].map(read),
   "({ replayFrames, logEvent, catalogData })",
 ].join("\n");

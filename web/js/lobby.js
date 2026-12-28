@@ -172,7 +172,7 @@ function manageGame(op, roomCode) {
     <form id="manage-game">
       <label>Type DELETE to confirm<input name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="6"></label>
       <div class="error" role="alert"></div>
-      <div class="actions">${btn("Cancel", "cancelManage")}<button class="confirm-delete">Delete room</button></div>
+      <div class="actions">${btn("Cancel", "closePanel")}<button class="confirm-delete">Delete room</button></div>
     </form>`);
   $("#manage-game").onsubmit = (event) => {
     event.preventDefault();

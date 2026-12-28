@@ -2,7 +2,6 @@ import random
 import unittest
 from unittest.mock import patch
 
-from seven_wonders import server  # noqa: F401  (sets the import path of the engine)
 from seven_wonders.table import Table, lobby_boards
 from seven_wonders.engine.cards.base import Color, Cost
 from seven_wonders.engine.cards.content import load_content

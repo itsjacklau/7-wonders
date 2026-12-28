@@ -8,7 +8,7 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).parent)]
 from seven_wonders import expert, ratings, rooms  # noqa: E402
 from seven_wonders.table import Table  # noqa: E402
-from test_game import FamilyRoom as Room  # noqa: E402
+from family import Family
 
 
 def room(**more):
@@ -77,7 +77,7 @@ class Choices(unittest.TestCase):
             self.assertGreater(ratings.choices_rating(expansions, 0.1), ratings.choices_rating(expansions, 0.5) + 200)
 
 
-class WholeGame(Room):
+class WholeGame(Family):
     def test_a_finished_game_keeps_how_good_the_choices_were(self):
         host = self.register("Host")
         self.code = self.send("create", host, capacity=3, sides="A", mode="random", expansions=[])["code"]
@@ -90,12 +90,6 @@ class WholeGame(Room):
         room = json.loads((rooms.DATA / (self.code + ".json")).read_text())
         self.assertEqual(["gap" in p for p in sorted(room["results"][0]["scores"], key=lambda p: p["uid"] is None)], [True, False, False])
         self.assertNotIn("judged", room)
-
-
-# Inheriting the helpers would also run every room test a second time.
-for name in [n for n in dir(Room) if n.startswith("test_")]:
-    setattr(WholeGame, name, None)
-del Room
 
 if __name__ == "__main__":
     unittest.main()

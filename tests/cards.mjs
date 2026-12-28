@@ -92,7 +92,7 @@ const {
         return null;
       },
     },
-    names: ["", "I", "II", "III"],
+    hub: null,
     // Cards sold, free cards, coins from trade, points in Age II and Age III.
     benchmark: { habits: { base: { adaptive: [2, 1, 0, 10, 20], neural: [1, 2, 5, 15, 30] } } },
   },
@@ -639,7 +639,7 @@ assert.ok(read("web/css/phone.css").includes(`@media ${phoneScreen} {`));
   const log = read("web/js/log.js");
   const body = log.slice(log.indexOf("const logViews"), log.indexOf("// Who still has to choose"));
   const { renderLog } = runInNewContext(
-    `const $ = () => box, map = (l, f) => l.map(f).join(""), mySeat = () => 0, btn = () => "", names = [], cityRows = () => [], waitingLine = () => "", esc = String, avatar = () => "", logName = () => "", cityName = String, day = String, coinCount = String, logEvent = (s, e) => "[" + e.id + "]";
+    `const $ = () => box, map = (l, f) => l.map(f).join(""), mySeat = () => 0, btn = () => "", numerals = [], cityRows = () => [], waitingLine = () => "", esc = String, avatar = () => "", logName = () => "", cityName = String, day = String, coinCount = String, logEvent = (s, e) => "[" + e.id + "]";
      box.querySelector = () => (box.innerHTML ? { scrollHeight: 0, scrollTop: 0 } : null);
      ${body}; ({ renderLog })`,
     { box },

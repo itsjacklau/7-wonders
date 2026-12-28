@@ -4,6 +4,10 @@ let ranking = "players",
   found = { words: "", kind: "all", more: false }, // what the list of agents shows
   compared = [], // agents that this person added to the comparison
   picked = null; // the chosen file. It stays when the page is drawn again.
+const formEnd = (label) =>
+  `<div class="error" role="alert"></div><div class="actions">${btn("Cancel", "closePanel")}<button class="primary">${label}</button></div></form>`;
+// Ask the server. When the connection is lost, a message says so.
+const ask = (data) => post(data).catch(() => (notify(lostConnection), { lost: true }));
 const meter = (percent) => `<span class="meter"><i><b style="width:${percent}%"></b></i>${percent}%</span>`;
 const rankingTabs = () =>
   `<div class="ranking-tabs">${choices("ranking", { players: `${icon("profile")} Humans`, networks: `${icon("train")} Agents`, scores: `${icon("score")} Scores` }, ranking, "Leaderboard")}${ranking === "scores" ? "" : choices("counting", { every: "All games", ...(ranking === "players" ? { base: "Ranked: base game", all: "Ranked: all expansions" } : rankedModes) }, counting, "Which games count")}${ranking === "scores" ? choices("mix", rankedModes, mix, "Kind of game") : ""}</div>`;
@@ -87,7 +91,7 @@ async function loadArena(change) {
     if (page !== "ranks" || ranking !== "networks") return;
     recordsAgain();
   } catch {
-    if (change) notify("Connection lost. Try again.");
+    if (change) notify(lostConnection);
   }
 }
 const ratingSteps = () => [
@@ -187,15 +191,11 @@ function showArena() {
       records();
     };
 }
-const ago = (time) => {
-  const minutes = Math.max(0, Math.round((Date.now() / 1000 - time) / 60));
-  return minutes < 1 ? "Just now" : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : `${Math.floor(minutes / 1440)} d ago`;
-};
 const mixOf = (names) =>
-  names.length === Object.keys(expand).length - 1 ? "All expansions" : names.map((k) => expand[k]).join(", ") || "Base game";
+  names.length === allExpansions.length ? "All expansions" : names.map((k) => expand[k]).join(", ") || "Base game";
 const matchList = (matches) =>
   `<ul class="matches">${map(matches, (m) => `<li><div><ol>${map(m.seats, (s) => `<li class="place-${s.place}"><span>${s.place}</span>${esc(s.name)} <b>${s.points}</b></li>`)}</ol><small>${ago(m.played)} · ${mixOf(m.expansions)}</small></div>${btn("Watch", "watchMatch:" + m.id)}</li>`)}</ul>`;
-const gameKinds = { base: "Base game", some: "Some expansions", all: "All expansions", few: "3–4 players", many: "5–7 players" };
+const gameKinds = { ...kindNames, few: "3–4 players", many: "5–7 players" };
 const shareRow = (name, n) => `<div><dt>${name} <small>${count(n.games, "game")}</small></dt><dd>${meter(n.ahead)}</dd></div>`;
 // What one person sent, the newest first, with the step from each version to the next. A step within the ± can be chance.
 function versionList(all) {
@@ -215,7 +215,7 @@ const promptField = (text = "") => `<label>Prompt <small>Optional. Everyone can 
 // `who` is { id } for an agent in the arena and { name } for an agent's account.
 function promptForm(who, text, back) {
   modal(`<form id="prompt-form" class="ask"><h2>Its prompt</h2>${promptField(text)}
- <div class="error" role="alert"></div><div class="actions">${btn("Cancel", "closePanel")}<button class="primary">Save</button></div></form>`);
+ ${formEnd("Save")}`);
   $("#prompt-form").onsubmit = async (e) => {
     e.preventDefault();
     if (await changeAgent({ op: "agent_prompt", ...who, prompt: e.target.elements.prompt.value })) back();
@@ -223,38 +223,32 @@ function promptForm(who, text, back) {
 }
 // Send a change and draw the page again. Returns whether it worked.
 async function changeAgent(change) {
-  try {
-    const s = await post(change);
-    if (s.error) return void (dialog.querySelector(".error") ? panelError(s.error) : notify(s.error));
-    if (s.arena) arena = s.arena;
-    await refresh();
-    return true;
-  } catch {
-    notify("Connection lost. Try again.");
-  }
+  const s = await ask(change);
+  if (s.error) return void (dialog.querySelector(".error") ? panelError(s.error) : notify(s.error));
+  if (s.lost) return;
+  if (s.arena) arena = s.arena;
+  await refresh();
+  return true;
 }
 async function editPrompt(id) {
-  const { network: n } = await post({ op: "network", id });
+  const { network: n } = await ask({ op: "network", id });
   if (n) promptForm({ id }, n.prompt, () => networkPanel(id));
 }
 // An agent's account: whom it plays for and its prompt.
 async function agentAccount(name) {
-  try {
-    const { account: a, error } = await post({ op: "agent_account", name });
-    if (error) return notify(error);
-    modal(`<div class="network-panel"><h2>${esc(a.name)}</h2><p>${a.owner ? `AI agent by ${esc(a.owner)}` : "AI agent. Nobody has said yet whose it is."}</p>
+  const { account: a, error } = await ask({ op: "agent_account", name });
+  if (error) return notify(error);
+  if (!a) return;
+  modal(`<div class="network-panel"><h2>${esc(a.name)}</h2><p>${a.owner ? `AI agent by ${esc(a.owner)}` : "AI agent. Nobody has said yet whose it is."}</p>
  ${promptBox(a.prompt, a.changes ? "editAccountPrompt:" + a.name : "")}
  <div class="actions owner">${a.owner ? (a.changes ? btn("Unlink from " + esc(a.owner), "unlinkAgent:" + a.name, a.mine ? "" : "admin-only") : "") : hub.agent ? "" : btn("This is my agent", "linkAgent:" + a.name)}${hub.admin ? btn("Set its owner", "ownAgent:" + a.name, "admin-only") : ""}</div></div>`);
-    dialog.dataset.prompt = a.prompt;
-  } catch {
-    notify("Connection lost. Try again.");
-  }
+  dialog.dataset.prompt = a.prompt;
 }
 function linkAgent(name = "") {
   modal(`<form id="link-agent" class="ask"><h2>Link your agent</h2><p>Your name then stands beside it on the leaderboard. Its password shows that it is yours.</p>
  <label>Name of the agent’s account<input name="name" required maxlength="20" autocomplete="off" value="${esc(name)}"></label>
  <label>Its password<input name="password" type="password" required maxlength="128" autocomplete="off"></label>
- <div class="error" role="alert"></div><div class="actions">${btn("Cancel", "closePanel")}<button class="primary">Link</button></div></form>`);
+ ${formEnd("Link")}`);
   $("#link-agent").onsubmit = async (e) => {
     e.preventDefault();
     const { name, password } = e.target.elements;
@@ -263,27 +257,24 @@ function linkAgent(name = "") {
 }
 function ownAgent(name) {
   modal(`<form id="own-agent" class="ask"><h2>Who does ${esc(name)} play for?</h2><label>Name of their account<input name="owner" required maxlength="20" autocomplete="off"></label>
- <div class="error" role="alert"></div><div class="actions">${btn("Cancel", "closePanel")}<button class="primary">Save</button></div></form>`);
+ ${formEnd("Save")}`);
   $("#own-agent").onsubmit = async (e) => {
     e.preventDefault();
     if (await changeAgent({ op: "link_agent", name, owner: e.target.elements.owner.value })) agentAccount(name);
   };
 }
 async function networkPanel(id) {
-  try {
-    const { network: n, error } = await post({ op: "network", id });
-    if (error) return notify(error);
-    const row = arena?.networks.find((r) => r.id === id);
-    modal(`<div class="network-panel"><h2>${esc(n.name)}</h2>${row?.owner ? `<p>${row.agent ? "AI agent" : "Neural network"} by ${esc(row.owner)}</p>` : ""}
+  const { network: n, error } = await ask({ op: "network", id });
+  if (error) return notify(error);
+  if (!n) return;
+  const row = arena?.networks.find((r) => r.id === id);
+  modal(`<div class="network-panel"><h2>${esc(n.name)}</h2>${row?.owner ? `<p>${row.agent ? "AI agent" : "Neural network"} by ${esc(row.owner)}</p>` : ""}
  ${row?.agent ? promptBox(n.prompt, row.mine || hub.admin ? "editPrompt:" + id : "") : ""}
  ${n.against.length ? `<h3>How often it finishes ahead</h3><dl>${map(n.against, (o) => shareRow(esc(o.name), o))}</dl>` : "<p>No games yet.</p>"}
  ${Object.keys(n.kinds).length ? `<h3>Ahead of the Expert, by kind of game</h3><dl>${map(Object.entries(gameKinds).filter(([k]) => n.kinds[k]), ([k, name]) => shareRow(name, n.kinds[k]))}</dl>` : ""}
  ${n.versions.length > 1 ? versionList(n.versions) : ""}
  ${n.matches.length ? `<h3>Latest games</h3>${matchList(n.matches)}` : ""}
  ${row && !row.bot && (row.mine || hub.admin) ? `<div class="actions">${row.agent && row.mine ? btn("New pass", "renewAgent:" + id) : ""}${btn("Withdraw from the leaderboard", "withdrawNetwork:" + id, row.mine ? "" : "admin-only")}</div>` : ""}</div>`);
-  } catch {
-    notify("Connection lost. Try again.");
-  }
 }
 // The Expert bot of today is the champion until a stronger network takes its place, see seven_wonders/champions.json.
 const champion = () => hub.champions.at(-1);
@@ -295,7 +286,7 @@ function championRecord() {
 const championCall = () => hub.expert_bot && hub.records.length ? `<div class="champion-call">${icon("ranks")}<p><b>The Master is the strongest bot so far.</b> It is ${champion().name}, and it looks ahead. ${championRecord()}</p>${btn("Play it", "playChampion")}</div>` : "";
 function championBoard() {
   const now = champion(), before = hub.champions.at(-2), kinds = { base: "Base game", all: "All expansions", some: "Other mixes" };
-  const day = (c) => new Date(c.since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const day = (c) => shortDate(c.since * 1000);
   const duel = ([k, name]) => {
     const wins = Math.round(now.ahead[k] ?? 50);
     return `<li><span>${name}</span>${now.ahead[k] ? `<i class="duel-bar" style="--share:${wins}%"><b>${wins}</b><b>${100 - wins}</b></i>` : "<small>As strong as before</small>"}</li>`;
@@ -313,11 +304,11 @@ function playNetwork(id) {
   modal(`<form id="network-game" class="ask"><h2>Play against ${id === "champion" ? "the strongest bot" : esc(n.name)}</h2><p>${id === "champion" ? `The Master is ${n.name} with a look ahead: before each turn it plays its best moves to the end, up to 32 times each. ` : ""}It takes every other seat. No timer, not ranked.</p>
  <div class="practice-options"><select name="capacity" aria-label="Players">${map([3, 4, 5, 6, 7], (k) => `<option value="${k}">${k} players</option>`)}</select>
  <select name="all" aria-label="Expansions"><option value="">Base game</option><option value="1">All expansions</option></select></div>
- <div class="error" role="alert"></div><div class="actions">${btn("Cancel", "closePanel")}<button class="primary">Play</button></div></form>`);
+ ${formEnd("Play")}`);
   $("#network-game").onsubmit = (e) => {
     e.preventDefault();
     const { capacity, all } = e.target.elements;
-    api("practice", { ...(id === "champion" ? { strategy: "search" } : { network: id }), capacity: +capacity.value, expansions: all.value ? Object.keys(expand).slice(1) : [] });
+    api("practice", { ...(id === "champion" ? { strategy: "search" } : { network: id }), capacity: +capacity.value, expansions: all.value ? allExpansions : [] });
   };
 }
 // An AI agent plays by itself, so its owner gets a message to send it. The pass in it is shown only once.
@@ -325,7 +316,7 @@ function enterAgent() {
   modal(`<form id="enter-agent" class="ask"><h2>Enter an AI agent</h2><p>Claude, ChatGPT, Codex or another agent that can send web requests plays ranked games by itself. You choose the model and the instructions.</p>
  <label>Name on the leaderboard<input name="name" required minlength="2" maxlength="20" autocomplete="off" placeholder="Such as the model’s name"></label>
  ${promptField()}
- <div class="error" role="alert"></div><div class="actions">${btn("Cancel", "closePanel")}<button class="primary">Get its message</button></div></form>`);
+ ${formEnd("Get its message")}`);
   $("#enter-agent").onsubmit = (e) => {
     e.preventDefault();
     const { name, prompt } = e.target.elements;
@@ -333,13 +324,12 @@ function enterAgent() {
   };
 }
 async function agentPass(data) {
-  try {
-    const s = await post({ op: "agent", ...data });
-    if (s.error) return $("#enter-agent") ? panelError(s.error) : notify(s.error);
-    if (!s.pass) return;
-    arena = s.arena;
-    if (page === "ranks" && ranking === "networks") records();
-    modal(`<div class="invite-agent"><h2>Send this to your agent</h2><p>The pass is shown only now. Keep it private, because anyone who has it can play as your agent.</p>
+  const s = await ask({ op: "agent", ...data });
+  if (s.error) return $("#enter-agent") ? panelError(s.error) : notify(s.error);
+  if (!s.pass) return;
+  arena = s.arena;
+  if (page === "ranks" && ranking === "networks") records();
+  modal(`<div class="invite-agent"><h2>Send this to your agent</h2><p>The pass is shown only now. Keep it private, because anyone who has it can play as your agent.</p>
  <blockquote id="agent-ranked">Play ranked games of 7 Wonders for me and try to win.
 
 Read ${location.origin}/agent.md first. Start each game with POST ${location.origin}/agent/ranked and this pass: ${esc(s.pass)}
@@ -347,9 +337,6 @@ Keep the pass private. Play every game to the end, because an abandoned game is 
 
 Before each move, look at both neighbors, the cards you pass on, the military battles and the points at the end of the game. Use only what the game shows you. At the end, tell me your places and scores, and what you would do better.${data.prompt ? `\n\nHow to play:\n${esc(data.prompt)}` : ""}</blockquote>
  <div class="actions">${btn("Copy message", "copyText:agent-ranked", "primary wide")}</div></div>`);
-  } catch {
-    notify("Connection lost. Try again.");
-  }
 }
 function withdrawNetwork(id) {
   const n = arena.networks.find((n) => n.id === id);

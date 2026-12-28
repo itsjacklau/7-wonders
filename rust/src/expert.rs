@@ -11,7 +11,8 @@ use crate::trade::Payment;
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-pub(crate) const MODULES: [&str; 7] = [
+/// In the order of the networks and of `web/benchmark.json`.
+pub const MODULES: [&str; 7] = [
     "leaders",
     "cities",
     "wonderpack",
@@ -185,8 +186,7 @@ impl Moves {
 
 pub(crate) fn legal_moves(game: &Game, seat: usize, hand: &[Arc<Card>]) -> Moves {
     let (ask, mut moves) = (question(game), Moves::default());
-    let builds = game.decision.is_turn() || matches!(game.decision, Decision::DiscardBuild | Decision::LeaderBuild);
-    if !builds {
+    if !game.decision.builds() {
         for action in game.legal_actions(seat, hand) {
             let name = action.card.name.clone();
             if ask == "stage" && name == "none" {
@@ -641,7 +641,7 @@ pub enum Champion {
 }
 
 impl Champion {
-    /// Measured for every mix: `training/README.md` has the results.
+    /// Measured for every mix: `training/expert.md` has the results.
     pub fn of(game: &Game) -> Champion {
         let modules = game.expansions.iter().filter(|m| *m != "base").count();
         match modules {

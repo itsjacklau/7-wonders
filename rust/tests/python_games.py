@@ -15,8 +15,8 @@ from seven_wonders.engine.rules.actions import Action
 from seven_wonders.engine.rules.game import Game
 from seven_wonders.table import Table, past_points
 from seven_wonders import expert
+from seven_wonders.expert import MODULES
 
-MODULES = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
 # Python remembers a payment for equal costs in any order. Tell them apart, so that a game does not depend on who asked first.
 Game._payment_key = lambda self, kind, i, cost, waivers: (
     kind, i, tuple(self.players[(i + k) % self.n].version for k in (-2, -1, 0, 1, 2)), tuple(cost.resources.items()), waivers)

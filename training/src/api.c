@@ -4,8 +4,6 @@
 #include "network.h"
 
 int rules_size(void) { return (int)sizeof(Game); }
-int rules_setup_size(void) { return (int)sizeof(Setup); }
-void rules_shuffle(Setup *s, int n, int modules, int options, uint64_t seed) { shuffle_setup(s, n, modules, options, seed); }
 void rules_start(Game *g, const Setup *s) { start_game(g, s); }
 int rules_ask(const Game *g) { return g->ask; }
 int rules_asked(const Game *g) { return g->asked; }

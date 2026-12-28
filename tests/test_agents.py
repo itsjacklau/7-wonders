@@ -11,11 +11,11 @@ from urllib.request import Request, urlopen
 from seven_wonders import agents, rooms
 from agent_matches import play_match
 from web import play_agent
-from test_game import FamilyRoom as Room
+from family import Family
 from seven_wonders.table import EXPANSIONS
 
 
-class Agents(Room):
+class Agents(Family):
     """AI agents sit down with a room code and play through web requests or MCP."""
 
     @classmethod
@@ -378,9 +378,3 @@ class Agents(Room):
             view = play_match(self, host, 3, list(EXPANSIONS), "draft", "free")
         self.assertIn("draft", {e["decision"] for e in view["journal"]})
         self.assertEqual({p["name"] for p in view["players"]}, {"Lyra", "Host", "Athena"})
-
-
-# Inheriting the helpers would also run every room test a second time.
-for name in [n for n in dir(Room) if n.startswith("test_")]:
-    setattr(Agents, name, None)
-del Room

@@ -33,7 +33,8 @@ const WAITING_ONLY: [&str; 9] = [
 ];
 const BEFORE_DRAFT: [&str; 4] = ["bot", "settings", "start", "ready"];
 
-/// The network has never seen the house rules, and practice moves no rating.
+/// Whether the quality of the choices moves ratings here. The network has never seen the house rules, a partner shares
+/// the result, and practice and games between agents move no rating.
 fn judges_choices(room: &Value) -> bool {
     !["solo", "agents_only", "variants", "teams"]
         .iter()
@@ -209,7 +210,7 @@ impl Turn<'_> {
         allow(!truthy(&self.room["deal"]))?;
         let seat = self.named_seat(2)?;
         people_mut(&mut self.room).swap(seat - 1, seat);
-        update(&mut self.room, json!({ "reactions": [], "pings": {} }));
+        forget_seats(&mut self.room);
         Ok(())
     }
 
@@ -224,10 +225,7 @@ impl Turn<'_> {
 
     fn remove(&mut self) -> Result<()> {
         let seat = self.named_seat(1)?;
-        people_mut(&mut self.room).remove(seat);
-        if truthy(&self.room["deal"]) {
-            reset_draft(&mut self.room, Value::Null);
-        }
+        give_up_seat(&mut self.room, seat);
         Ok(())
     }
 
@@ -491,10 +489,7 @@ impl Server {
         } else if t.seat == 0 {
             t.room["phase"] = json!("closed");
         } else {
-            people_mut(&mut t.room).remove(t.seat);
-            if truthy(&t.room["deal"]) {
-                reset_draft(&mut t.room, Value::Null);
-            }
+            give_up_seat(&mut t.room, t.seat);
         }
         self.note_turns(t.code, &mut t.room)?;
         self.store_room(t.code, &mut t.room)?;
@@ -697,7 +692,7 @@ impl Server {
             number.is_i64() && list(&room["results"]).iter().any(played),
             "No replay is available for you.",
         )?;
-        let path = self.review_path(&format!("{code}-{number}"));
+        let path = self.log_path(code, number);
         check(path.is_file(), "This replay was not saved.")?;
         let mut saved = read_json(&path)?;
         // Logs saved before version 1.9 have no points for each step.
@@ -753,8 +748,8 @@ impl Server {
         let since = accounts::with(&self.config.data, |db| db.ranks_since())?;
         let changes = self.rating_changes(code, &result["ended"], since)?;
         let habits = habits(&report);
-        let known = self.review_path(&format!("{code}-{number}-choices-{seat}"));
-        let seen = self.review_path(&format!("{code}-{number}-hints-{seat}"));
+        let known = self.choices_path(code, number, seat);
+        let seen = self.hints_path(code, number, seat);
         for (k, s) in scores.iter().enumerate() {
             report["players"][k]["bot"] = json!(s.get("strategy").is_some());
             report["players"][k]["strategy"] = s["strategy"].clone();
@@ -810,7 +805,7 @@ impl Server {
 
     /// The turns of a seat that are worth another look. Worked out once, in well under a second.
     fn quick_look(&self, code: &str, game: Option<&Value>, number: &Value, seat: usize) -> Result<Value> {
-        let path = self.review_path(&format!("{code}-{number}-hints-{seat}"));
+        let path = self.hints_path(code, number, seat);
         if !path.is_file() {
             let Some(game) = game else { return refuse(GAME_NOT_KEPT) };
             make_folder(path.parent().expect("a folder"))?;
@@ -821,7 +816,7 @@ impl Server {
 
     /// What is known so far about a seat's choices. The first call starts the work, which goes on in its own process.
     fn choices_checked(&self, code: &str, game: Option<&Value>, number: &Value, seat: usize) -> Result<Value> {
-        let path = self.review_path(&format!("{code}-{number}-choices-{seat}"));
+        let path = self.choices_path(code, number, seat);
         let mut checking = lock(&self.checking);
         if let Some((_, process)) = &mut *checking {
             if process.try_wait()?.is_some() {
@@ -1113,7 +1108,7 @@ impl Server {
         let (waiting, social, now) = (self.undecided(code, room)?, self.social()?, self.now());
         let ping = room["pings"][i.to_string()].clone();
         let own_report = finished && !watching;
-        let choices = || self.review_path(&format!("{code}-{}-choices-{i}", room["round"]));
+        let choices = || self.choices_path(code, &room["round"], i);
         let recent = |r: &&Value| r["time"].as_f64().unwrap_or(0.0) > now - 4.0;
         let player = |p: &Value| {
             let mut shown = p.clone();
@@ -1203,7 +1198,7 @@ impl Server {
                 .iter()
                 .any(|d| view["decision"] == *d)
             {
-                view["suggestion"] = json!(table.practice_hint(i));
+                view["suggestion"] = json!(table.game.practice_hint(i));
             }
         }
         Ok(view)

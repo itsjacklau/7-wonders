@@ -1,18 +1,5 @@
 // Tips for a first game, the end of an Age, the story after a game, and the ways to play that this site adds.
-const remember = {
-  get(key) {
-    try {
-      return JSON.parse(localStorage.getItem(key));
-    } catch {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {} // a private window forgets
-  },
-};
+
 const houseRules = {
   quick: ["Quick game", "Ends after Age II"],
   ambitions: ["Secret ambitions", "A private goal for 6 points"],
@@ -166,11 +153,11 @@ function ageRecap(s, previous) {
     siege
       ? `<span class="duel ${siege.held[i] ? "win" : "lose"}">${siege.held[i] ? "Held" : "Fell"} <small>${siege.defense[i]} of ${siege.strength}</small></span>`
       : tokens.length ? map(tokens, (v) => warPoints(v)) : "<small>No tokens</small>";
-  modal(`<div class="recap"><h2>Age ${names[age]} is over</h2>
+  modal(`<div class="recap"><h2>Age ${numerals[age]} is over</h2>
  <table><thead><tr><th>Player</th><th>${siege ? "Siege" : "Conflicts"}</th><th>This Age</th><th>Points</th></tr></thead><tbody>${map(rows, (r) => `<tr class="${isYou(s, r.i) ? "mine" : ""}"><th scope="row">${avatar(s.players[r.i].avatar ?? r.i)}${logName(s, r.i)}</th><td>${result(r)}</td><td>${signed(r.gain) || "0"}</td><td><b>${r.points}</b></td></tr>`)}</tbody></table>
  ${siege ? `<p>${count(siege.walls, "wall")} left. The table loses when none stand.</p>` : ""}
- ${decree ? `<p><b>Decree for Age ${names[s.age]}: ${esc(decree.name)}.</b> ${esc(decree.text)}.</p>` : ""}
- <div class="actions">${btn(`Start Age ${names[s.age]}`, "closePanel", "primary")}</div></div>`);
+ ${decree ? `<p><b>Decree for Age ${numerals[s.age]}: ${esc(decree.name)}.</b> ${esc(decree.text)}.</p>` : ""}
+ <div class="actions">${btn(`Start Age ${numerals[s.age]}`, "closePanel", "primary")}</div></div>`);
   $(".recap .primary").focus();
   // It leaves by itself, unless you are reading: any movement or key keeps it open.
   clearTimeout(recapTimer);
@@ -186,10 +173,10 @@ function storyOf(s) {
   const rows = ranked(cityRows(s)),
     winner = rows[0].seat;
   const leads = (e, i) => e.points.every((v, j) => j === i || v < e.points[i]);
-  const when = (e) => `Age ${names[e.age]}, turn ${e.turn}`;
+  const when = (e) => `Age ${numerals[e.age]}, turn ${e.turn}`;
   const what = (e, i) => {
     const m = e.moves.find((m) => m.seat === i);
-    return !m ? "" : m.kind === "wonder" ? `Wonder stage ${names[m.stage] || "IV"}` : ["build", "free"].includes(m.kind) ? m.name : "";
+    return !m ? "" : m.kind === "wonder" ? `Wonder stage ${numerals[m.stage]}` : ["build", "free"].includes(m.kind) ? m.name : "";
   };
   let turn = steps.length;
   while (turn > 0 && leads(steps[turn - 1], winner)) turn--;
@@ -215,7 +202,7 @@ function gameStory(s) {
   const story = storyOf(s);
   if (!story) return "";
   const goals = s.ambitions
-    ? `<h3>Ambitions</h3><ul class="goals">${map(s.ambitions, (a, i) => `<li class="${a.met ? "met" : ""}">${avatar(s.players[i].avatar ?? i)}<span><b>${logName(s, i)} · ${esc(a.name)}</b>${esc(a.text)}</span><strong>${a.met ? "+" + a.points : `${a.now} of ${a.target}`}</strong></li>`)}</ul>`
+    ? `<h3>Ambitions</h3><ul class="goals">${map(s.ambitions, (a, i) => `<li class="${a.met ? "met" : ""}">${seatAvatar(s, i)}<span><b>${logName(s, i)} · ${esc(a.name)}</b>${esc(a.text)}</span><strong>${a.met ? "+" + a.points : `${a.now} of ${a.target}`}</strong></li>`)}</ul>`
     : "";
   return `<section class="story" aria-label="The story of this game"><div class="story-facts">${map(story.facts, ([label, head, note]) => `<div><small>${label}</small><b>${head}</b><span>${esc(note)}</span></div>`)}</div>${goals}
  <div class="actions">${btn("Share a picture", "sharePicture")}</div></section>`;
@@ -282,10 +269,10 @@ function modeChips(s) {
   const chip = (cls, label, head, note = "", title = "") => `<div class="expansion mode ${cls}" title="${esc(title)}"><span><small>${label}</small><strong>${head}</strong></span>${note ? `<span class="mode-note">${note}</span>` : ""}</div>`;
   const out = [];
   if (s.ambition) out.push(chip(s.ambition.met ? "met" : "", `Secret ambition · ${s.ambition.points} VP`, esc(s.ambition.text), `${s.ambition.met ? "✓ " : ""}${s.ambition.now} of ${s.ambition.target}`, "Only you see this. It counts at the end of the game."));
-  for (const d of (s.decrees || []).filter((d) => d.age >= s.age)) out.push(chip(d.age === s.age ? "met" : "", `Decree · Age ${names[d.age]}${d.age === s.age ? " · now" : ""}`, esc(d.name), esc(d.text)));
+  for (const d of (s.decrees || []).filter((d) => d.age >= s.age)) out.push(chip(d.age === s.age ? "met" : "", `Decree · Age ${numerals[d.age]}${d.age === s.age ? " · now" : ""}`, esc(d.name), esc(d.text)));
   if (s.siege) {
     const mine = s.siege.defense[s.me];
-    out.push(chip(mine >= s.siege.strength ? "met" : "short", `Siege · end of Age ${names[s.siege.age]}`, `${mine} of ${s.siege.strength} ${piece("shield", "shields")}`, `${count(s.siege.walls, "wall")} left · ${s.siege.defense.filter((d) => d >= s.siege.strength).length} of ${s.cities.length} cities safe`, "Your shields plus half of each neighbor’s"));
+    out.push(chip(mine >= s.siege.strength ? "met" : "short", `Siege · end of Age ${numerals[s.siege.age]}`, `${mine} of ${s.siege.strength} ${piece("shield", "shields")}`, `${count(s.siege.walls, "wall")} left · ${s.siege.defense.filter((d) => d >= s.siege.strength).length} of ${s.cities.length} cities safe`, "Your shields plus half of each neighbor’s"));
   }
   return out.join("");
 }

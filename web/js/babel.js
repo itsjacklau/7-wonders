@@ -63,8 +63,6 @@ function towerPanel(s) {
  ${laid.length ? `<h3>On the tower, newest first</h3><ul class="tile-list">${laid.reverse().join("")}</ul>` : ""}</div>`);
 }
 const tileChoices = (s) =>
-  `<section class="settle tile-draft">${map(s.actions, (a) =>
-    btn(`${s.pick === a.index ? "<em>✓ Chosen</em>" : ""}${tileLine(a.tile)}`, "pick:" + a.index, "action", s.pick === a.index),
-  )}${s.tower.mine.length ? `<p>You kept ${map(s.tower.mine, (n) => `<span title="${esc(tileText(n))}">${tileFace(n)}</span>`)}</p>` : ""}</section>`;
+  `<section class="settle tile-draft">${map(s.actions, (a) => pickButton(s, a, tileLine(a.tile)))}${s.tower.mine.length ? `<p>You kept ${map(s.tower.mine, (n) => `<span title="${esc(tileText(n))}">${tileFace(n)}</span>`)}</p>` : ""}</section>`;
 const towerEvent = (s, moves) =>
   `<div class="log-note good">${map(moves, ([i, n]) => `<p><b>${logName(s, i)}</b> laid ${tileLine(n)}</p>`)}</div>`;

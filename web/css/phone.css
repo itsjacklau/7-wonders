@@ -282,7 +282,7 @@
   body.playing main .stat-value,
   body.playing main .stat-value b,
   .docked > .bar .purse {
-    font: var(--strong) var(--text-md)/1.2 Figtree, sans-serif;
+    font: var(--strong) var(--text-md)/1.2 var(--font);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -294,7 +294,7 @@
   .playing .rival > .market small,
   .playing .seat-strip small,
   .versus small {
-    font: var(--medium) var(--text-xs)/1.3 Figtree, sans-serif;
+    font: var(--medium) var(--text-xs)/1.3 var(--font);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -314,7 +314,7 @@
   }
   body.playing .docked > .bar h3 {
     text-wrap: balance;
-    font: var(--strong) var(--text-md)/1.2 Figtree, sans-serif;
+    font: var(--strong) var(--text-md)/1.2 var(--font);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -398,7 +398,7 @@
     gap: 0.25rem;
     padding: 0.375rem 0.125rem;
     text-align: center;
-    font: var(--strong) var(--text-sm)/1.2 Figtree, sans-serif;
+    font: var(--strong) var(--text-sm)/1.2 var(--font);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -409,7 +409,7 @@
     white-space: nowrap;
   }
   .seat-tabs small {
-    font: var(--medium) var(--text-xs)/1.2 Figtree, sans-serif;
+    font: var(--medium) var(--text-xs)/1.2 var(--font);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -561,9 +561,7 @@
     max-width: calc(100vw - 2rem);
     box-shadow: var(--lift-2);
   }
-}
-/* Your city and its board come before the lines that change height each turn. */
-@media (max-width: 660px) {
+  /* Your city and its board come before the lines that change height each turn. */
   .ledger.none {
     display: none;
   }
@@ -574,18 +572,13 @@
   .playing main > .my-board {
     order: 2;
   }
-  .playing .discards > span {
-    display: none;
-  }
   .playing main > .rivals {
     order: 3;
   }
   .playing main > .ledger {
     order: 4;
   }
-}
-/* An upright phone has a tab bar at the bottom, in reach of a thumb. */
-@media (max-width: 660px) {
+  /* A tab bar at the bottom, in reach of a thumb. */
   :root {
     --rail: 0px;
     --tabs: calc(3.5rem + var(--safe-bottom));
@@ -607,12 +600,7 @@
     width: 100%;
     height: var(--tabs);
     padding: 0 0.25rem var(--safe-bottom);
-    background: var(--surface);
     box-shadow: 0 -1px 0 var(--line);
-  }
-  .auth #rail,
-  .loading #rail {
-    display: none;
   }
   #rail :is(a, button):is(*, :first-child):not(.extra) {
     display: flex;

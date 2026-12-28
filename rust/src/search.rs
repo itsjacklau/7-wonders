@@ -119,14 +119,13 @@ fn fill(to: &mut [u8], from: impl Iterator<Item = usize>) {
 /// An action as a move of the C rules.
 fn code(game: &Game, seat: usize, action: &Action) -> Code {
     let (name, ask) = (action.card.name.as_str(), question(game));
-    let builds = game.decision.is_turn() || matches!(game.decision, Decision::DiscardBuild | Decision::LeaderBuild);
     if action.kind == Kind::Skip || ask == "stage" && name == "none" {
         return Code {
             kind: SKIP as u8,
             ..Code::default()
         };
     }
-    if !builds {
+    if !game.decision.builds() {
         let card = pick_code(ask, name) as u8;
         return Code {
             kind: PICK as u8,

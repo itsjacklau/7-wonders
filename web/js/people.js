@@ -1,5 +1,4 @@
 // People: portraits, profiles, the leaderboard and credits.
-// Table feedback uses only the public city and the current seat's choices.
 // A number is a painted Leader. Anything else is the address of a player's own photo.
 const portraitStyle = (index) =>
   typeof index === "string"
@@ -8,6 +7,7 @@ const portraitStyle = (index) =>
 function avatar(index = 0) {
   return `<i aria-hidden="true" class="portrait" style="${portraitStyle(index)}"></i>`;
 }
+const seatAvatar = (s, i) => avatar(s.players[i].avatar ?? i);
 // The profiles a player can add. The server stores only the handle, so every address starts here.
 const socialSites = {
   linkedin: { name: "LinkedIn", address: "https://www.linkedin.com/in/" },
@@ -41,8 +41,11 @@ function creditsPage() {
  <div class="open-source">${icon("github")}<div><h2>Open source</h2><p>The code is public. Run your own copy, train a bot, or help improve the game.</p></div><a class="button" href="${kitAddress}" target="_blank" rel="noopener noreferrer">View on GitHub</a></div>
  <p class="credits-note">7 Wonders was designed by Antoine Bauza and is published by Repos Production. This is a fan project, and they have no part in it.</p></section>`;
 }
-const ordinal = (n) =>
-  n + (n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+// What a game did to a rating.
+function ratingChange(before, after) {
+  const change = after - before;
+  return `<em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`;
+}
 // Which games a leaderboard counts: every one, or the ranked ones of one mode.
 let counting = "every";
 const agentBadge = '<b class="kind-badge agent">Agent</b>';
@@ -102,7 +105,7 @@ function ratingLine() {
   const step = [10, 25, 50, 100, 200].find((n) => (best - worst) / n <= 4) || 500;
   const low = Math.floor(worst / step) * step, top = Math.max(low + step, Math.ceil(best / step) * step);
   const x = (k) => (100 * k) / (line.length - 1), y = (n) => (100 * (top - n)) / (top - low);
-  const day = (r) => new Date(r.ended * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const day = (r) => shortDate(r.ended * 1000);
   return `<section class="panel rating-line"><h2>Your rating</h2><p>${count(games.length, "game")}. Highest ${best}, lowest ${worst}.</p>
  <div class="race-chart still">${map(Array.from({ length: (top - low) / step + 1 }, (_, k) => low + k * step), (n) => `<span class="race-tick" style="top:${y(n)}%">${n}</span>`)}
  <svg role="img" aria-label="Your rating went from ${line[0]} to ${line.at(-1)}" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${line.map((n, k) => `${x(k)},${y(n)}`).join(" ")}"/></svg><i class="race-dot" style="left:100%;top:${y(line.at(-1))}%"></i></div>

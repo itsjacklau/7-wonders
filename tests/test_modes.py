@@ -367,7 +367,7 @@ class Rooms(unittest.TestCase):
         room = dict(created=1, expansions=["base", *EXPANSIONS], results=[dict(scores=scores, ended=5, unranked=True)])
         self.assertEqual(ratings.counted(room, 0), [])
         scores[0]["won"] = True
-        self.assertEqual((len(ratings.counted(room, 0)), ratings.counted(room, 0, "all"), ratings.counted(room, 5)), (1, [], []))
+        self.assertEqual((len(ratings.counted(room, 0)), ratings.mode_of(room, ratings.counted(room, 0)[0]), ratings.counted(room, 5)), (1, None, []))
         self.assertEqual(ratings.counted(dict(room, solo=True), 0), [])
 
     def test_every_game_counts_and_ranked_games_count_twice(self):
@@ -399,7 +399,7 @@ class Rooms(unittest.TestCase):
             ratings.keep_rules(room)
             room.update(change)
             ratings.keep_rules(room)
-            self.assertEqual([len(ratings.counted(room, 0, mode)) for mode in (None, "base", "all")], [1, 0, 1])
+            self.assertEqual([ratings.mode_of(room, r) for r in ratings.counted(room, 0)], ["all"])
             self.assertEqual((ratings.counted(room, 0)[0]["expansions"], ratings.counted(room, 0)[0]["variants"]), (list(EXPANSIONS), []))
 
     def test_scores_above_the_reference_raise_a_rating(self):

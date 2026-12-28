@@ -12,12 +12,12 @@ from unittest.mock import patch
 from urllib.request import urlopen
 
 from web import play_agent
-import test_game
+from family import Family
 
 
 class StandalonePlayer(unittest.TestCase):
     def setUp(self):
-        self.host = test_game.FamilyRoom()
+        self.host = Family()
         self.host.setUp()
         self.addCleanup(self.host.tearDown)
         self.url = self.host.url

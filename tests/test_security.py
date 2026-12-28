@@ -1,44 +1,21 @@
 """What someone could try against a server: requests that hide another one, guessing, flooding and lying about their address."""
 import json
 import socket
-import tempfile
-import threading
 import time
 import unittest
-from pathlib import Path
 from unittest import mock
 from urllib.request import Request, urlopen
 
+from family import Family
 from seven_wonders import accounts, rooms, server
 
 
-class Security(unittest.TestCase):
+class Security(Family):
+    quick_passwords = False
+
     def setUp(self):
-        self.folder = tempfile.TemporaryDirectory()
-        self.was, rooms.DATA = rooms.DATA, Path(self.folder.name)
-        self.http = server.Server(("127.0.0.1", 0), server.Handler)
+        super().setUp()
         self.port = self.http.server_port
-        threading.Thread(target=self.http.serve_forever, daemon=True).start()
-
-    def tearDown(self):
-        self.http.shutdown()
-        self.http.server_close()
-        rooms.DATA = self.was
-        for kept in (rooms.games, rooms.attempts, rooms.seen):
-            kept.clear()
-        self.folder.cleanup()
-
-    def send(self, op, token="", headers={}, **data):
-        request = Request(f"http://127.0.0.1:{self.port}/api", json.dumps(dict(op=op, **data)).encode(),
-                          {"Content-Type": "application/json", "Cookie": token, **headers})
-        with urlopen(request, timeout=5) as response:
-            result = json.load(response)
-            if cookie := response.headers.get("Set-Cookie"):
-                result["cookie"] = cookie.split(";")[0]
-            return result
-
-    def register(self, name):
-        return self.send("register", name=name, password="test-only")["cookie"]
 
     def raw(self, text, seconds=1):
         """Everything the server answers to these bytes."""

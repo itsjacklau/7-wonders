@@ -79,28 +79,34 @@ Or use your own method, with numpy, PyTorch, Gymnasium or PettingZoo. The [train
 | Suggest a change | [Contributing](CONTRIBUTING.md) |
 | Change the code, run the tests or make a release | [Development](docs/development.md) |
 | Train your own network, in C or in Python | [Training](training/README.md) |
+| See how the Expert and the Master were made, and how strong they are | [The Expert and the Master](training/expert.md) |
 | See where each rule, card and picture comes from | [Rules and sources](docs/rules-sources.md) |
 
 ## How it fits together
 
 ```
- you, in a browser ──►  web/  ──►  server.py ──► rooms.py ──► table.py ──► engine/  the rules
- an AI agent       ──►  server.py ──► agents.py ────┘             └──► expert.py  Expert bot and coach
-                                                                           ▲
-                                 training/  the same rules in C, self-play ┘
+ you, in a browser ──► web/ ──┐
+                              ├──► rust/   the server, the rules and the bots
+ an AI agent ─────────────────┘
+                                   seven_wonders/   the same in Python ──┐
+                                                                         ├──► the tests play all three
+                                   training/        the rules in C ──────┘    and compare them
 ```
+
+The site, the apps, the downloads and the Docker image all run the Rust server. The Python version needs nothing installed, so it is the easiest one to read and change, and the training tools use it. The C rules are fast enough for millions of training games, and the Master bot looks ahead with them.
 
 | Folder | What it holds |
 | --- | --- |
-| [seven_wonders/](seven_wonders/) | The game server in Python, without any packages. Training and the tests use it |
-| [seven_wonders/engine/](seven_wonders/engine/) | The rules, the cards as data, and the scripted bots |
-| [rust/](rust/) | The same server in Rust, and the Master bot. It is faster, so the downloads and the Docker image run it. Its tests compare it with the Python one |
+| [rust/](rust/) | The server that people play on, in Rust |
 | [web/](web/) | The website: plain JavaScript and CSS, with no build step |
+| [seven_wonders/](seven_wonders/) | The same server in Python, the card data and the trained networks that all versions read |
 | [training/](training/) | The rules in C, the trainer, and environments for Gymnasium, PettingZoo and PyTorch |
-| [deploy/](deploy/) | Docker, Azure and the files to double-click on a Mac |
 | [tests/](tests/) | Unit tests, long simulations and a load test |
-| [tools/](tools/) | Card data, sound and publishing |
+| [tools/](tools/) | Running all tests, card data, ratings, sound and publishing |
+| [deploy/](deploy/) | Docker, Azure, and the apps for Windows and Mac |
 | [docs/](docs/) | The guides above |
+
+[Development](docs/development.md) says what each file does.
 
 ## License and credits
 

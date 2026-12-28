@@ -7,9 +7,9 @@ import random
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from seven_wonders.expert import MODULES
 from seven_wonders.table import Table
 
-MODULES = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
 
 
 def cities(game):

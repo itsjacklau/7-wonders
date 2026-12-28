@@ -11,7 +11,7 @@ from array import array
 from itertools import combinations
 from unittest import mock
 
-import test_game
+from family import Family
 from seven_wonders import accounts, agents, arena, expert, rooms
 
 
@@ -23,9 +23,7 @@ def network(seed=0, hidden=4):
     return struct.pack("<4i", mark, inputs, hidden, outputs) + numbers.tobytes()
 
 
-class Arena(unittest.TestCase):
-    setUp, tearDown = test_game.FamilyRoom.setUp, test_game.FamilyRoom.tearDown
-    send, register = test_game.FamilyRoom.send, test_game.FamilyRoom.register
+class Arena(Family):
 
     def ask(self, op, token, **data):
         try:

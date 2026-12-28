@@ -515,9 +515,10 @@ def directory(user, stats, since=0):
                 met["won"] += sum(bool(p.get("won")) for p in people)
             if any(p.get("uid") == user["id"] for p in result["scores"]):
                 records.append((result, dict(title=room["title"], code=code, solo=room.get("solo", False), ranked=mode_of(room, result), **result)))
-        rated += counted(room, since)
-        for mode in RANKED_MODES:
-            ranked[mode] += counted(room, since, mode)
+        for result in counted(room, since):
+            rated.append(result)
+            if mode := mode_of(room, result):
+                ranked[mode].append(result)
     leaders, moved = ranking(rated)
     for result, record in records:
         record["rating"] = moved.get(game_key(result), {}).get(user["id"])
@@ -547,7 +548,9 @@ JUDGED = 10  # choices before their average says something
 
 
 def judges_choices(room):
-    """The network has never seen the house rules, and practice moves no rating."""
+    """Whether the quality of the choices moves ratings here.
+
+    The network has never seen the house rules, a partner shares the result, and practice and games between agents move no rating."""
     return not (room.get("solo") or room.get("agents_only") or room.get("variants") or room.get("teams"))
 
 
@@ -1078,7 +1081,7 @@ def api(q, token=""):
         if op == "logout":
             return {"signedOut": True, "_cookie": ""}
         token = fresh
-    # The first changes a name at every table and the second removes files that others read.
+    # This changes a name at every table, so nobody else may use the rooms meanwhile.
     with ROOMS.alone() if op == "profile" else ROOMS.shared():
         return signed_in(q, token)
 

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from seven_wonders import ratings, rooms
 from seven_wonders.table import Table
 from test_armada import CONTENT, build, game
-from test_game import FamilyRoom as Room
+from family import Family
 from seven_wonders.engine.rules.actions import ActionKind
 
 
@@ -178,7 +178,7 @@ class Results(unittest.TestCase):
         self.assertTrue(room["_review"]["teams"])
 
 
-class Rooms(Room):
+class Rooms(Family):
     """Teams through the browser's requests."""
 
     def lobby(self, seats=4, **options):
@@ -233,12 +233,6 @@ class Rooms(Room):
         started = [p["name"] for p in self.send("start", host)["players"]]
         pairs = lambda n: {frozenset(n[k:k + 2]) for k in (0, 2, 4)}
         self.assertEqual((started[:2], pairs(started)), (names[:2], pairs(names)))
-
-
-# Inheriting the helpers would also run every room test a second time.
-for name in [n for n in dir(Room) if n.startswith("test_")]:
-    setattr(Rooms, name, None)
-del Room
 
 
 if __name__ == "__main__":

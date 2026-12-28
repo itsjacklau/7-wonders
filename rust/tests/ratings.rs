@@ -1,7 +1,7 @@
 //! The ratings of random results are those of Python to the last bit, and the same games count.
 
 use serde_json::{json, Value};
-use seven_wonders::ratings::{bot_rating, counted, elo, keep_rules, ranked_mode};
+use seven_wonders::ratings::{bot_rating, counted, elo, keep_rules, mode_of, ranked_mode};
 
 mod common;
 use common::same;
@@ -11,16 +11,16 @@ fn check(all: &Value) -> Result<(), String> {
     let since = all["since"].as_f64().unwrap();
     let modes: Vec<_> = rooms.iter().map(ranked_mode).collect();
     same("modes", &json!(modes), &all["modes"])?;
-    let of = |room| [None, Some("base"), Some("all")].map(|mode| counted(room, since, mode));
-    same(
-        "counted",
-        &rooms.iter().map(|r| json!(of(r))).collect(),
-        &all["counted"],
-    )?;
+    let mode = |room, results: &[Value]| results.iter().map(|r| mode_of(room, r)).collect::<Vec<_>>();
+    let of = |room| {
+        let found = counted(room, since);
+        json!([found, mode(room, &found)])
+    };
+    same("counted", &rooms.iter().map(of).collect(), &all["counted"])?;
     let mut kept = rooms.clone();
     kept.iter_mut().for_each(keep_rules);
     same("kept", &json!(kept), &all["kept"])?;
-    let results: Vec<Value> = rooms.iter().flat_map(|r| counted(r, since, None)).collect();
+    let results: Vec<Value> = rooms.iter().flat_map(|r| counted(r, since)).collect();
     let moved = elo(&results);
     let show = |r: &seven_wonders::ratings::Rating| json!({ "ended": r.result["ended"], "places": r.places, "ratings": r.ratings, "changes": r.changes });
     same("elo", &moved.iter().map(show).collect(), &all["elo"])?;

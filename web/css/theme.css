@@ -37,7 +37,7 @@
   --armada-edge: #2f80b8;
   --line: #e3e6ec;
   --line-strong: #cfd4dd;
-  --title: Figtree, system-ui, sans-serif;
+  --font: Figtree, system-ui, sans-serif;
   /* Corners: small tags, controls, cards, windows. */
   --r-s: 0.25rem;
   --r-m: 0.5rem;
@@ -63,7 +63,7 @@
   --regular: 400;
   --medium: 500;
   --strong: 600;
-  font-family: Figtree, system-ui, sans-serif;
+  font-family: var(--font);
   background: var(--page);
   color: var(--text);
 }

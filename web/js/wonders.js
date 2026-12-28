@@ -22,7 +22,7 @@ function copyMark(line) {
   const [, side, stage] =
     line.match(/^Copy (left|right) neighbor’s (?:stage (\d)|last stage)$/) || [];
   if (!side) return "";
-  const what = stage ? ["", "I", "II", "III", "IV"][stage] : "Last";
+  const what = stage ? numerals[stage] : "Last";
   return `<span class="copy-mark ${side}"><b>${what}</b></span>`;
 }
 function boardEffect(line) {
@@ -117,7 +117,8 @@ const seals = {
   Wood: 8,
 };
 const isManufactured = (r) => ["Glass", "Loom", "Papyrus"].includes(r);
-function board(w, side, b, c = null, ref = "preview", s = state) {
+function board(s, c) {
+  const { wonder: w, wonder_side: side, board: b } = c;
   const base = scene(w) > 1,
     abu = w === "Abu Simbel",
     printed = printedArt && ((base && side === "A") || (abu && side === "B"));
@@ -132,9 +133,9 @@ function board(w, side, b, c = null, ref = "preview", s = state) {
     : "";
   return `<div class="wonder-wrap" style="--slots:${b.stages.length}">
  <div class="wonder ${printed ? "printed-map" : "custom-map"} ${printedArt && !printed && abu ? "crop-map" : ""}" style='--panorama:${boardArt(w, side)}' role="group" aria-label="${title}">
- <span class="landscape"></span>${logo}${resource}${c ? coinPile(c) : ""}
+ <span class="landscape"></span>${logo}${resource}${coinPile(c)}
  <span class="wonder-stages">${map(b.stages, (st, i) => stageSlot(st, i, printed))}</span>
- <button type="button" class="board-detail" data-cmd="board:${c ? s.cities.indexOf(c) : ref}" aria-label="Inspect ${title}" title="${title}"></button>
+ <button type="button" class="board-detail" data-cmd="board:${s.cities.indexOf(c)}" aria-label="Inspect ${title}" title="${title}"></button>
  </div></div>`;
 }
 // Without a picture for it, an effect is only told in words.
@@ -167,20 +168,11 @@ function stageDetails(st, i) {
    .map((f) => `${map(f.effects, (l) => effectRow(noteSymbol(l), "Reward", esc(plain(l))))}<div class="facts">${factRow("Cost", f.cost === "free" ? "Free" : stageSymbols(f.cost))}</div>`)
    .join('<p class="or">or</p>')}</div>`;
 }
-function inspectBoard(arg, s = state) {
-  const [idx, which] = arg.split(",");
-  const preview = Boolean(which) || arg === "preview",
-    seat = which
-      ? { wonder: Object.keys(catalogData.wonders)[idx], side: which }
-      : preview
-        ? s.players[s.me]
-        : s.cities[Number(arg)];
-  const w = seat.wonder,
-    side = preview ? seat.side : seat.wonder_side;
-  const b = preview ? catalogData.wonders[w][side] : seat.board;
-  modal(`<div class="wonder-zoom"><h3>${esc(w)} · ${day(side)}</h3>
- ${board(w, side, b, preview ? null : seat, arg, s)}
- ${boardNotes(b)}${preview ? "" : cityCards(s, seat)}</div>`);
+function inspectBoard(seat, s = state) {
+  const c = s.cities[seat];
+  modal(`<div class="wonder-zoom"><h3>${esc(c.wonder)} · ${day(c.wonder_side)}</h3>
+ ${board(s, c)}
+ ${boardNotes(c.board)}${cityCards(s, c)}</div>`);
 }
 // Every card in a city, by color, under the enlarged board.
 function cityCards(s, c) {
@@ -243,7 +235,7 @@ function cityView(s, c, previous, tight) {
  ${side("white")}
  <div class="city-core">
  <div class="piles">${map(primary, pile)}</div>
- ${board(c.wonder, c.wonder_side, c.board, c, "preview", s)}
+ ${board(s, c)}
  </div>
  ${side("black")}
  </section>`;

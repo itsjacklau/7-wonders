@@ -99,7 +99,7 @@ def play(client, code, host, think, stop, clicks, seen):
             view = client.send("sync", "view", code=code)
 
 
-def crowd(port, tables, think, seconds, number, ready, results):
+def crowd(port, tables, think, level, seconds, number, ready, results):
     """One process with some of the tables, one lobby visitor and one newcomer after another."""
     times, errors, clicks, seen = defaultdict(list), [], {}, []
 
@@ -120,8 +120,9 @@ def crowd(port, tables, think, seconds, number, ready, results):
         code = host.send("create", "setup", capacity=size, mode="random", sides="A",
                          expansions=EXPANSIONS if full else [])["code"]
         guest.send("join", "setup", code=code)
-        for _ in range(size - 2):
-            host.send("bot", "setup", code=code)
+        for left in range(size - 2, 0, -1):
+            bot = host.send("bot", "setup", code=code)["players"][-1]["name"]
+            host.send("strategy", "setup", code=code, seat=size - left, name=bot, strategy=level)
         guest.send("ready", "setup", code=code, ready=True)
         host.send("start", "setup", code=code)
         seats.extend([(host, code, True), (guest, code, False)])
@@ -165,6 +166,7 @@ def main():
     parser.add_argument("--tables", type=int, default=36)
     parser.add_argument("--seconds", type=float, default=40)
     parser.add_argument("--think", type=float, default=2, help="average seconds before a pick")
+    parser.add_argument("--level", default="adaptive", help="the bots: random, greedy, adaptive, neural or search")
     parser.add_argument("--disk", type=float, default=0, help="milliseconds each file takes, 5 for a network drive")
     parser.add_argument("--python", default=sys.executable, help="the Python that runs the server")
     parser.add_argument("--port", type=int, help="use a disposable server that already runs here")
@@ -188,7 +190,7 @@ def main():
             crowds = [
                 multiprocessing.Process(
                     target=crowd,
-                    args=(port, range(i, args.tables, count), args.think, args.seconds, i, ready, results),
+                    args=(port, range(i, args.tables, count), args.think, args.level, args.seconds, i, ready, results),
                     daemon=True,
                 )
                 for i in range(count)

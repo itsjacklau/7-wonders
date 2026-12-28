@@ -20,8 +20,6 @@ function hintFor(n) {
       }
     : null;
 }
-const resourceName = (k) =>
-  ({ bricks: "clay", paper: "papyrus", linen: "loom" })[k] || k;
 function hintText(h) {
   if (!h) return "";
   const short = h.short
@@ -78,8 +76,7 @@ function priceTag(h, playable) {
                 : "Free";
   return `<span aria-hidden="true" class="price-tag ${h.reason}">${glyph}${line}</span>`;
 }
-// Keep the action order stable even when a building or stage is unaffordable.
-// Disabled rows intentionally have no command and no move index.
+// What a Wonder stage gives, with what you own when the reward counts it.
 function stageRewards(s, stage, detail) {
   const st = s.cities[s.me].board?.stages[stage - 1];
   if (!st) return "";
@@ -101,6 +98,10 @@ function blockedAction(label, hint, reward = "") {
     <b>${esc(label)}</b>${hint?.variant ? `<span>${txt(hint.variant)}</span>` : reward && `<div>${reward}</div>`}
     <span>${reason}</span></button>`;
 }
+// A choice. The one you made says so and cannot be pressed again.
+const pickButton = (s, a, content, look = "action") =>
+  btn((s.pick === a.index ? "<em>✓ Chosen</em>" : "") + content, "pick:" + a.index, look, s.pick === a.index);
+// The order stays the same when you cannot pay for something. Such a row has no command.
 function cardActions(s, n, build) {
   const acts = choicesFor(s.actions, n);
   const canUseCard = ["play", "last_card", "recruit"].includes(s.decision);
@@ -124,8 +125,7 @@ function cardActions(s, n, build) {
     stages.sort((a, b) => (a.stage || 9) - (b.stage || 9));
   }
   const chosen = (a) => s.pick === a.index;
-  const pickButton = (a, content, look) =>
-    btn(chosen(a) ? `<em>✓ Chosen</em>${content}` : content, "pick:" + a.index, look + (chosen(a) ? " chosen" : ""), chosen(a));
+  const moveButton = (a, content, look) => pickButton(s, a, content, look + (chosen(a) ? " chosen" : ""));
   // What a move gives. Later moves with the same effect do not repeat it.
   const told = new Set();
   const gives = (a) => {
@@ -145,7 +145,7 @@ function cardActions(s, n, build) {
       s.decision === "entomb_leader" && `Scores ${count(a.points, "point")}`,
       taxNote(a),
     ].filter(Boolean);
-    return pickButton(
+    return moveButton(
       a,
       `<b>${actionName(s, a, build)}${a.cost ? " · " + coinCount(a.cost) : ""}</b>${a.kind === "penalty" ? "" : gives(a)}${map(notes, (l) => `<div>${l}</div>`)}${payees(s, a)}`,
       `wide ${useClass(a)} ${a.kind === "discard" ? "" : "action"}`,
@@ -163,9 +163,9 @@ function cardActions(s, n, build) {
       a.join && a.cost > a.join && `${coinCount(a.join)} of this joins the project`,
       taxNote(a),
     ].filter(Boolean);
-    const main = pickButton(a, `<b>${label}</b>${price(a)}${map(notes, (l) => `<small>${l}</small>`)}${payees(s, a)}`, `extra action ${a.sail ? "fleet-" + a.sail : a.join ? "joins" : ""}`);
+    const main = moveButton(a, `<b>${label}</b>${price(a)}${map(notes, (l) => `<small>${l}</small>`)}${payees(s, a)}`, `extra action ${a.sail ? "fleet-" + a.sail : a.join ? "joins" : ""}`);
     // The same move from other sellers is not another decision, so it waits below until you ask for it.
-    return main + (others.length ? `<details class="other-sellers"${others.some(chosen) ? " open" : ""}><summary>${count(others.length, "other way")} to pay</summary>${map(others, (o) => pickButton(o, payees(s, o) + price(o), "extra action"))}</details>` : "");
+    return main + (others.length ? `<details class="other-sellers"${others.some(chosen) ? " open" : ""}><summary>${count(others.length, "other way")} to pay</summary>${map(others, (o) => moveButton(o, payees(s, o) + price(o), "extra action"))}</details>` : "");
   };
   // The fleet you could move with this use if you could pay for both.
   const yard = canUseCard && s.cities[s.me].shipyard;
@@ -199,10 +199,10 @@ function cardActions(s, n, build) {
       if (tooDear || ways.some((a) => a.sail || a.join)) return useGroup(first, ways, tooDear);
       if (!others.length) return row(first);
       return `<section class="ways ${useClass(first)}"><header><b>${actionName(s, first, build)}</b>${gives(first)}${first.tax ? `<div>${taxNote(first)}</div>` : ""}<small>Choose who you buy from</small></header>${map(ways, (a) =>
-        pickButton(a, `<b>${coinCount(a.cost)}${a.cost === first.cost ? "" : `<small>+${a.cost - first.cost}</small>`}</b>${payees(s, a)}`, "way action"),
+        moveButton(a, `<b>${coinCount(a.cost)}${a.cost === first.cost ? "" : `<small>+${a.cost - first.cost}</small>`}</b>${payees(s, a)}`, "way action"),
       )}</section>`;
     }) +
-    (tiles.length ? `<section class="ways tile-ways"><header><b>Discard to lay a tile</b><small>It scores up to 10 points and changes the rules for everyone</small></header>${map(tiles, (a) => pickButton(a, tileLine(a.tile), "way action"))}</section>` : "") +
+    (tiles.length ? `<section class="ways tile-ways"><header><b>Discard to lay a tile</b><small>It scores up to 10 points and changes the rules for everyone</small></header>${map(tiles, (a) => moveButton(a, tileLine(a.tile), "way action"))}</section>` : "") +
     (blocked.length ? `<details class="not-now"${groups.size === blocked.length ? " open" : ""}><summary>Not possible now · ${count(blocked.length, "Wonder stage")}</summary>${map(blocked, ([a]) => blockedAction(actionName(s, a, build), a.blocked, a.stage ? stageRewards(s, a.stage, a.detail) : ""))}</details>` : "")
   );
 }
@@ -338,7 +338,7 @@ function neighborPanel(s, side) {
    const hint = esc(cardLines(name).join(" · "));
    return `<button type="button" class="band ${built.includes(name) ? "newest" : ""}" data-cmd="built:${i},${index}" aria-label="${hint}"><span aria-hidden="true">${cardFront(name)}</span></button>`;
  })}</div>
- ${board(c.wonder, c.wonder_side, c.board, c)}</aside>`;
+ ${board(s, c)}</aside>`;
 }
 // Only for powers the rules make optional.
 function skipButton(s) {
@@ -349,7 +349,7 @@ function skipButton(s) {
 const isSpecialDecision = (s) =>
   s.actions.length > 0 && !["draft", "recruit", "play", "last_card"].includes(s.decision);
 // Which card or Wonder stage asks for this decision.
-const causeName = (s, { card, stage }) => (stage ? `Wonder stage ${["", "I", "II", "III", "IV"][stage]}` : cardChip(s, card));
+const causeName = (s, { card, stage }) => (stage ? `Wonder stage ${numerals[stage]}` : cardChip(s, card));
 const causeText = (s) =>
   s.causes.map((c) => `${c.seat === s.me ? "Your" : esc(s.players[c.seat].name) + "’s"} ${causeName(s, c)}`).join(" and ");
 // Why you are asked, and whether you must choose.
@@ -376,7 +376,7 @@ function decisionNote(s) {
   }[s.question || s.decision];
 }
 const answerButtons = (s) =>
-  `<section class="settle"><h3>Choose one</h3>${map(s.actions, (a) => btn(s.pick === a.index ? `<em>✓ Chosen</em>${esc(a.label)}` : esc(a.label), "pick:" + a.index, "action", s.pick === a.index))}</section>`;
+  `<section class="settle"><h3>Choose one</h3>${map(s.actions, (a) => pickButton(s, a, esc(a.label)))}</section>`;
 let lossPlan = {};
 // Every effect that takes coins, what each one takes, and what stays in the treasury.
 function lossParts(s, lost, paid) {
@@ -390,12 +390,10 @@ function lossParts(s, lost, paid) {
   return `<dl class="loss-parts">${parts.join("")}${parts.length > 1 ? row("Total", `−${coinCount(lost)}`, "sum") : ""}${row("Balance", `${coins} → ${coinCount(coins - paid)}`, parts.length > 1 ? "" : "sum")}</dl>`;
 }
 function lossChoice(s) {
-  const button = (a, content, look) =>
-    btn(s.pick === a.index ? `<em>✓ Chosen</em>${content}` : content, "pick:" + a.index, look, s.pick === a.index);
   if (s.actions[0].tokens)
-    return `<section class="settle"><h3>Which two tokens do you lose?</h3>${map(s.actions, (a) => button(a, `Lose ${map(a.tokens, (v) => piece(v, v + " points"))}`, "action"))}</section>`;
+    return `<section class="settle"><h3>Which two tokens do you lose?</h3>${map(s.actions, (a) => pickButton(s, a, `Lose ${map(a.tokens, (v) => piece(v, v + " points"))}`, "action"))}</section>`;
   if (s.decision === "victory")
-    return `<section class="settle"><h3>Which token do you return?</h3>${map(s.actions, (a) => button(a, `Return ${piece(a.value)} +${a.value} VP`, "action"))}</section>`;
+    return `<section class="settle"><h3>Which token do you return?</h3>${map(s.actions, (a) => pickButton(s, a, `Return ${piece(a.value)} +${a.value} VP`, "action"))}</section>`;
   // Coins first. The Cities rules also let you keep them and take debt instead.
   const ways = [...s.actions].sort((a, b) => a.debt - b.debt);
   const lost = ways[0].value + ways[0].debt;
@@ -410,7 +408,7 @@ function lossChoice(s) {
       next = now.debt + (debt ? -1 : 1);
     return `<button type="button" class="${debt ? "owed" : "paid-coin"}" data-cmd="lossPlan:${next}" ${ways.some((a) => a.debt === next) ? "" : "disabled"} aria-label="${debt ? "1 debt. Pay 1 coin instead" : "1 coin. Take 1 debt instead"}">${debt ? "−1" : piece("coin", "")}</button>`;
   });
-  return `<section class="settle loss">${lossParts(s, lost, now.value)}<div class="loss-tokens">${tokens.join("")}</div>${button(now, `<b>${price}${now.debt ? ` (−${now.debt} VP)` : ""}</b>`, "action")}</section>`;
+  return `<section class="settle loss">${lossParts(s, lost, now.value)}<div class="loss-tokens">${tokens.join("")}</div>${pickButton(s, now, `<b>${price}${now.debt ? ` (−${now.debt} VP)` : ""}</b>`, "action")}</section>`;
 }
 function effects(s, prev) {
   if (
@@ -478,7 +476,7 @@ window.addEventListener("load", fitHand);
 function waitingFor(s) {
   const late = s.waiting.filter((i) => i !== s.me);
   if (!late.length) return "";
-  return `<div class="waiting-for" role="status"><span>Waiting for</span>${map(late, (i) => `<span class="late">${avatar(s.players[i].avatar ?? i)}<b>${esc(s.players[i].name)}</b>${pingButton(s, i)}</span>`)}</div>`;
+  return `<div class="waiting-for" role="status"><span>Waiting for</span>${map(late, (i) => `<span class="late">${seatAvatar(s, i)}<b>${esc(s.players[i].name)}</b>${pingButton(s, i)}</span>`)}</div>`;
 }
 // Everyone at the table and who is done. Opens on hover or a tap.
 let whoOpen = false;
@@ -558,7 +556,7 @@ const turnMark = (s, i) =>
       : '<span class="turn-mark done" title="Has chosen">✓ Done</span>';
 // One button for each player, all of the same size. The note is a second, smaller line.
 const seatPicker = (s, seats, cmd, chosen, note) =>
-  `<div class="seat-picker" role="group" aria-label="Player">${map(seats, (i) => `<button type="button" data-cmd="${cmd}:${i}" aria-pressed="${i === chosen}">${avatar(s.players[i].avatar ?? i)}<span>${logName(s, i)}${note ? `<small>${note(i)}</small>` : ""}</span></button>`)}</div>`;
+  `<div class="seat-picker" role="group" aria-label="Player">${map(seats, (i) => `<button type="button" data-cmd="${cmd}:${i}" aria-pressed="${i === chosen}">${seatAvatar(s, i)}<span>${logName(s, i)}${note ? `<small>${note(i)}</small>` : ""}</span></button>`)}</div>`;
 // House rules in one line, and below it Edifice, the Tower of Babel and your shipyard, which open a page of their own.
 function expansionRow(s) {
   const rules = modeChips(s),
@@ -584,7 +582,7 @@ function turnHead(s) {
       ? tiles
         ? "Tile draft"
         : "Leader draft"
-      : `Age ${names[s.age]}`;
+      : `Age ${numerals[s.age]}`;
   const step = draft
     ? `Pick ${s.turn} of ${turns}`
     : s.decision === "play"
@@ -597,7 +595,7 @@ function turnHead(s) {
     Array.from({ length: turns }),
     (_, k) => `<i class="${k + 1 < s.turn ? "past" : k + 1 === s.turn ? "now" : ""}"></i>`,
   );
-  return `<div class="turn-head">${done ? "" : `<span class="age-seal age-${draft ? 0 : s.age}" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : names[s.age]}</span>`}
+  return `<div class="turn-head">${done ? "" : `<span class="age-seal age-${draft ? 0 : s.age}" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : numerals[s.age]}</span>`}
  <div><h2>${title}${done ? "" : ` <span class="step">${step}</span>`}</h2>
  ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === s.last_age ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="discards" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
  ${done ? `<small>${gameId(s)}</small>` : s.solo ? "" : `<small><span class="room-title">${esc(s.title)} · </span>Room ${s.code}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · Game ${s.round}` : ""}</small>`}</div></div>`;
@@ -636,7 +634,7 @@ function game(s, previous) {
      c,
      i,
    ]) => `<div class="city-seat ${sideOf(s, i) ? "near" : ""}"><button class="city" data-cmd="city:${i}" ${sceneryStyle(c.wonder)}>
- ${reaction(s, i)}<div class="seat-strip">${avatar(s.players[i].avatar ?? i)}<small>${i === mateOf(s, s.me) ? "Partner" : i === (s.me + 1) % n ? "Left" : i === (s.me + n - 1) % n ? "Right" : `<span class="where">${cityName(c.wonder)}</span>`}<span class="where">${seatTag(s, i)}</span></small>
+ ${reaction(s, i)}<div class="seat-strip">${seatAvatar(s, i)}<small>${i === mateOf(s, s.me) ? "Partner" : i === (s.me + 1) % n ? "Left" : i === (s.me + n - 1) % n ? "Right" : `<span class="where">${cityName(c.wonder)}</span>`}<span class="where">${seatTag(s, i)}</span></small>
  <strong>${esc(c.name)}</strong> <span>${c.score_breakdown.total} VP</span>${turnMark(s, i)}</div>${stats(c, !done)}<div class="res">${resources(c, true)}</div>${miniStacks(s, c)}</button>${previewCity(s, c)}</div>`,
  )}</div>`;
   // Around the table: the players across from you on top, your neighbors at the sides, your city below.
@@ -661,7 +659,7 @@ function cityPage(s, i, seats) {
     side = sideOf(s, i);
   const place = (j) =>
     isYou(s, j) ? "You" : ({ left: "Left", right: "Right" }[sideOf(s, j)] || "") + (j === mateOf(s, s.me) ? " · Partner" : "");
-  return `<div class="review-city" data-seat="${i}" style="--tall:${Math.max(...s.cities.map((c) => cityRise(s, c)))}"><div class="seat-tabs">${map(seats, (j) => `<button type="button" data-cmd="city:${j}" class="${j === i ? "selected" : ""}" aria-pressed="${j === i}">${avatar(s.players[j].avatar ?? j)}<span>${esc(s.cities[j].name)}<small>${place(j)}</small></span></button>`)}</div>
+  return `<div class="review-city" data-seat="${i}" style="--tall:${Math.max(...s.cities.map((c) => cityRise(s, c)))}"><div class="seat-tabs">${map(seats, (j) => `<button type="button" data-cmd="city:${j}" class="${j === i ? "selected" : ""}" aria-pressed="${j === i}">${seatAvatar(s, j)}<span>${esc(s.cities[j].name)}<small>${place(j)}</small></span></button>`)}</div>
  <div class="review-head"><h3>${esc(cityName(c.wonder))} · ${c.score_breakdown.total} VP</h3>${side && s.phase === "playing" ? `<div class="versus">${conflictTag(s, i)}${market(s, i)}</div>` : ""}${shipyardRow(s, i)}</div>${cityView(s, c)}${citySummary(c)}${s.shown && i === s.partner ? partnerCards(s) : ""}</div>`;
 }
 // Partners may look at each other's hands and Leaders at any time.

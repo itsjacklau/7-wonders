@@ -28,8 +28,7 @@ from functools import lru_cache
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from seven_wonders.engine.bots.board import BOARD_WEIGHTS, BoardAwareAgent
-from seven_wonders.engine.bots.heuristic import _num
-from seven_wonders.engine.bots.strategies import _appeal_to
+from seven_wonders.engine.bots.heuristic import _appeal_to, _num
 from seven_wonders.engine.cards.content import load_content
 from seven_wonders.engine.rules.actions import Action, ActionKind
 from seven_wonders.engine.rules.game import CONFLICT_VALUE, DEFEAT_VALUE

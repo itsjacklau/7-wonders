@@ -9,9 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from seven_wonders.engine.cards.content import build_age_deck, deal_hands, deal_leaders, load_content
 from seven_wonders.engine.session import Session
 from seven_wonders.engine.text import effect_lines
+from seven_wonders.expert import MODULES
 from seven_wonders.table import lobby_boards
 
-MODULES = ["leaders", "cities", "wonderpack", "edifice", "promos", "babel", "armada"]
 
 
 def cost(c):

@@ -278,7 +278,7 @@ def standings(db, user, compare=()):
                  champion=r["id"] == champion, passed=passed(r, margin.get(r["id"], 0), bots))
             for r in rows
         ],
-        met=met, matches=matches(db, 8), target=GAMES, agent_games=AGENT_GAMES, until_placed=PLACED, each=EACH, widest=WIDEST, largest=largest(),
+        met=met, matches=matches(db, 8), target=GAMES, until_placed=PLACED, each=EACH,
     )
 
 

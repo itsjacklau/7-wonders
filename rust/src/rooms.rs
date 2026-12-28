@@ -379,6 +379,21 @@ impl Server {
         self.review_path(&format!("{code}-{number}-game"))
     }
 
+    /// The public log of a finished game.
+    pub(crate) fn log_path(&self, code: &str, number: &Value) -> PathBuf {
+        self.review_path(&format!("{code}-{number}"))
+    }
+
+    /// The turns of a seat that are worth another look.
+    pub(crate) fn hints_path(&self, code: &str, number: &Value, seat: usize) -> PathBuf {
+        self.review_path(&format!("{code}-{number}-hints-{seat}"))
+    }
+
+    /// What the choices of a seat cost.
+    pub(crate) fn choices_path(&self, code: &str, number: &Value, seat: usize) -> PathBuf {
+        self.review_path(&format!("{code}-{number}-choices-{seat}"))
+    }
+
     pub(crate) fn has_room(&self, code: &str) -> bool {
         has_save(&self.save_path(code))
     }
@@ -394,7 +409,7 @@ impl Server {
 
     pub(crate) fn store_room(&self, code: &str, room: &mut Value) -> Result<()> {
         if let Some(review) = room.as_object_mut().expect("a room").shift_remove("_review") {
-            let path = self.review_path(&format!("{code}-{}", room["round"]));
+            let path = self.log_path(code, &room["round"]);
             make_folder(path.parent().expect("a folder"))?;
             write_save(&path, &review)?;
         }
@@ -445,7 +460,7 @@ impl Server {
                 codes.insert(stem.to_string());
             }
         }
-        let known = std::mem::take(&mut *lock(&self.saved));
+        let known = lock(&self.saved).clone();
         let mut found = HashMap::new();
         let mut rooms = vec![];
         for code in codes {

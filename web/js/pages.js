@@ -1,17 +1,9 @@
 // Signing in, My games, Rulebooks and Version history.
-function releaseDate(r, includeTime = false) {
-  return new Date(r.date).toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    ...(includeTime
-      ? { hour: "numeric", minute: "2-digit", timeZoneName: "short" }
-      : {}),
-  });
-}
+const releaseTime = (r) =>
+  new Date(r.date).toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 function versionLink() {
   const latest = releases[0];
-  return `<div class="version-link">${btn("Version history · v" + esc(latest.version), "releases", "link")} <span>Updated ${esc(releaseDate(latest))}</span></div>`;
+  return `<div class="version-link">${btn("Version history · v" + esc(latest.version), "releases", "link")} <span>Updated ${esc(shortDate(latest.date, true))}</span></div>`;
 }
 function showReleases() {
   modal(`<section class="releases">
@@ -20,7 +12,7 @@ function showReleases() {
       releases,
       (r, i) => `<details${i < 3 ? " open" : ""}>
       <summary><h3>${esc(r.title)}</h3>
-      <span class="release-label"><b>v${esc(r.version)}</b>${i ? "" : "<strong>Current</strong>"}<time datetime="${esc(r.date)}">${esc(releaseDate(r, true))}</time></span></summary>
+      <span class="release-label"><b>v${esc(r.version)}</b>${i ? "" : "<strong>Current</strong>"}<time datetime="${esc(r.date)}">${esc(releaseTime(r))}</time></span></summary>
       <ul>${map(r.notes, (note) => `<li>${esc(note)}</li>`)}</ul>
     </details>`,
     )}
@@ -62,45 +54,32 @@ function signUp(register = !!invitedTo() && !remember.get("account")) {
     api(register ? "register" : "login", { name, password, ...(register && { agent: agent === "yes" }) });
   };
 }
-function records() {
+const records = () => ({ ranks: ranksPage, profile: profilePage, history: gamesPage })[page]();
+function ranksPage() {
+  const since = ranking === "players" && hub.ranks_since;
+  const actions = {
+    players: () => (counting === "every" ? btn("Create game", "nav:create", "primary") : btn("Create ranked game", "rankedGame:" + counting, "primary")),
+    networks: () => `<div class="actions">${btn("Enter an AI agent", "enterAgent")}${arena && !arena.networks.some((n) => !n.bot) ? btn("Train a network", "nav:train", "primary") : btn("Send your network", "sendNetwork", "primary")}</div>`,
+    scores: () => "",
+  }[ranking]();
+  main.innerHTML = heading("ranks", since ? "Games since " + shortDate(since * 1000, true) : "", actions) + rankingTabs();
+  if (ranking === "networks") return showArena();
+  if (ranking === "scores") return void (main.innerHTML += scoresPage());
+  const rows = hub.ranked_leaders[counting] || hub.leaders;
+  main.innerHTML += rows.length ? leaderboard(rows) : myStanding([]) + humanGuide();
+  // Far from what people press every day.
+  if (hub.admin) main.innerHTML += `<div class="actions ranks-admin">${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset the leaderboard", "resetRanks", "admin-only", !hub.leaders.length)}</div>`;
+}
+function profilePage() {
+  main.innerHTML = heading("profile", "") + profileCard();
+}
+function gamesPage() {
   const unfinished = hub.rooms.filter((r) => r.mine && r.status === "closed" && !r.finished); // admins only
-  const mine = hub.rooms.filter((r) => r.mine && !unfinished.includes(r));
   const others = hub.rooms.filter((r) => !r.mine && ["finished", "closed"].includes(r.status)); // admins only
-  const networks = page === "ranks" && ranking === "networks";
-  const people = page === "ranks" && ranking === "players";
-  const since = people && hub.ranks_since;
-  const createButton = counting !== "every" ? btn("Create ranked game", "rankedGame:" + counting, "primary") : btn("Create game", "nav:create", "primary");
-  main.innerHTML = heading(
-    page,
-    since
-      ? `Games since ${new Date(since * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-      : "",
-    networks
-      ? `<div class="actions">${btn("Enter an AI agent", "enterAgent")}${arena && !arena.networks.some((n) => !n.bot) ? btn("Train a network", "nav:train", "primary") : btn("Send your network", "sendNetwork", "primary")}</div>`
-      : people
-      ? createButton
-      : "",
-  );
-  if (page === "ranks") {
-    main.innerHTML += rankingTabs();
-    if (networks) return showArena();
-    if (!people) {
-      main.innerHTML += scoresPage();
-      return;
-    }
-    const rows = hub.ranked_leaders[counting] || hub.leaders;
-    main.innerHTML += rows.length ? leaderboard(rows) : myStanding([]) + humanGuide();
-    // Far from what people press every day.
-    if (hub.admin) main.innerHTML += `<div class="actions ranks-admin">${since ? btn("Count all games", "allRanks", "admin-only") : ""}${btn("Reset the leaderboard", "resetRanks", "admin-only", !hub.leaders.length)}</div>`;
-    return;
-  }
-  if (page === "profile") {
-    main.innerHTML += profileCard();
-    return;
-  }
-  const games = byRoom(mine);
+  const games = byRoom(hub.rooms.filter((r) => r.mine && !unfinished.includes(r)));
   const folded = (title, list, row = (r) => roomRow(r)) => (list.length ? `<details class="more-rooms" data-fold="${title}"><summary>${title} · ${list.length}</summary>${map(list, row)}</details>` : "");
-  main.innerHTML +=
+  main.innerHTML =
+    heading("history", "") +
     `<div id="how-you-play">${lately ? howYouPlay(lately) : ""}</div>` +
     '<h3 aria-level="2">Your games</h3>' +
     (map(games.slice(0, 10), gamesOfRoom) || `<div class="empty"><p>No games yet. Your scores and reports will be here.</p>${btn("Play against bots", "nav:lobby", "primary")}</div>`) +
@@ -145,9 +124,8 @@ function gamesOfRoom({ room, games }) {
 // A finished game: everyone's place and points, and what it did to your rating.
 function gameRow(r, room = "") {
   const [before, after] = r.rating || [];
-  const change = after - before;
   const rating = r.rating
-    ? `Rating ${after} <em class="${change > 0 ? "up" : change < 0 ? "down" : ""}">${change ? signed(change) : "±0"}</em>`
+    ? `Rating ${after} ${ratingChange(before, after)}`
     : r.solo ? "" : hub.ranks_since >= r.ended ? "From before the reset" : "No rating";
   const places = placesOf(r.scores);
   const id = r.code + "," + r.round;

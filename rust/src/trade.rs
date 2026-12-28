@@ -76,7 +76,8 @@ impl Market {
     }
 }
 
-fn units(required: &[(Resource, i32)]) -> Vec<Resource> {
+/// Each unit of a cost by itself.
+pub(crate) fn units(required: &[(Resource, i32)]) -> Vec<Resource> {
     required
         .iter()
         .flat_map(|&(r, n)| std::iter::repeat_n(r, n.max(0) as usize))
