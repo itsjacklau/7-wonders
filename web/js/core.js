@@ -150,7 +150,8 @@ function modal(html, pages = [], parts = []) {
 }
 // A ring shows where the keyboard is. Someone who points or taps does not need it.
 addEventListener("pointerdown", () => (document.documentElement.dataset.pointer = ""), true);
-addEventListener("keydown", () => delete document.documentElement.dataset.pointer, true);
+// A shortcut, such as the one for a screenshot, is not a step to the next button.
+addEventListener("keydown", (e) => e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift" || delete document.documentElement.dataset.pointer, true);
 $("#close").onclick = () => dialog.close();
 dialog.addEventListener("close", () => $("#video")?.pause());
 // Clicking beside a dialog closes it, unless that would throw away typed changes.

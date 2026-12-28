@@ -2,6 +2,16 @@
 // display the same instant regardless of their own deployment date.
 const releases = [
   {
+    version: "1.69.0",
+    date: "2026-12-27T22:00:33-05:00",
+    title: "No app needed",
+    notes: [
+      "Get the app now starts with what matters: the full game works in your browser, and an app is optional.",
+      "It shows the way to install for the browser you use, not for every browser.",
+      "A keyboard shortcut, such as the one for a screenshot, no longer puts an orange ring around the last button.",
+    ],
+  },
+  {
     version: "1.68.0",
     date: "2026-12-27T13:39:20-05:00",
     title: "A clearer Get the app page",
