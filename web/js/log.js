@@ -172,7 +172,7 @@ function logEvent(s, e, only) {
     (e.edifices || [])
       .flatMap((p) => p.penalties || [])
       .filter((p) => p.card).length;
-  return `<section class="turn"><h4>${eventTitle(e)}</h4>${moves}${changes}
+  return `<section class="turn" data-age="${e.age}"><h4>${eventTitle(e)}</h4>${moves}${changes}
  ${map(e.edifices || [], (p) => projectEvent(s, p, chosen, show))}
  ${e.tower ? towerEvent(s, e.tower) : ""}
  ${seaEvents(s, e, show)}

@@ -21,11 +21,6 @@ const otherWays = [
   ["Start from more", "<code>learn.py</code> is a PyTorch trainer that can also learn by copying a stronger network. After 3 minutes, one finished ahead of the Expert in 45% of the games. There are environments for Gymnasium, <code>SevenWonders-v0</code>, and PettingZoo."],
   ["Write the rules yourself", "Change the function <code>choose</code> in <code>play_agent.py</code>, then let it play the built-in bots here. It can also join a room here as an AI agent, but only trained networks can be sent here as a file.", `python3 ../web/play_agent.py --create ${location.origin} --level easy`],
 ];
-const fairness = [
-  ["The same view", "A network sees what a player in its seat sees. It never sees the hands of others or hidden cards."],
-  ["The same size", "Up to two hidden layers, each up to 512 wide. It chooses from what it sees now and does not try moves ahead."],
-  ["The same games", "At least 400 games with random opponents, seats, Wonders, cards and expansions. The leaderboard says which networks started from the Expert."],
-];
 const learning = [
   ["It plays itself", "Thousands of games, with every seat played by the same network."],
   ["It sees who won", "First place is worth the most, and last place the least."],
@@ -80,8 +75,7 @@ function showTraining() {
     `<section class="train">
  <div class="train-start"><p>${trainWay === "own" ? "You get the game and a simple example. How you train is up to you." : "It takes about 15 minutes. You do not need to know anything about AI."}</p>${choices("trainWay", { own: "Your own method", ready: "Our trainer", agent: "An AI agent" }, trainWay, "How to start")}</div>
  <ol class="train-steps">${map(trainingSteps(), ([title, text, body, id], i) => `<li${id ? ` id="${id}"` : ""}><b class="step-number">${i + 1}</b><div><h3 aria-level="2">${title}</h3><p>${text}</p></div><div>${body}</div></li>`)}</ol>
- <h2>The same for everyone</h2>
- <ul class="train-tiles">${map(fairness, ([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`)}</ul>
+ <p class="train-limits">A network has up to two hidden layers of up to 512, sees only what a player in its seat sees, and does not try moves ahead. It plays at least 400 random games. The leaderboard says which ones started from the Expert.</p>
  ${trainWay === "own" ? "" : `<h2>What to expect</h2>
  <div class="train-goals"><p>How often a network finishes ahead of the Expert bot. Pass 50% and yours is the stronger one.</p>
  <dl>${map(trainingResults, ([time, ahead, note]) => `<div><dt>${time}${note ? ` <small>${note}</small>` : ""}</dt><dd>${meter(ahead)}</dd></div>`)}</dl><p>Measured on an Apple M5. Older computers need more time.</p></div>

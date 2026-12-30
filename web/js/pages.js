@@ -1,9 +1,9 @@
-// Signing in, My games, Rulebooks and Version history.
+// Signing in, My games, How to play and Version history.
 const releaseTime = (r) =>
   new Date(r.date).toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 function versionLink() {
   const latest = releases[0];
-  return `<div class="version-link">${btn("Version history · v" + esc(latest.version), "releases", "link")} <span>Updated ${esc(shortDate(latest.date, true))}</span></div>`;
+  return `<div class="version-link">${btn("Version history · v" + esc(latest.version), "releases", "link")} <span>Updated ${esc(shortDate(latest.date, true))}</span>${pageLink("credits", "Credits")}</div>`;
 }
 function showReleases() {
   modal(`<section class="releases">
@@ -137,9 +137,6 @@ function gameRow(r, room = "") {
 }
 // Places by points, then coins. Equal players share one.
 const placesOf = (scores) => scores.map((p) => 1 + scores.filter((q) => q.vp > p.vp || (q.vp === p.vp && (q.coins || 0) > (p.coins || 0))).length);
-function library() {
-  main.innerHTML =
-    page === "rules"
-      ? heading(page, "Videos and short explanations", btn("Card guide", "catalog")) + rulesPage()
-      : heading(page, "The publisher’s own rules, as PDF files") + rulebooksPage();
+function showRules() {
+  main.innerHTML = heading("rules", "Videos, short explanations and the publisher’s rulebooks", btn("Card guide", "catalog")) + rulesPage();
 }

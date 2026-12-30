@@ -4,7 +4,7 @@
   inset: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  background: var(--surface-3);
+  background: linear-gradient(var(--sky), var(--page));
   color: var(--text);
 }
 /* The page behind does not scroll along. */
@@ -25,7 +25,7 @@ html[data-replay] {
 }
 #replay > header h2 {
   margin: 0;
-  color: inherit;
+  color: var(--age);
   font-size: var(--text-xl);
 }
 #replay > header small {
@@ -237,6 +237,7 @@ html[data-replay] {
   border-left: 1px solid var(--line);
   display: flex;
   align-items: flex-end;
+  color: var(--age);
   font-size: var(--text-xs);
   line-height: 1;
 }
@@ -328,8 +329,8 @@ html[data-replay] {
   text-transform: none;
 }
 .replay-ages button.now {
-  background: var(--surface-3);
-  color: var(--text);
+  background: var(--age);
+  color: var(--on-deep);
 }
 @media (max-width: 900px) {
   .replay-stage {

@@ -91,11 +91,6 @@ function dismissTip(all) {
     remember.set("tips", false);
   } else if (shownTip) markSeen();
 }
-function restartTips() {
-  shownTip = null;
-  remember.set("tips", []);
-  notify("Tips will show again in your next game.");
-}
 
 // -- Why the coach may like a move -----------------------------------------------
 // The network cannot explain itself. These are facts about the table that speak for the move.
@@ -153,7 +148,7 @@ function ageRecap(s, previous) {
     siege
       ? `<span class="duel ${siege.held[i] ? "win" : "lose"}">${siege.held[i] ? "Held" : "Fell"} <small>${siege.defense[i]} of ${siege.strength}</small></span>`
       : tokens.length ? map(tokens, (v) => warPoints(v)) : "<small>No tokens</small>";
-  modal(`<div class="recap"><h2>Age ${numerals[age]} is over</h2>
+  modal(`<div class="recap"><h2 data-age="${age}"><span class="age-seal" aria-hidden="true">${numerals[age]}</span>Age ${numerals[age]} is over</h2>
  <table><thead><tr><th>Player</th><th>${siege ? "Siege" : "Conflicts"}</th><th>This Age</th><th>Points</th></tr></thead><tbody>${map(rows, (r) => `<tr class="${isYou(s, r.i) ? "mine" : ""}"><th scope="row">${avatar(s.players[r.i].avatar ?? r.i)}${logName(s, r.i)}</th><td>${result(r)}</td><td>${signed(r.gain) || "0"}</td><td><b>${r.points}</b></td></tr>`)}</tbody></table>
  ${siege ? `<p>${count(siege.walls, "wall")} left. The table loses when none stand.</p>` : ""}
  ${decree ? `<p><b>Decree for Age ${numerals[s.age]}: ${esc(decree.name)}.</b> ${esc(decree.text)}.</p>` : ""}
@@ -187,16 +182,14 @@ function storyOf(s) {
     if (!k || steps[k + 1]?.age !== e.age) return;
     e.points.forEach((v, i) => {
       const gain = v - steps[k - 1].points[i];
-      if (what(e, i) && gain > (best?.gain || 0)) best = { gain, i, e };
+      if (what(e, i) && gain > (best?.gain || 0)) best = { gain, i, e, move: what(e, i) };
     });
   });
-  const gap = rows[0].breakdown.total - rows[1].breakdown.total;
   const facts = [
     !s.siege && !s.teams && lead && ["Turning point", `${logName(s, winner)} took the lead for good`, when(lead) + (what(lead, winner) ? ` · ${what(lead, winner)}` : "")],
-    best && ["Best move", `${logName(s, best.i)} gained ${count(best.gain, "point")}`, `${when(best.e)} · ${what(best.e, best.i)}`],
-    !s.siege && !s.teams && ["Margin", gap ? count(gap, "point") : "Decided by coins", `Ahead of ${s.players[rows[1].seat].name}`],
+    best && ["Best move", `${logName(s, best.i)} gained ${count(best.gain, "point")}`, `${when(best.e)} · ${best.move}`],
   ].filter(Boolean);
-  return { facts, steps, rows };
+  return { facts, best, steps, rows };
 }
 function gameStory(s) {
   const story = storyOf(s);
@@ -204,66 +197,8 @@ function gameStory(s) {
   const goals = s.ambitions
     ? `<h3>Ambitions</h3><ul class="goals">${map(s.ambitions, (a, i) => `<li class="${a.met ? "met" : ""}">${seatAvatar(s, i)}<span><b>${logName(s, i)} · ${esc(a.name)}</b>${esc(a.text)}</span><strong>${a.met ? "+" + a.points : `${a.now} of ${a.target}`}</strong></li>`)}</ul>`
     : "";
-  return `<section class="story" aria-label="The story of this game"><div class="story-facts">${map(story.facts, ([label, head, note]) => `<div><small>${label}</small><b>${head}</b><span>${esc(note)}</span></div>`)}</div>${goals}
- <div class="actions">${btn("Share a picture", "sharePicture")}</div></section>`;
+  return `<section class="story" aria-label="The story of this game"><div class="story-facts">${map(story.facts, ([label, head, note]) => `<div><small>${label}</small><b>${head}</b><span>${esc(note)}</span></div>`)}<div class="actions">${btn("Share a picture", "sharePicture")}</div></div>${goals}</section>`;
 }
-// Drawn from the numbers alone: everyone's points through the game and the final places.
-function storyPicture(s) {
-  const { facts, steps, rows } = storyOf(s);
-  const canvas = Object.assign(document.createElement("canvas"), { width: 1200, height: 630 }),
-    ink = canvas.getContext("2d");
-  const write = (text, x, y, size, weight = 500, color = "#161b26", align = "left") => {
-    ink.font = `${weight} ${size}px Figtree, sans-serif`;
-    ink.fillStyle = color;
-    ink.textAlign = align;
-    ink.fillText(text, x, y);
-  };
-  ink.fillStyle = "#f5f6f8";
-  ink.fillRect(0, 0, 1200, 630);
-  ink.fillStyle = "#b9440f";
-  ink.fillRect(0, 0, 12, 630);
-  const name = (c) => (c.name.length > 14 ? c.name.slice(0, 13) + "…" : c.name);
-  const title = resultText(s, rows)[0];
-  write(title.length > 36 ? title.slice(0, 35) + "…" : title, 60, 92, 54, 600);
-  write(`${rows.length} players · ${s.variants?.length ? ruleNames(s.variants) : "Final points"}`, 60, 132, 24, 400, "#4a5365");
-  const places = rowPlaces(rows);
-  rows.forEach((c, k) => {
-    const y = 200 + k * 50;
-    ink.fillStyle = seatColors[c.seat];
-    ink.beginPath();
-    ink.arc(72, y - 9, 10, 0, 7);
-    ink.fill();
-    write(`${places[k]}. ${name(c)}`, 98, y, 28, k ? 500 : 600);
-    write(c.breakdown.total, 440, y, 30, 600, "#161b26", "right");
-  });
-  const all = steps.flatMap((e) => e.points), top = Math.max(...all, 1), low = Math.min(...all, 0);
-  const x = (k) => 520 + (620 * k) / (steps.length - 1), y = (v) => 520 - (340 * (v - low)) / (top - low);
-  ink.strokeStyle = "#cfd4dd";
-  ink.lineWidth = 2;
-  ink.strokeRect(520, 170, 620, 350);
-  ink.lineWidth = 5;
-  ink.lineJoin = "round";
-  for (const { seat } of [...rows].reverse()) {
-    ink.strokeStyle = seatColors[seat];
-    ink.beginPath();
-    steps.forEach((e, k) => ink[k ? "lineTo" : "moveTo"](x(k), y(e.points[seat])));
-    ink.stroke();
-  }
-  // The names on the page can say "You", so the picture uses its own words.
-  const best = facts.find(([label]) => label === "Best move");
-  if (best) write(`Best move: ${best[2]}`, 60, 590, 24, 500, "#4a5365");
-  return canvas;
-}
-async function sharePicture(s) {
-  await document.fonts.ready;
-  const blob = await new Promise((done) => storyPicture(s).toBlob(done, "image/png"));
-  const file = new File([blob], `game-${s.code}.png`, { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches)
-    return navigator.share({ files: [file] }).catch(() => {}); // closing the share sheet is not an error
-  download(blob, file.name);
-  notify("Picture saved");
-}
-
 // -- House rules at the table -------------------------------------------------------------
 function modeChips(s) {
   const chip = (cls, label, head, note = "", title = "") => `<div class="expansion mode ${cls}" title="${esc(title)}"><span><small>${label}</small><strong>${head}</strong></span>${note ? `<span class="mode-note">${note}</span>` : ""}</div>`;

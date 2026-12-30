@@ -8,7 +8,7 @@ use seven_wonders::error::{Error, Result};
 use std::path::Path;
 
 mod common;
-use common::folder::{rows, Folder};
+use common::folder::{rows, Folder, Pause};
 use common::recorded::{each, same};
 
 /// The key of a photo is random.
@@ -119,8 +119,9 @@ fn check(all: &Value) -> std::result::Result<(), String> {
     let sql = "INSERT INTO networks (id, uid, name, digest, agent) VALUES (9, 1, 'Agent', 'agent 9', ?)";
     db.execute(sql, [pass]).unwrap();
     db.execute("INSERT INTO admins VALUES (2)", []).unwrap();
-    let mut sessions = vec![];
+    let (mut sessions, mut pause) = (vec![], Pause::new());
     for (k, step) in all["steps"].as_array().unwrap().iter().enumerate() {
+        pause.keep_online(&folder.file());
         let ours = match with(path, |a| answer(a, &step[0], &mut sessions)) {
             Ok(got) => json!({ "ok": got }),
             Err(Error::Refused(why)) => json!({ "refused": why }),

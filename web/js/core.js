@@ -95,9 +95,11 @@ const nights = {
   Catan: "catan",
   Siracusa: "syracuse",
 };
+// Our own painting of every Wonder.
+const nightView = (w) => `/art/${ownBoards[cityName(w)] || nights[cityName(w)] + "-night"}.jpg`;
 const boardArt = (w, side = "A") =>
   !printedArt && (scene(w) > 1 || ["Rome", "Abu Simbel", "Catan"].includes(cityName(w)))
-    ? `url("/art/${ownBoards[cityName(w)] || nights[cityName(w)] + "-night"}.jpg")`
+    ? `url("${nightView(w)}")`
     :  side === "B" && nights[cityName(w)]
     ? `url("/art/${nights[cityName(w)]}-night.jpg")`
     : vistas[cityName(w)]
@@ -225,21 +227,49 @@ dialog.addEventListener("click", (e) => {
   box.textContent = "Save your changes, or close this with the × button.";
   box.scrollIntoView({ block: "nearest" });
 });
-// On a touch screen, a swipe to the side goes to the next card and a swipe down closes the window.
-let swipe = null;
-dialog.addEventListener("touchstart", (e) => {
-  const [t] = e.touches;
-  const sideways = (el) => el && el !== dialog && (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX) || sideways(el.parentElement));
-  const busy = e.touches.length > 1 || e.target.closest("input, select, textarea, video") || sideways(e.target);
-  swipe = busy ? null : { x: t.clientX, y: t.clientY, top: dialog.scrollTop <= 0, at: e.timeStamp };
-}, { passive: true });
-dialog.addEventListener("touchend", (e) => {
-  if (!swipe || e.touches.length || e.timeStamp - swipe.at > 1000) return;
-  const x = e.changedTouches[0].clientX - swipe.x,
-    y = e.changedTouches[0].clientY - swipe.y;
-  if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) $(`dialog[open] [data-cmd="browse:${x < 0 ? 1 : -1}"]`)?.click();
-  else if (swipe.top && y > 90 && y > 2 * Math.abs(x) && dialog.dataset.edited == null) dialog.close();
-}, { passive: true });
+// On a touch screen, a swipe to the side goes to the next card. Pulled down, a window follows your finger and closes.
+function swipes(sheet, close, stays) {
+  let touch = null;
+  const within = (el, test) => el && (test(el) || (el !== sheet && within(el.parentElement, test)));
+  const sideways = (el) => el !== sheet && el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX);
+  const slide = (from, to) =>
+    sheet.animate({ translate: [`0 ${from}`, `0 ${to}`] }, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160, easing: "ease-out" }).finished;
+  sheet.addEventListener("touchstart", (e) => {
+    const [{ clientX: x, clientY: y }] = e.touches;
+    sheet.style.translate = ""; // a second finger lets go of it
+    const busy = e.touches.length > 1 || e.target.closest("input, select, textarea, video") || within(e.target, sideways);
+    touch = busy ? null : { x, y, at: e.timeStamp, top: !stays() && !within(e.target, (el) => el.scrollTop > 0) };
+  }, { passive: true });
+  sheet.addEventListener("touchmove", (e) => {
+    if (!touch) return;
+    const x = e.touches[0].clientX - touch.x,
+      y = e.touches[0].clientY - touch.y;
+    touch.pulled ??= touch.top && y > Math.abs(x);
+    if (!touch.pulled) return;
+    if (e.cancelable) e.preventDefault();
+    touch.down = Math.max(0, y);
+    sheet.style.translate = `0 ${touch.down}px`;
+  }, { passive: false });
+  const release = async (e) => {
+    if (!touch || e.touches.length) return;
+    const { x, y, at, pulled, down } = touch,
+      time = e.timeStamp - at,
+      side = e.changedTouches[0].clientX - x;
+    touch = null;
+    if (pulled) {
+      sheet.style.translate = "";
+      const enough = e.type === "touchend" && (down > 120 || (down > 40 && down / time > 0.5));
+      await slide(down + "px", enough ? "100%" : "0px");
+      if (enough) close();
+    } else if (time < 1000 && Math.abs(side) > 60 && Math.abs(side) > 2 * Math.abs(e.changedTouches[0].clientY - y))
+      sheet.querySelector(`[data-cmd="browse:${side < 0 ? 1 : -1}"]`)?.click();
+  };
+  sheet.addEventListener("touchend", release, { passive: true });
+  sheet.addEventListener("touchcancel", release, { passive: true });
+}
+swipes(dialog, () => dialog.close(), () => dialog.dataset.edited != null);
+// The log and the chat are such windows on a phone only.
+for (const box of [$("#game-log"), $("#chat")]) swipes(box, () => (box.hidden = true), () => !matchMedia(phoneScreen).matches);
 dialog.addEventListener("input", (e) => {
   if (e.target.form?.querySelector(".error")) dialog.dataset.edited = "";
 });
@@ -251,6 +281,8 @@ const paths = {
     "M1 8V6L12 1l11 5v2ZM3 10h3v8H3Zm7.5 0h3v8h-3Zm7.5 0h3v8h-3ZM1 20h22v3H1Z",
   create:
     "M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22M10.6 5h2.8v5.6H19v2.8h-5.6V19h-2.8v-5.6H5v-2.8h5.6Z",
+  laurel:
+    "M13.35 20.49Q14.65 22.82 17.73 22.68Q15.99 20.14 13.35 20.49ZM13.35 20.49Q16.01 20.33 17.23 17.5Q14.17 17.96 13.35 20.49ZM16.93 19.04Q19.03 20.56 21.63 19.09Q19.06 17.56 16.93 19.04ZM16.93 19.04Q19.22 17.82 19.02 14.83Q16.53 16.48 16.93 19.04ZM19.52 16.17Q22 16.65 23.58 14.23Q20.7 13.94 19.52 16.17ZM19.52 16.17Q21.03 14.15 19.55 11.67Q18.03 14.14 19.52 16.17ZM20.59 12.45Q22.97 11.87 23.27 9.09Q20.62 10 20.59 12.45ZM20.59 12.45Q21.1 10.06 18.73 8.57Q18.4 11.36 20.59 12.45ZM19.92 8.64Q21.78 7.16 20.81 4.64Q18.85 6.51 19.92 8.64ZM19.92 8.64Q19.4 6.32 16.7 6.1Q17.54 8.67 19.92 8.64ZM17.64 5.51Q17.65 3.2 15.11 2.54Q15.36 5.15 17.64 5.51ZM10.65 20.49Q8.01 20.14 6.27 22.68Q9.35 22.82 10.65 20.49ZM10.65 20.49Q9.83 17.96 6.77 17.5Q7.99 20.33 10.65 20.49ZM7.07 19.04Q4.94 17.56 2.37 19.09Q4.97 20.56 7.07 19.04ZM7.07 19.04Q7.47 16.48 4.98 14.83Q4.78 17.82 7.07 19.04ZM4.48 16.17Q3.3 13.94 0.42 14.23Q2 16.65 4.48 16.17ZM4.48 16.17Q5.97 14.14 4.45 11.67Q2.97 14.15 4.48 16.17ZM3.41 12.45Q3.38 10 0.73 9.09Q1.03 11.87 3.41 12.45ZM3.41 12.45Q5.6 11.36 5.27 8.57Q2.9 10.06 3.41 12.45ZM4.08 8.64Q5.15 6.51 3.19 4.64Q2.22 7.16 4.08 8.64ZM4.08 8.64Q6.46 8.67 7.3 6.1Q4.6 6.32 4.08 8.64ZM6.36 5.51Q8.64 5.15 8.89 2.54Q6.35 3.2 6.36 5.51Z",
   ranks:
     "M6 2h12v2h5v3c0 4-3 7-7 7l-2 2v3h4v3H6v-3h4v-3l-2-2C4 14 1 11 1 7V4h5ZM3 6c0 3 1 5 4 6L6 6Zm15 0-1 6c3-1 4-3 4-6Z",
   history:

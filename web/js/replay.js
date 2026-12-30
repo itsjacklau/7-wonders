@@ -118,7 +118,7 @@ function raceLines(frames, at, seat) {
   const ticks = Array.from({ length: (top - low) / step + 1 }, (_, k) => low + k * step);
   return `${map(ticks, (vp) => `<span class="race-tick" style="top:${y(vp)}%">${vp}</span>`)}${map([1, 2, 3], (age) => {
    const from = frames.findIndex((f) => f.age === age);
-   return from < 0 ? "" : `<span class="race-age" style="left:${x(from)}%">${numerals[age]}</span>`;
+   return from < 0 ? "" : `<span class="race-age" data-age="${age}" style="left:${x(from)}%">${numerals[age]}</span>`;
  })}
  <svg role="img" aria-label="Points of every player at each step" viewBox="0 0 100 100" preserveAspectRatio="none">${map(seats, (i) => `<g style="--seat:${seatColors[i]}"${i === seat ? ' class="selected"' : ""}><g class="ahead">${line(i, at, last)}</g>${line(i, 0, at)}</g>`)}</svg>
  ${map(seats, (i) => `<i class="race-dot" style="--seat:${seatColors[i]};left:${x(at)}%;top:${y(frames[at].points[i])}%"></i>`)}`;
@@ -176,7 +176,7 @@ function openReplay(g, about) {
  )}</div>
  <div class="replay-line"><div class="replay-ages">${map([0, 1, 2, 3], (age) => {
    const steps = replay.frames.filter((f) => f.age === age).length;
-   return steps ? `<button type="button" style="flex-grow:${steps}" data-cmd="replayAge:${age}">${age ? "Age " + numerals[age] : "<span class='sr'>Setup</span>"}</button>` : "";
+   return steps ? `<button type="button" style="flex-grow:${steps}" data-age="${age}" data-cmd="replayAge:${age}">${age ? "Age " + numerals[age] : "<span class='sr'>Setup</span>"}</button>` : "";
  })}</div><input type="range" min="0" max="${replay.frames.length - 1}" step="1" aria-label="Step of the game"></div></footer>`;
   box.hidden = false;
   root.dataset.replay = "";
@@ -231,6 +231,7 @@ function showFrame(at) {
   const slider = $("#replay input");
   slider.value = replay.at;
   slider.setAttribute("aria-valuetext", frame.title);
+  $("#replay").dataset.age = frame.age;
   for (const b of $("#replay .replay-ages").children)
     b.classList.toggle("now", b.dataset.cmd === "replayAge:" + frame.age);
   const end = replay.at === frames.length - 1;

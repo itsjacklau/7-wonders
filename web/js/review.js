@@ -93,8 +93,8 @@ function inShort(s, rows, seat, found) {
   return `<section class="in-short">${seat === mySeat(s) ? "" : resultLine(s, rows, seat)}<ul>
  ${biggest.length ? line("", ahead ? "Where the lead came from" : "Where the gap came from", biggest.map(points).join(" and ")) : ""}
  ${ages.length > 1 && ages[0].v !== ages[0].w ? line("", "When", `Most of it in Age ${numerals[ages[0].i + 1]}: ${minus(ages[0].v)} points against ${minus(ages[0].w)}`) : ""}
- ${better || strong ? line("strong", "Went well", [better && `${points(better)} against ${logName(s, other.seat, "you")}.`, strong && `${strong.label}: ${habitNumber(strong, strong.mine)}. The Expert bot: ${habitNumber(strong, strong.expert)} on average.`].filter(Boolean).join(" ")) : ""}
- ${weak ? line("weak", "Work on this next", `<b>${weak.label}: ${habitNumber(weak, weak.mine)}.</b> The Expert bot: ${habitNumber(weak, weak.expert)} on average. ${weak.tip}`) : ""}</ul></section>`;
+ ${better || strong ? line("strong", "Went well", [better && `${points(better)} against ${logName(s, other.seat, "you")}.`, strong && `${strong.label}: ${habitNumber(strong, strong.mine)}. The Expert bot averages ${habitNumber(strong, strong.expert)}.`].filter(Boolean).join(" ")) : ""}
+ ${weak ? line("weak", "Work on this next", `<b>${weak.label}: ${habitNumber(weak, weak.mine)}.</b> The Expert bot averages ${habitNumber(weak, weak.expert)}. ${weak.tip}`) : ""}</ul></section>`;
 }
 
 // -- Points through the game ---------------------------------------------------------------------

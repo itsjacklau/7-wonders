@@ -5,7 +5,6 @@ const titles = {
   create: "Create game",
   ranks: "Leaderboard",
   history: "My games",
-  library: "Rulebooks",
   rules: "How to play",
   train: "Train an AI",
   app: "Get the app",
@@ -13,6 +12,8 @@ const titles = {
   credits: "Credits",
   logout: "Log out",
 };
+// The credits are at the bottom of the lobby.
+const menu = Object.entries(titles).filter(([k]) => k !== "credits");
 const heading = (k, subtitle, action = "") =>
   `<div class="topline"><div><h1>${icon(k)}${titles[k]}</h1>${subtitle && `<div>${subtitle}</div>`}</div>${action}</div>`;
 const panelError = (message) => {
@@ -25,17 +26,17 @@ const panelError = (message) => {
     notify(message);
   }
 };
-// Every page has its own address, so it can be opened, shared and reached with Back. The server knows them too: PAGES in server.py.
-const pagePaths = { lobby: "/", create: "/create", ranks: "/leaderboard", history: "/games", library: "/rulebooks", rules: "/how-to-play", train: "/train-an-ai", app: "/get-the-app", credits: "/credits", profile: "/profile" };
+// Every page has its own address, so it can be opened, shared and reached with Back. The server knows them too: PAGES in server.rs.
+const pagePaths = { lobby: "/", create: "/create", ranks: "/leaderboard", history: "/games", rules: "/how-to-play", train: "/train-an-ai", app: "/get-the-app", credits: "/credits", profile: "/profile" };
 const boardPaths = { players: "", networks: "/agents", scores: "/scores" }, countingPaths = { every: "", base: "/ranked-base", all: "/ranked-all" };
 const roomPath = (code, round) => "/room/" + code + (round ? "/" + round : "");
 const address = () => (state ? roomPath(state.code, state.past && state.round) : (pagePaths[page] || "/") + (page === "ranks" ? boardPaths[ranking] + (ranking === "scores" ? "" : countingPaths[counting]) : ""));
 function visit(path, how = "push") {
   if (path !== location.pathname + location.hash) history[how + "State"](null, "", path);
 }
-// Show the page of an address. Links from before version 1.41 were /#CODE and /#rules-edifice.
+// Show the page of an address. Links from before version 1.41 were /#CODE and /#rules-edifice, and the rulebooks had their own page.
 function openAddress(path) {
-  const [, first, second, third] = path.replace("/#rules-", "/how-to-play/").replace("/#", "/room/").split("/");
+  const [, first, second, third] = path.replace("/#rules-", "/how-to-play/").replace(/^\/rulebooks\/?$/, "/how-to-play").replace("/#", "/room/").split("/");
   if (first === "room" && second) {
     const room = second.toUpperCase();
     if (state?.code === room && (state.past ? state.round : 0) === (+third || 0)) return;
@@ -80,12 +81,12 @@ const pageLink = (k, content, attributes = "", cmd = "nav:" + k, to = pagePaths[
 function morePages() {
   // During a game the bar is hidden, so then every page is here.
   const table = page === "playing";
-  const pages = Object.entries(titles).filter(([k]) => (table ? k !== "create" : !phoneMenu.includes(k)));
+  const pages = menu.filter(([k]) => (table ? k !== "create" : !phoneMenu.includes(k)));
   modal(`<h2>${table ? "Menu" : "More"}</h2><div class="more-list">${map(pages, ([k, n]) => pageLink(k, `${k === "profile" ? avatar(hub.avatar) : icon(k)}<span>${n}</span>`, k === page ? 'aria-current="page"' : ""))}</div>${table && state.phase === "playing" && !state.watching ? btn(state.solo ? "End this practice game" : "Leave this game", "leaveRoom", "wide") : ""}`);
 }
 function navigation() {
   const game = unfinishedGame();
-  $("#rail").innerHTML = map(Object.entries(titles), ([k, n]) => {
+  $("#rail").innerHTML = map(menu, ([k, n]) => {
     const resume = k === "create" && game;
     if (resume) n = "Resume";
     const active = resume ? state?.code === game : k === page;
@@ -95,9 +96,14 @@ function navigation() {
       `aria-label="${resume ? "Resume game" : n}" class="${active ? "active" : ""}${phoneMenu.includes(k) ? "" : " extra"}"${active ? ' aria-current="page"' : ""}`,
       ...(resume ? ["open:" + game, roomPath(game)] : []),
     );
-  }) + `<button type="button" class="phone-chat" data-cmd="roomChat">${icon("chat")}<span>Chat</span></button><button type="button" class="more-pages${phoneMenu.includes(page) || !titles[page] ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog" aria-label="More pages">${icon("more")}<span>More</span></button>`;
+  }) + `<button type="button" class="phone-chat" data-cmd="roomChat">${icon("chat")}<span>Chat</span></button><button type="button" class="more-pages${phoneMenu.includes(page) || !menu.some(([k]) => k === page) ? "" : " active"}" data-cmd="morePages" aria-haspopup="dialog" aria-label="More pages">${icon("more")}<span>More</span></button>`;
   $("#talk").hidden = false;
   $("#talk").innerHTML = icon("chat");
+}
+// The table has the colors of its Age, and so has the bar of a phone's browser.
+function showAge(age) {
+  root.dataset.age = age;
+  $('[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--sky");
 }
 function screen(key) {
   hidePeek();
@@ -107,6 +113,7 @@ function screen(key) {
   page = key;
   document.title = (key !== "lobby" && titles[key] ? titles[key] + " · " : "") + "7 Wonders";
   document.body.className = key;
+  showAge("");
   window.scrollTo(0, 0);
   if (hub) navigation();
 }
@@ -128,7 +135,7 @@ function go(key, how = "push") {
     main.innerHTML = heading(key, "") + creditsPage();
     creditsPictures();
   }
-  else library();
+  else showRules();
 }
 // An answer with the rooms and the records: the lobby and the pages around it. Returns what to do next, if anything.
 function showRooms(s, op) {
@@ -196,6 +203,7 @@ function showTable(s, op, props) {
   if (previous?.phase !== s.phase)
     screen(["lobby", "setup"].includes(s.phase) ? "table" : s.phase);
   else if (op === "pick" && previous.step !== s.step) window.scrollTo(0, 0);
+  if (s.phase === "playing") showAge(s.age);
   code = s.code;
   // A link to the game that is still on the table leads to the room, and Back must not lead to that link again.
   visit(roomPath(code), location.pathname === roomPath(code, s.round) ? "replace" : "push");
@@ -291,9 +299,6 @@ async function api(op, props = {}, background = false) {
       step: state?.step,
       round: state?.round,
       playing: atTable(),
-      legacy: target
-        ? sessionStorage[target] || localStorage[target]
-        : undefined,
       ...props,
     }, held?.signal);
     if (request !== serial) return;
@@ -773,8 +778,6 @@ document.addEventListener("click", async (e) => {
       el.closest(".tip").remove();
       notify("You can turn tips on again in How to play.");
       return fitHand();
-    case "tipsOn":
-      return restartTips();
     case "morePages":
       return morePages();
     case "reviewView":

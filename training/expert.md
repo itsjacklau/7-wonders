@@ -17,7 +17,7 @@ The Expert is four files in `game/`. All have two hidden layers of 512. Each pla
 | `expert-all.bin` | all-c4 | Five or more expansions with Armada | It finishes ahead of `expert.bin` in 52% of its own games, and in only 19% of base games |
 | `expert.bin` | mix-c3 | All other mixes, and teams | The games of the other three |
 
-A `.bin` file here and a `.net` file from the trainer have the same format. These four are exact copies of the trained networks, so you can continue from them. The older networks, such as `all-c3.net` and the wide ones, are only in `training/examples/overnight/` on the Mac that trained them. Git does not have them, so copy that folder before you replace the computer.
+A `.bin` file here and a `.net` file from the trainer have the same format. These four are exact copies of the trained networks, so you can continue from them. The older networks, such as `all-c3.net` and the wide ones, are only in `training/examples/overnight/` on the Mac that trained them. Git does not have them. A copy from December 29, 2026 is in the owner's private archive, so save the folder again after more training.
 
 ## How strong is it?
 

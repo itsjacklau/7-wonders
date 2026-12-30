@@ -73,6 +73,29 @@ fn views_follow_pending_picks_and_replay_from_the_save() {
     assert!(home.done("sync", &guest, json!({}))["pick"].is_null());
 }
 
+/// The server keeps 64 tables in memory. The oldest one leaves, and comes back from its save.
+#[test]
+fn a_game_goes_on_after_many_others() {
+    let mut home = Home::new();
+    let [host] = home.people(["Host"]);
+    let start = json!({ "mode": "random", "sides": "A" });
+    home.with_bots(&host, start.clone());
+    home.pick(&host);
+    let (first, before) = (home.code.clone(), home.done("sync", &host, json!({})));
+    for k in 0..65 {
+        if k % 10 == 0 {
+            home.wait(601.0); // nobody can open many games at once
+        }
+        home.with_bots(&host, start.clone());
+    }
+    home.code = first;
+    let after = home.done("sync", &host, json!({}));
+    for part in ["round", "step", "hand", "players", "journal"] {
+        assert_eq!(after[part], before[part], "{part}");
+    }
+    home.finish(&host, after);
+}
+
 #[test]
 fn a_choice_can_change_until_everyone_has_chosen() {
     let (home, people, first) = Home::three(json!({ "sides": "A" }));

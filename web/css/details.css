@@ -14,22 +14,8 @@
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border: 2px solid #f1d396;
-  border-radius: 50%;
-  outline: 1px solid #7c5723;
-  background: radial-gradient(circle at 35% 28%, #b98549, #7a4518 72%);
-  color: #fff4d3;
-  font: var(--strong) var(--text-xl)/1 var(--font);
+  font: var(--regular) var(--text-xl)/1 var(--title);
   text-shadow: 0 1px 2px #0008;
-}
-.age-seal.age-2 {
-  background: radial-gradient(circle at 35% 28%, #5f93bd, #1f4d74 72%);
-}
-.age-seal.age-3 {
-  background: radial-gradient(circle at 35% 28%, #a86cba, #5b2a6d 72%);
-}
-.age-seal.age-0 {
-  background: radial-gradient(circle at 35% 28%, #5c8f78, #1f4a39 72%);
 }
 .age-seal svg {
   width: 1.5rem;
@@ -41,10 +27,11 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 0.625rem;
-  font-size: var(--text-xl);
-  line-height: 1.15;
+  color: var(--age);
+  font: var(--regular) var(--text-2xl)/1.05 var(--title);
 }
 .turn-head .step {
+  color: var(--text);
   font: var(--medium) var(--text-md)/1.2 var(--font);
   letter-spacing: 0;
   text-transform: none;
@@ -67,11 +54,12 @@
   border-radius: 50%;
 }
 .pips .past {
-  background: var(--line-strong);
+  background: var(--age-light);
+  border-color: var(--age-light);
 }
 .pips .now {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--age);
+  border-color: var(--age);
 }
 .passing {
   display: inline-flex;

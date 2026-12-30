@@ -176,14 +176,14 @@ fn the_lobby_chat_shows_what_was_said_while_you_were_online() {
 }
 
 #[test]
-fn upgrade_before_draft_creation() {
+fn a_page_from_an_older_version_has_to_reload() {
     let home = Home::new();
     let host = home.register("Tester");
-    let old = json!({ "as": "Tester", "mode": "draft", "sides": "free" });
-    assert_eq!(home.send("create", &host, old.clone())["refresh"], true);
     let expansions = json!(["cities", "leaders", "wonderpack"]);
-    let more = json!({ "build": "test", "expert": true, "bonus": true, "expansions": expansions });
-    let current = with(old, more);
+    let current = json!({
+        "as": "Tester", "build": "test", "mode": "draft", "sides": "free", "expert": true, "bonus": true,
+        "expansions": expansions,
+    });
     let protocol = |number: u64| with(current.clone(), json!({ "clientProtocol": number }));
     assert_eq!(home.send("create", &host, protocol(1))["refresh"], true);
     assert_eq!(home.lobby(&host)["rooms"], json!([]));

@@ -647,9 +647,10 @@ body.playing main {
   margin: 0 2px 0.25rem 0;
   font-size: var(--text-md);
 }
+.table main > .bar h2,
 .playing main > .bar h2,
 .finished main > .bar h2 {
-  font-size: clamp(1.1875rem, 2.6vw, 1.6875rem);
+  font: var(--regular) clamp(1.1875rem, 2.6vw, 1.6875rem)/1.2 var(--title);
   margin: 0;
 }
 @media (min-width: 801px) {

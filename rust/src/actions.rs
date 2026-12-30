@@ -1,6 +1,6 @@
 //! What people do in a room, and what their pages show of it.
 
-use crate::accounts::{self, digest, same_secret, Uid};
+use crate::accounts::{self, Uid};
 use crate::arena;
 use crate::directory::{or, ANOTHER_TRY};
 use crate::error::{allow, check, refuse, Result};
@@ -973,12 +973,6 @@ impl Server {
         };
         check(room["phase"] != "closed", why)?;
         let mut seat = membership(&room, user);
-        if seat.is_none() && truthy(&q["legacy"]) {
-            seat = claim_old_seat(&mut room, user, &text(q.get("legacy")));
-            if seat.is_some() {
-                self.store_room(&code, &mut room)?;
-            }
-        }
         check(
             !truthy(&room["solo"]) || seat.is_some() || user.admin,
             "This is a practice game against bots.",
@@ -1203,21 +1197,6 @@ impl Server {
         }
         Ok(view)
     }
-}
-
-/// Bind a browser from before accounts to its own seat.
-fn claim_old_seat(room: &mut Value, user: &Person, key: &str) -> Option<usize> {
-    let mark = digest(key);
-    let own = |p: &Value| {
-        p["key"]
-            .as_str()
-            .is_some_and(|k| !k.is_empty() && same_secret(k.as_bytes(), mark.as_bytes()))
-    };
-    let seat = people(room).iter().position(own)?;
-    let player = &mut room["players"][seat];
-    remove_key(player, "key");
-    player["uid"] = user.id.json();
-    Some(seat)
 }
 
 fn take_seat(room: &mut Value, user: &Person) -> Result<()> {

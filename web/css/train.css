@@ -269,3 +269,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+.train > .train-limits {
+  margin: 0.75rem 0 1.25rem;
+  max-width: 60rem;
+  color: var(--text-2);
+}

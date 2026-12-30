@@ -3,16 +3,16 @@
 :root {
   color-scheme: light;
   /* Surfaces, from the page up to what lies on top. */
-  --page: #f5f6f8;
+  --page: #f6f5f1;
   --inset: #ffffff;
   --surface: #ffffff;
   --surface-2: #ffffff;
-  --surface-3: #eef0f4;
-  --hover: #1018280a;
+  --surface-3: #efede6;
+  --hover: #2a1f0f0a;
   /* Words. Each has a contrast of at least 4.5 to 1 on every surface above. */
-  --text: #161b26;
-  --text-2: #4a5365;
-  --label: #5b6476;
+  --text: #211c15;
+  --text-2: #574f43;
+  --label: #665c4d;
   /* What you can do, and what you chose. */
   --accent: #b9440f;
   --accent-soft: #fdf0e9;
@@ -35,17 +35,24 @@
   --babel-edge: #b5832f;
   --armada: #e8f3fb;
   --armada-edge: #2f80b8;
-  --line: #e3e6ec;
-  --line-strong: #cfd4dd;
+  --line: #e6e2d8;
+  --line-strong: #d3cdbf;
+  --gold: #b98a2f;
+  /* The color of an Age, and the sky at the top of the page. Bronze and no sky outside a game. */
+  --age: #7a4518;
+  --age-light: #b98549;
+  --sky: var(--page);
   --font: Figtree, system-ui, sans-serif;
+  /* Letters as the Romans cut them in stone. For the names of pages and Ages only. */
+  --title: Marcellus, Figtree, system-ui, serif;
   /* Corners: small tags, controls, cards, windows. */
   --r-s: 0.25rem;
   --r-m: 0.5rem;
   --r-l: 0.75rem;
   --r-xl: 1rem;
-  --lift-1: 0 1px 2px #1018280d;
-  --lift-2: 0 1px 3px #1018281a, 0 4px 12px #10182814;
-  --lift-3: 0 8px 24px #1018281f, 0 24px 64px #10182829;
+  --lift-1: 0 1px 2px #2a1f0f0d;
+  --lift-2: 0 1px 3px #2a1f0f1a, 0 4px 12px #2a1f0f14;
+  --lift-3: 0 8px 24px #2a1f0f1f, 0 24px 64px #2a1f0f29;
   /* Every button, menu and text field in a row has this height. */
   --control: 2.25rem;
   /* Everything is sized in rem. It only grows on screens larger than a laptop's. */
@@ -64,6 +71,30 @@
   --medium: 500;
   --strong: 600;
   font-family: var(--font);
-  background: var(--page);
+  background: linear-gradient(var(--sky), var(--page) 26rem) no-repeat var(--page);
   color: var(--text);
+}
+/* Each Age has the color on the back of its cards and its own time of day: dawn, noon and dusk.
+   0 is a draft before the Age. */
+[data-age="0"] {
+  --age: #1f4a39;
+  --age-light: #5c8f78;
+}
+[data-age="1"] {
+  --age: #7a4518;
+  --age-light: #b98549;
+  --sky: #fdeed6;
+  --page: #f8f4eb;
+}
+[data-age="2"] {
+  --age: #1f4d74;
+  --age-light: #5f93bd;
+  --sky: #deedf9;
+  --page: #f1f5f8;
+}
+[data-age="3"] {
+  --age: #5b2a6d;
+  --age-light: #a86cba;
+  --sky: #f2e8f8;
+  --page: #f6f3f8;
 }

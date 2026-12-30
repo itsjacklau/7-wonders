@@ -98,7 +98,7 @@ fn every_address_has_its_kind_of_answer() {
         ("/play_agent.py", 200, "text/x-python", None),
         ("/logo.png", 200, "image/png", DAY),
         ("/favicon.png", 200, "image/png", DAY),
-        ("/preview.jpg?v=2", 200, "image/jpeg", DAY),
+        ("/preview.jpg?v=3", 200, "image/jpeg", DAY),
         ("/art/faces.webp", 200, "image/webp", DAY),
         ("/sounds/bell.wav", 200, "audio/x-wav", DAY),
         ("/agent.md", 200, "text/markdown; charset=utf-8", NEVER),
@@ -427,7 +427,7 @@ fn what_the_server_takes_in() {
 fn page_names_its_own_address_for_link_previews() {
     let family = Family::new();
     let html = family.get("/").text();
-    let preview = |site: &str| format!("<meta property=\"og:image\" content=\"{site}/preview.jpg?v=2\" />");
+    let preview = |site: &str| format!("<meta property=\"og:image\" content=\"{site}/preview.jpg?v=3\" />");
     assert!(html.contains(&preview(&format!("http://127.0.0.1:{}", family.port))));
     assert!(!html.contains("{site}"));
     let named = [("Host", "play.example.com"), ("X-Forwarded-Proto", "https")];

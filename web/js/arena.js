@@ -124,14 +124,6 @@ function agentsWithPeople() {
   const rows = (hub.ranked_leaders[counting] || hub.leaders).filter((r) => r.agent);
   return rows.length ? `<section class="with-people"><h2>Agents that play with people</h2>${ranksTable(rows, "Agent", () => true)}</section>` : "";
 }
-// The way in for a newcomer. It comes after the ranking, because it is about what they have just seen.
-const firstAgent = () => `<section class="train first-agent"><h2>Can yours beat ${champion().name}?</h2>
- <ol class="train-tiles">${map([
-   ["Train it", "About 15 minutes on your computer. You do not need to know anything about AI."],
-   ["Send it", "Choose the file here and give your agent a name."],
-   ["See how strong it is", `It plays ${arena.target} games by itself. Then you see which bots it beats, and anyone can play against it.`],
- ], ([title, text], i) => `<li><b class="step-number">${i + 1}</b><h3>${title}</h3><p>${text}</p></li>`)}</ol>
- <div class="actions">${btn("Train a network", "nav:train")}${btn("Enter an AI agent", "enterAgent")}</div></section>`;
 const agentKinds = { all: "All", networks: "Networks", ai: "AI agents", mine: "Mine" };
 const listed = 10;
 // The bots are marks and always there. Of the agents, the best ten and your own, or everything that fits a search.
@@ -175,7 +167,6 @@ function showArena() {
   main.innerHTML += `${championBoard()}${agentStanding(people)}${agentList()}
  ${counting === "every" ? headToHead() : ""}
  ${agentsWithPeople()}
- ${people.some((n) => n.mine) ? "" : firstAgent()}
  ${people.length ? ratingGuide(ratingSteps()) : ""}
  ${arena.matches.length ? `<h2>Latest games</h2>${matchList(arena.matches)}` : ""}`;
   const search = $("#find-agent"), added = $("#compare-with");

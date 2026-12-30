@@ -7,6 +7,8 @@ use crate::Home;
 use serde_json::json;
 use seven_wonders::arena;
 use seven_wonders::server::Site;
+use std::net::TcpListener;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 #[test]
@@ -56,6 +58,36 @@ fn a_request_cannot_hide_another_one() {
     }
     let two = raw(family.port, &format!("{hidden}{hidden}"), true);
     assert_eq!(two.matches("HTTP/1.1 200").count(), 2); // one after the other is fine
+}
+
+/// Whoever stops halfway through a request loses the connection, and nobody else has to wait for them.
+#[test]
+fn a_stalled_request_is_dropped() {
+    let family = Family::new();
+    let mut site = Site::new(family.server.clone(), root().join("web"), 1);
+    site.patience = Duration::from_millis(500);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || Arc::new(site).serve(listener));
+    let half = "POST /api HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 50\r\n\r\n{";
+    std::thread::scope(|scope| {
+        for (sent, code) in [("GET /healthz HTTP/1.1\r\nHost:", "none"), (half, "200")] {
+            scope.spawn(move || {
+                let start = Instant::now();
+                let answer = raw(port, sent, false);
+                let took = start.elapsed();
+                assert_eq!(status(&answer), code, "{sent}: {answer}");
+                assert!(
+                    took >= Duration::from_millis(500) && took < Duration::from_secs(10),
+                    "{took:?}"
+                );
+            });
+        }
+        assert_eq!(
+            status(&raw(port, "GET /healthz HTTP/1.0\r\nHost: x\r\n\r\n", false)),
+            "200"
+        );
+    });
 }
 
 #[test]

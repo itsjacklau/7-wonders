@@ -490,6 +490,13 @@
 .final .bar {
   flex-wrap: wrap;
 }
+/* The laurel of the winner */
+.final > .bar h2 svg {
+  width: 1.5em;
+  height: 1.5em;
+  color: var(--gold);
+  vertical-align: -0.4em;
+}
 .score-sheet {
   font-variant-numeric: tabular-nums;
   margin: 0.625rem 0;
@@ -1118,10 +1125,6 @@ summary:hover {
   box-shadow:
     inset 2px 0 var(--accent),
     inset -2px 0 var(--accent);
-}
-.score-note {
-  margin: 0;
-  font-size: var(--text-sm);
 }
 @media (max-width: 700px) {
   .presets {

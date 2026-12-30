@@ -1,8 +1,9 @@
 // People: portraits, profiles, the leaderboard and credits.
 // A number is a painted Leader. Anything else is the address of a player's own photo.
+const photoAddress = (index) => typeof index === "string" && (/^data:/.test(index) ? index : "/photo/" + index);
 const portraitStyle = (index) =>
-  typeof index === "string"
-    ? `background-image:url(${esc(/^data:/.test(index) ? index : "/photo/" + index)});background-size:cover`
+  photoAddress(index)
+    ? `background-image:url(${esc(photoAddress(index))});background-size:cover`
     : portraitCell("faces", index);
 function avatar(index = 0) {
   return `<i aria-hidden="true" class="portrait" style="${portraitStyle(index)}"></i>`;

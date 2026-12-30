@@ -6,7 +6,7 @@ const sample = (n, note) =>
 const asmodee = "https://cdn.svc.asmodee.net/";
 const rulebooks = {
   ...supplied({
-    base: { "Base rules": "/rulebooks/rules.pdf", "Cards and chains": "/rulebooks/cards.pdf", "Card effects": "/rulebooks/effects.pdf" },
+    goal: { "Base rules": "/rulebooks/rules.pdf", "Cards and chains": "/rulebooks/cards.pdf", "Card effects": "/rulebooks/effects.pdf" },
   }),
   leaders: {
     "Leaders rulebook": asmodee + "production-rprod/storage/downloads/games/7wonders-leaders/en/7le-en02-rules-159889321597WYA.pdf",
@@ -115,7 +115,7 @@ function playVideo(key) {
   video.onplay = video.onpause = updateMusic;
   video.onended = () => {
     remember.set("watched", [...new Set([...watched(), key])]);
-    if (page === "rules" && !state) library();
+    if (page === "rules" && !state) showRules();
     if (!document.fullscreenElement) quiz(key);
   };
   video.play().catch(() => {});
@@ -290,10 +290,7 @@ function rulesPage() {
   const start = btn("Play a practice game", "tryGame:", "primary");
   return `${videoFolder ? `<div class="bar"><h2>Learn the base game</h2>${start}</div>
  <p class="lead">Five short videos, eight minutes in all. Each one ends with a short quiz.</p>${lessons(baseVideos, "Videos of the base game")}
- <h2>Then add one expansion at a time</h2>${lessons(expansionVideos, "Videos of the expansions")}` : ""}<div class="bar"><h2>All the rules</h2>${btn("Show the tips again", "tipsOn")}</div>
+ <h2>Then add one expansion at a time</h2>${lessons(expansionVideos, "Videos of the expansions")}` : ""}<h2>All the rules</h2>
  <nav class="contents" aria-label="Rules">${map(Object.entries(chapterGroups), ([name, fits]) => `<div><h3>${name}</h3><ul>${map(Object.entries(chapters).filter(([k]) => fits(k)), ([k, [title]]) => `<li>${btn(title, "chapter:" + k, "link")}</li>`)}</ul></div>`)}</nav>
  ${map(Object.entries(chapters), ([k, [title, body]]) => chapter(k, title, body()))}`;
 }
-// The publisher's own documents, sorted by game. How to play has our explanation and the videos.
-const rulebooksPage = () =>
-  map(Object.entries(rulebooks), ([set, books]) => `<section class="book-set"><h2>${expand[set]}</h2><div class="books">${map(Object.entries(books), ([name, link]) => `<a class="roomline" target="_blank" rel="noopener" href="${link}">${icon("library")}<h3>${name}</h3><span>PDF ↗</span></a>`)}</div></section>`);

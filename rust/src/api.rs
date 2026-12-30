@@ -38,10 +38,7 @@ impl Server {
     pub fn api(&self, q: &Value, token: &str) -> Result<Value> {
         make_folder(&self.config.data)?;
         let op = q["op"].as_str().unwrap_or_default();
-        // Browsers from before the side picker read the selected side while they draw a new lobby, when it can still
-        // be missing. Stop before saving a room.
-        let old_form = op == "create" && q.get("as").is_some() && q.get("expert").is_none();
-        if old_form || or(q, "clientProtocol", json!(CLIENT_PROTOCOL)) != CLIENT_PROTOCOL {
+        if or(q, "clientProtocol", json!(CLIENT_PROTOCOL)) != CLIENT_PROTOCOL {
             return Ok(json!({ "error": "The game was updated. Refresh this tab to continue.", "refresh": true }));
         }
         let mut token = token.to_string();

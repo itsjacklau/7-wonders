@@ -264,7 +264,7 @@ function scoreTable(rows, keys) {
       const best = Math.max(...rows.map((c) => c.breakdown[k]));
       return `<tr data-category="${esc(k)}"><th scope="row">${categoryLabel(k)}</th>${map(rows, (c) => `<td class="${myColumn(c)} ${c.breakdown[k] === best && best > 0 ? "row-best" : ""}">${c.breakdown[k]}</td>`)}</tr>`;
     },
-  )}${teams}</tbody></table></div><p class="score-note">Shaded cells are the best in their row.</p>`;
+  )}${teams}</tbody></table></div>`;
 }
 function scoreGuide(rows, keys) {
   keys = scoreKeys(rows, keys);
@@ -382,7 +382,7 @@ const gameLinks = (code, rounds, now) =>
 function standings(s) {
   const [rows, keys] = scoreRows(s);
   const [head, note] = resultText(s, rows);
-  return `${gameLinks(s.code, s.reports || [], s.round)}<section class="final"><div class="bar"><div><h2>${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${s.past ? btn("Game log", "history") : ""}${btn("Save log", "saveLog")}${s.watching || s.past ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "<p>The host left. Create a new game to play again.</p>" : "<p>Waiting for the host to start a rematch</p>"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${ratingBoard(s, rows)}${gameStory(s)}${reviewBoard(s) || tradeBoard(s, rows)}</section>`;
+  return `${gameLinks(s.code, s.reports || [], s.round)}<section class="final"><div class="bar"><div><h2>${s.siege && !s.siege.walls ? "" : icon("laurel")}${esc(head)}</h2>${note}${mySeat(s) < 0 || s.siege ? "" : resultLine(s, rows, mySeat(s))}<p class="counts">${s.solo ? "Practice game. It does not change your rating." : `${rankedBadge(s.ranked)} ${countsText(s)}`}</p></div><div class="actions">${btn("Watch replay", "replayLog")}${s.past ? btn("Game log", "history") : ""}${btn("Save log", "saveLog")}${s.watching || s.past ? "" : s.me === 0 ? btn("Rematch", "rematch", "primary") : s.players[0].away ? "<p>The host left. Create a new game to play again.</p>" : "<p>Waiting for the host to start a rematch</p>"}</div></div>${scoreTable(rows, keys)}${scoreGuide(rows, keys)}${ratingBoard(s, rows)}${gameStory(s)}${reviewBoard(s) || tradeBoard(s, rows)}</section>`;
 }
 // The points of a finished game, by category.
 function savedScores(r) {

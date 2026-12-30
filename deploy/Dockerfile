@@ -12,7 +12,7 @@ RUN --mount=type=cache,sharing=locked,target=/usr/local/cargo/registry --mount=t
     && cargo zigbuild --release --locked --manifest-path rust/Cargo.toml --target "$cpu-unknown-linux-musl" \
     && cp "rust/target/$cpu-unknown-linux-musl/release/seven-wonders" /seven-wonders
 
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 WORKDIR /app
 RUN install -d -m 0700 -o 10001 -g 10001 /app/data/family
 COPY --from=build /seven-wonders /usr/local/bin/

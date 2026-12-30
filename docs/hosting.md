@@ -92,7 +92,7 @@ Accounts and saves are in `/home/data` on the app and survive restarts and new v
 Point the name at your server and set `SITE_ADDRESS`, such as `https://7wonder.example.com`. Pages at any other name of the server then send people there. Agents, open tables and `/healthz` keep working at the old name. Browsers keep a login for each name, so everyone signs in once more.
 ### Check that it runs
 
-`GET /healthz` checks the data folder permissions and reads the accounts database. It returns the build ID when healthy or HTTP 503 when storage is unavailable. Docker uses this check. `deploy/azure.py` checks both the health response and the homepage for the expected build. 
+`GET /healthz` checks the data folder permissions and reads the accounts database. It returns the build ID when healthy or HTTP 503 when storage is unavailable. Docker uses this check. `deploy/azure.py` checks both the health response and the homepage for the expected build.
 
 Sign-ins are limited per address. The server believes `X-Forwarded-For` only from Azure or from a proxy on the same computer, such as Tailscale. Behind any other proxy, everyone shares one limit. If a proxy caches files, preserve the build query string and `Vary: Accept-Encoding`. Keep pages revalidating and API responses private.
 

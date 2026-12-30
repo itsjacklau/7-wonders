@@ -102,4 +102,4 @@ The pictures of the 24 Armada cards, the 27 Islands and both sides of Siracusa a
 
 **Sound.** The effects are WAV files in `web/sounds`. The voices of the Leaders are made with ElevenLabs, and no real voice is copied. [voices.js](../web/js/voices.js) gives the source of every line. Leaders named after modern people have none. The music of the open-source copy is original, and [compose_music.mjs](../tools/compose_music.mjs) makes it.
 
-**Font.** [Figtree](../web/css/figtree-license.txt) comes with the site.
+**Fonts.** [Figtree](../web/css/figtree-license.txt) and, for titles, [Marcellus](../web/css/marcellus-license.txt) come with the site.

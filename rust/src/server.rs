@@ -54,8 +54,6 @@ const ALWAYS: [(&str, &str); 6] = [
 ];
 /// How long a connection can stay open without a request.
 const IDLE: Duration = Duration::from_secs(600);
-/// How long the rest of a request may take to arrive, and an answer to leave.
-const PATIENCE: Duration = Duration::from_secs(60);
 const LONGEST_HEAD: usize = 32 * 1024;
 /// How many network files may arrive at once.
 const UPLOADS: usize = 4;
@@ -95,6 +93,8 @@ pub struct Site {
     pub main_address: String,
     /// Azure and a proxy on this computer, such as Tailscale, say who is calling. From anyone else that can be a lie.
     pub behind_proxy: bool,
+    /// How long the rest of a request may take to arrive, and an answer to leave.
+    pub patience: Duration,
     assets: Mutex<HashMap<String, Arc<Asset>>>,
     uploads: Mutex<usize>,
 }
@@ -240,6 +240,7 @@ fn parse(head: &[u8]) -> std::result::Result<Request, u16> {
 struct Connection {
     stream: TcpStream,
     peer: IpAddr,
+    patience: Duration,
     /// What arrived and was not used yet.
     arrived: Vec<u8>,
 }
@@ -262,7 +263,7 @@ impl Connection {
         if self.arrived.is_empty() && !self.more(Instant::now() + IDLE) {
             return Err(None);
         }
-        let end = Instant::now() + PATIENCE;
+        let end = Instant::now() + self.patience;
         loop {
             if let Some(at) = self.arrived.windows(4).position(|part| part == b"\r\n\r\n") {
                 let head: Vec<u8> = self.arrived.drain(..at + 4).collect();
@@ -279,7 +280,7 @@ impl Connection {
 
     /// The body of this request. A caller that stops halfway does not hold on to it for long.
     fn body(&mut self, request: &mut Request) -> Vec<u8> {
-        let end = Instant::now() + PATIENCE;
+        let end = Instant::now() + self.patience;
         if request
             .header("Expect")
             .is_some_and(|e| e.eq_ignore_ascii_case("100-continue"))
@@ -411,6 +412,7 @@ impl Site {
             port,
             main_address: main_address.trim().trim_end_matches('/').into(),
             behind_proxy: std::env::var_os("WEBSITE_SITE_NAME").is_some(),
+            patience: Duration::from_secs(60),
             assets: Mutex::default(),
             uploads: Mutex::default(),
         }
@@ -432,10 +434,11 @@ impl Site {
     fn talk(&self, stream: TcpStream) {
         let Ok(peer) = stream.peer_addr() else { return };
         let _ = stream.set_nodelay(true);
-        let _ = stream.set_write_timeout(Some(PATIENCE));
+        let _ = stream.set_write_timeout(Some(self.patience));
         let mut connection = Connection {
             stream,
             peer: peer.ip().to_canonical(),
+            patience: self.patience,
             arrived: vec![],
         };
         loop {

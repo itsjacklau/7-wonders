@@ -103,7 +103,7 @@ function gameForm(g, room) {
    row("Add a twist", options("variants", Object.fromEntries(Object.entries(houseRules).map(([k, [n]]) => [k, n])), Object.values(houseRules).map(([, about]) => about), g.variants || []), "variant-note"), "normal-only")}
  ${group("ranks", "Wonders",
    row("How to choose", options("mode", { random: "Random", choice2: "Choose from 2", choice3: "Choose from 3", pick: modes.pick, draft: modes.draft }, ["One is dealt to you", "Two that only you see", "Three that only you see", "Claim any that is left", "Keep one of three"], g.mode === "choice" ? "choice" + g.choice_count : g.mode), "offer-limit") +
-   row("Sides", options("sides", sideNames, ["Each player decides", "Day for everyone", "Night for everyone"], g.sides)) +
+   row("Sides", options("sides", sideNames, ["", "", ""], g.sides)) +
    '<div class="available-boards"></div>', "normal-only")}
  <div class="error" role="alert"></div><div class="actions create-actions"><p id="game-summary" aria-live="polite"></p>${room ? btn("Cancel", "closePanel") : btn("Cancel", "nav:lobby")}<button class="primary">${room ? "Save changes" : icon("plus") + " Create game"}</button></div>
  ${room ? "<p>Guests are asked to get ready again after a rule change.</p>" : ""}</form>`;
@@ -144,7 +144,7 @@ function watchForm(op, seated = 0) {
       ? `The first turn lasts ${base + each * handSize(modules)} seconds. When time runs out, the game plays for you.`
       : g.pace === "days"
         ? "Close the page and come back later. If someone takes more than a day, the game plays for them."
-        : "The game waits for everyone.";
+        : "";
     // A rule that does not fit the expansions is taken off and says why.
     const blocked = Object.keys(clash).filter((v) => clash[v].some((x) => g.expansions.includes(x)));
     for (const box of form.elements.variants) {
@@ -179,7 +179,7 @@ function watchForm(op, seated = 0) {
     applies("#team-options", teamSeats(readForm(form)), "#team-note", "Needs Armada, and 4 or 6 players.");
     const now = readForm(form); // with the seats and teams as they are after these changes
     $("#seat-note").textContent = limit < 7 ? `Up to ${limit}, so that everyone gets ${g.choice_count} of the ${pool} Wonders to choose from.` : "Bots can fill empty seats.";
-    $("#offer-limit").textContent = pool < 9 ? "Choosing from 3 needs more Wonders. Add an expansion that has some." : `${pool} Wonders are in the game.`;
+    $("#offer-limit").textContent = pool < 9 ? "Choosing from 3 needs more Wonders. Add an expansion that has some." : "";
     $("#game-summary").innerHTML =
       `<b>${g.ranked ? "Ranked" : "Normal"} · ${form.elements.capacity.value} players</b> · ${g.expansions.length === form.querySelectorAll("[name=expansions]").length ? "All expansions" : g.expansions.map((k) => expand[k]).join(", ") || "Base game"}${now.teams ? " · Teams of two" : ""}${now.variants.length ? " · " + ruleNames(now.variants) : ""} · ${paces[g.pace]}`;
     for (const [k, p] of Object.entries(presets))

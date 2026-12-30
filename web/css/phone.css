@@ -69,6 +69,20 @@
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     overscroll-behavior: contain;
   }
+  /* The handle: pull it down to close. */
+  #panel::before,
+  #chat::before,
+  #game-log::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0.375rem;
+    left: calc(50% - 1.25rem);
+    width: 2.5rem;
+    height: 0.25rem;
+    border-radius: var(--r-s);
+    background: var(--line-strong);
+  }
   .form-end {
     margin-inline: -1rem;
     padding-inline: 1rem;
@@ -208,7 +222,7 @@
     order: 9;
     margin: 0 calc(-1 * var(--gutter));
     padding-inline: var(--gutter);
-    background: var(--surface-3);
+    background: var(--page);
   }
   body.playing .docked > .bar:not(.top) {
     bottom: var(--hand);
@@ -392,6 +406,13 @@
   .seat-tabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     justify-content: stretch;
+  }
+  /* Five in one row, six in two rows of three. */
+  .seat-tabs:has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .seat-tabs:has(> :nth-child(6):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .seat-tabs button {
     flex-direction: column;
@@ -665,6 +686,11 @@
     margin: 0;
     font-size: var(--text-3xl);
   }
+  .topline h1 > svg {
+    width: 2rem;
+    height: 2rem;
+    padding: 0.4375rem;
+  }
   /* The tab bar has it already. */
   body:has(#rail [data-cmd="nav:create"]) .topline [data-cmd="nav:create"] {
     display: none;
@@ -683,8 +709,13 @@
     min-width: 0;
     padding-inline: 0.25rem;
   }
+  /* It stands on the tab bar, so nothing of the form shows between them. */
   main .create-actions.create-actions {
-    bottom: calc(var(--tabs) + 0.5rem);
+    bottom: var(--tabs);
+    margin-inline: -1rem;
+    border-width: 1px 0;
+    border-radius: 0;
+    box-shadow: none;
   }
   #notice:not(:empty) {
     bottom: calc(var(--tabs) + 0.75rem);
@@ -708,11 +739,18 @@
   main:has(> .lobbyGrid) > .game-options {
     order: 1;
   }
+  .lobbyGrid ~ .game-options,
+  .game-options:has(~ .lobbyGrid) {
+    margin-top: 0.75rem;
+  }
   .game-options:has(> button) {
     position: relative;
   }
   .game-options:has(> button) b {
     display: block;
+    padding-right: 6rem;
+  }
+  .game-options:has(> button) small {
     padding-right: 6rem;
   }
   .game-options > button {
@@ -938,5 +976,156 @@
   .final > .bar .actions p {
     grid-column: 1 / -1;
     margin: 0;
+  }
+}
+@media (max-width: 660px) {
+  /* The log is a window from the bottom edge, like the others. */
+  #game-log:not([hidden]) {
+    inset: auto 0 0;
+    width: 100%;
+    height: 92dvh;
+    padding-bottom: var(--safe-bottom);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    box-shadow: 0 0 0 100vmax #2a1f0f66;
+  }
+  #game-log .bar {
+    padding-top: 1.125rem;
+  }
+  #game-log .bar button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .more-list {
+    margin-top: 0.75rem;
+  }
+  /* The button of a page stands beside its title. */
+  .topline:has(> div > h1 > svg):not(:has(.actions)) {
+    flex-wrap: nowrap;
+  }
+}
+/* A link or a small button in the text has more room for a finger than you see. */
+@media (pointer: coarse) {
+  .tile > a::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem;
+  }
+  .version-link :is(a, button.link),
+  .rulebooks a {
+    padding-block: 0.625rem;
+  }
+}
+/* One rhythm on every page: 16px at the sides and inside a panel, 12px between panels, 20px above a new section. */
+@media (max-width: 660px) {
+  body:not(.playing) main {
+    padding-inline: 1rem;
+  }
+  body:not(.playing) main > :is(.bar, .topline) {
+    margin-block: 0 0.75rem;
+  }
+  main > h3,
+  #rooms > h3 {
+    margin: 1.25rem 0 0.75rem;
+  }
+  .settings,
+  .story,
+  .settle,
+  .final,
+  .champion-call,
+  .champion-facts,
+  .standing > div,
+  .before-start > div,
+  .lobbyGrid aside {
+    padding-inline: 1rem;
+  }
+  /* The room before the game */
+  .lobbyGrid,
+  .before-start,
+  #game-form {
+    gap: 0.75rem;
+  }
+  .lobbyGrid {
+    margin-top: 0;
+  }
+  .before-start {
+    margin-bottom: 1.25rem;
+  }
+  .bar > .code {
+    flex: 1 0 100%;
+  }
+  .bar > .code > button {
+    margin-left: auto;
+  }
+  /* Create game */
+  .game-kind,
+  .presets {
+    margin-bottom: 0.5rem;
+  }
+  .presets {
+    gap: 0.5rem;
+  }
+  .setting-note:empty {
+    display: none;
+  }
+  /* The final scores */
+  .finished .final,
+  .finished main > :is(.cities, .ledger, .my-city) {
+    margin-block: 0 0.75rem;
+  }
+  .finished .cities {
+    gap: 0.5rem;
+  }
+  /* The parts of the report are not boxes in a box. */
+  .final > :is(.story, .review-board) {
+    padding: 1rem 0 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: none;
+  }
+  .story-facts > .actions > button {
+    flex: 1;
+  }
+  /* The strongest bot: its text and its button use the whole width. */
+  .champion > .champion-call {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 1rem;
+  }
+  .champion > .champion-call > svg {
+    display: none;
+  }
+  .champion > .champion-call > button {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+  .topline > .actions:has([data-cmd="enterAgent"]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .topline > .actions:has([data-cmd="enterAgent"]) > button {
+    margin: 0;
+  }
+  /* A card: a small symbol stands beside its words and a wide one above them. The facts line up with the boxes. */
+  #panel .play .does {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    padding-inline: 0.75rem;
+  }
+  #panel .play .does .symbol {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #panel .play .does .words {
+    flex: 1 1 6.5rem;
+  }
+  #panel .play .gain-now {
+    padding-inline: 0.75rem;
+  }
+  #panel .play .facts {
+    padding-inline: 0;
+  }
+  #panel .play .fact {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
   }
 }

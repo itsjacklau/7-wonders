@@ -17,7 +17,7 @@ function directory() {
   main.innerHTML =
     heading(
       "lobby",
-      '<span id="counts"><span id="online"></span><span id="in-lobby"></span></span>',
+      '<span id="counts"></span>',
       btn(icon("plus") + " Create game", "nav:create"),
     ) +
     `
@@ -59,8 +59,7 @@ function directory() {
   roomList();
 }
 function showCounts() {
-  $("#online").textContent = `${hub.online} online · ${hub.playing} playing`;
-  $("#in-lobby").textContent = ` · ${hub.online - hub.playing} in lobby`;
+  $("#counts").textContent = `${hub.online} online · ${hub.playing} playing`;
 }
 function roomList() {
   showCounts();

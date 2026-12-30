@@ -595,7 +595,7 @@ function turnHead(s) {
     Array.from({ length: turns }),
     (_, k) => `<i class="${k + 1 < s.turn ? "past" : k + 1 === s.turn ? "now" : ""}"></i>`,
   );
-  return `<div class="turn-head">${done ? "" : `<span class="age-seal age-${draft ? 0 : s.age}" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : numerals[s.age]}</span>`}
+  return `<div class="turn-head" data-age="${draft ? 0 : s.age}">${done ? "" : `<span class="age-seal" aria-hidden="true">${draft ? icon(tiles ? "library" : "ranks") : numerals[s.age]}</span>`}
  <div><h2>${title}${done ? "" : ` <span class="step">${step}</span>`}</h2>
  ${done || !counted ? "" : `<div class="turn-line"><span class="pips" aria-hidden="true">${pips}</span>${last ? `<span class="passing">${draft ? "Last pick" : s.age === s.last_age ? "Last turn of the game" : "Last turn of this Age"}</span>` : `<span class="passing ${side}">${side === "left" ? "<b>←</b>" : ""}<span>${s.watching ? "Cards go" : "You pass"} ${side} to ${avatar(next.avatar ?? seatOn(s, side))} ${esc(next.name)}</span>${side === "right" ? "<b>→</b>" : ""}</span>`}${s.discard_size ? `<span class="discards" title="Everyone sees how many cards are in the discard pile, but not which ones."><i class="card-back" aria-hidden="true"></i><span>Discard pile</span> ${s.discard_size}</span>` : ""}</div>`}
  ${done ? `<small>${gameId(s)}</small>` : s.solo ? "" : `<small><span class="room-title">${esc(s.title)} · </span>Room ${s.code}${s.watchers?.length ? ` · <span title="${esc(s.watchers.join(", "))}">${s.watchers.length} watching</span>` : ""}${s.round > 1 ? ` · Game ${s.round}` : ""}</small>`}</div></div>`;

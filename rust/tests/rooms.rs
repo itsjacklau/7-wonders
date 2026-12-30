@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 mod common;
-use common::folder::Folder;
+use common::folder::{Folder, Pause};
 use common::recorded::{each, same};
 
 const NAMES: u64 = 5;
@@ -179,7 +179,9 @@ fn everyone_gets_the_same_answers_as_before() {
             versions: HashMap::new(),
             times: HashMap::new(),
         };
+        let mut pause = Pause::new();
         for (k, step) in game["steps"].as_array().unwrap().iter().enumerate() {
+            pause.keep_online(&folder.file());
             *world.now.lock().unwrap() = step["now"].as_f64().unwrap();
             let answer = match world.ask(step["by"].as_u64().unwrap(), &step["q"]) {
                 Ok(answer) => answer,

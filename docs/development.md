@@ -125,9 +125,10 @@ The card data, the networks (`*.bin`) and `champions.json` are in `game/`. The p
 | `core.js` | What the others share: text, dates, buttons, icons, windows and what the browser remembers. Look here before you write a helper |
 | `app.js` | The menu, the connection to the server and what each button does |
 | `lobby.js`, `room.js`, `chat.js` | The lobby, Create game and the waiting room, and the chat |
-| `pages.js`, `people.js` | Signing in, My games and Rulebooks, then profiles, the leaderboard and credits |
+| `pages.js`, `people.js` | Signing in, My games and How to play, then profiles, the leaderboard and credits |
 | `table.js` | The table: whose turn it is, your actions and your neighbors |
 | `modes.js` | Tips, the end of an Age, the story of a finished game, and house rules |
+| `picture.js` | The picture of a finished game to share |
 | `review.js` | The review below the final scores |
 | `scores.js`, `log.js` | Points, and the game log |
 | `cards.js`, `guide.js` | Cards and their text, and the Card guide |

@@ -1,6 +1,6 @@
 # Playing
 
-How rooms, the table and the scores work. For the rules of the game itself, open **How to play** or **Rulebooks** on the site. To start a server, see [Hosting](hosting.md).
+How rooms, the table and the scores work. For the rules of the game itself, open **How to play** on the site. To start a server, see [Hosting](hosting.md).
 
 [Start a game](#start-a-game) · [Your turn](#your-turn) · [Read the table](#read-the-table) · [After the game](#after-the-game) · [Ratings](#ratings-and-the-leaderboard) · [Leave and come back](#leave-and-come-back) · [Your profile](#your-profile) · [Admins](#for-admins)
 

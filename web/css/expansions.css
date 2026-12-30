@@ -651,33 +651,9 @@ button.expansion-main:focus-visible {
   font-size: var(--text-md);
   font-weight: var(--medium);
 }
-:is(.rules, .library) main > h2,
-.book-set h2 {
+.rules main > h2 {
   margin: 0 0 0.5rem;
   font-size: var(--text-lg);
-}
-.book-set {
-  margin-bottom: 1.25rem;
-}
-
-.books {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-  gap: 0.5rem 0.75rem;
-}
-.books .roomline {
-  margin: 0;
-  gap: 0;
-}
-.books h3 {
-  flex: 1;
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: var(--medium);
-}
-.books span {
-  color: var(--text-2);
-  font-size: var(--text-sm);
 }
 .ask .actions {
   margin-top: 1rem;
